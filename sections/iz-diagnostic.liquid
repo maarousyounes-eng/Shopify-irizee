@@ -269,7 +269,17 @@
             une panne alors que tout va bien.
           {%- endcomment -%}
           <figure class="izd__cadre" data-izd-camera hidden>
-            <video class="izd__cadre-media izd__cadre-media--miroir" data-izd-video playsinline muted></video>
+            {%- comment -%}
+              La caméra avant des téléphones est un grand-angle : brute, elle
+              montre le visage petit et lointain. Le conteneur coupe l'image
+              pour qu'un recadrage (--izd-zoom) reste dans le cadre, et l'ovale
+              invite à approcher le visage. La photo envoyée reprend exactement
+              ce cadrage (voir le déclencheur).
+            {%- endcomment -%}
+            <div class="izd__cadre-cache izd__cadre-cache--video" data-izd-video-cadre>
+              <video class="izd__cadre-media izd__cadre-media--miroir" data-izd-video playsinline muted></video>
+              <span class="izd__ovale" aria-hidden="true"></span>
+            </div>
             <div class="izd__photo-actions">
               <button type="button" class="iz-btn iz-btn--primary" data-izd-declencher>
                 {{ section.settings.photo_camera_prendre }}
@@ -1327,6 +1337,10 @@
         // ---- La caméra, quand le navigateur la propose ----
         var zoneCamera = racine.querySelector('[data-izd-camera]');
         var video = racine.querySelector('[data-izd-video]');
+        var cadreVideo = racine.querySelector('[data-izd-video-cadre]');
+        // 1,4 : le visage remplit l'ovale à bout de bras, sans coller l'écran.
+        var ZOOM_RECADRAGE = 1.4;
+        var zoomNumerique = 1;
         var ouvrir = racine.querySelector('[data-izd-camera-ouvrir]');
         var declencher = racine.querySelector('[data-izd-declencher]');
         var fermer = racine.querySelector('[data-izd-camera-fermer]');
@@ -1354,10 +1368,36 @@
               return;
             }
             dire('');
-            media.getUserMedia({ video: { facingMode: 'user' }, audio: false })
+            // Sans format demandé, le téléphone envoie une image paysage en
+            // grand champ, recadrée ensuite en portrait : le visage paraît
+            // loin. On demande du portrait, assez défini pour recadrer.
+            media.getUserMedia({
+              video: {
+                facingMode: 'user',
+                width: { ideal: 1080 },
+                height: { ideal: 1440 },
+                aspectRatio: { ideal: 3 / 4 }
+              },
+              audio: false
+            })
               .then(function (f) {
                 flux = f;
                 if (!video) return;
+                // Zoom de la caméra quand le navigateur le propose (Chrome
+                // Android) ; sinon recadrage, appliqué à l'aperçu comme à la
+                // photo envoyée (iPhone, Safari).
+                zoomNumerique = ZOOM_RECADRAGE;
+                var piste = f.getVideoTracks()[0];
+                var capacites = piste && piste.getCapabilities ? piste.getCapabilities() : {};
+                if (capacites.zoom && capacites.zoom.max > 1) {
+                  var cible = Math.min(capacites.zoom.max, Math.max(capacites.zoom.min || 1, ZOOM_RECADRAGE));
+                  zoomNumerique = 1;
+                  piste.applyConstraints({ advanced: [{ zoom: cible }] }).catch(function () {
+                    zoomNumerique = ZOOM_RECADRAGE;
+                    if (cadreVideo) cadreVideo.style.setProperty('--izd-zoom', zoomNumerique);
+                  });
+                }
+                if (cadreVideo) cadreVideo.style.setProperty('--izd-zoom', zoomNumerique);
                 // On attend que l'image coule avant de montrer le cadre :
                 // sinon on affiche un rectangle noir qui ressemble à une panne.
                 video.addEventListener('playing', function () {
@@ -1381,12 +1421,22 @@
         if (declencher) {
           declencher.addEventListener('click', function () {
             if (!video || !video.videoWidth) return;
+            // On envoie ce que l'aperçu montre : la partie centrale au format
+            // 3/4 (object-fit: cover), resserrée du même recadrage.
+            var vw = video.videoWidth;
+            var vh = video.videoHeight;
+            var sw = Math.min(vw, vh * 3 / 4);
+            var sh = sw * 4 / 3;
+            sw = sw / zoomNumerique;
+            sh = sh / zoomNumerique;
+            var sx = (vw - sw) / 2;
+            var sy = (vh - sh) / 2;
             var cote = 1024;
-            var ratio = Math.min(1, cote / Math.max(video.videoWidth, video.videoHeight));
+            var ratio = Math.min(1, cote / sh);
             var toile = document.createElement('canvas');
-            toile.width = Math.round(video.videoWidth * ratio);
-            toile.height = Math.round(video.videoHeight * ratio);
-            toile.getContext('2d').drawImage(video, 0, 0, toile.width, toile.height);
+            toile.width = Math.round(sw * ratio);
+            toile.height = Math.round(sh * ratio);
+            toile.getContext('2d').drawImage(video, sx, sy, sw, sh, 0, 0, toile.width, toile.height);
             var url = toile.toDataURL('image/jpeg', 0.82);
             couperCamera();
             montrerApercu(url);
@@ -2099,6 +2149,26 @@
   }
 
   .izd__cadre-cache .izd__cadre-media { border-radius: 0; }
+
+  /* Aperçu caméra : miroir, puis recadrage centré (--izd-zoom, posé par le
+     script). Le conteneur coupe ce qui dépasse. */
+  .izd__cadre-cache--video .izd__cadre-media--miroir {
+    transform: scaleX(-1) scale(var(--izd-zoom, 1));
+  }
+
+  /* Repère de cadrage : on y place son visage. */
+  .izd__ovale {
+    position: absolute;
+    left: 50%;
+    top: 47%;
+    width: 62%;
+    height: 66%;
+    transform: translate(-50%, -50%);
+    border: 2px dashed rgba(255, 255, 255, 0.85);
+    border-radius: 50%;
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.18);
+    pointer-events: none;
+  }
 
   /* Le balayage ne tourne que pendant l'analyse : une bande qui court sur une
      photo déjà analysée laisserait croire qu'on attend encore. */
