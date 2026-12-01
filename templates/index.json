@@ -228,7 +228,7 @@
         "step_mCzT9M": {
           "type": "step",
           "settings": {
-            "title": "Répondez à huit questions",
+            "title": "Répondez à dix questions",
             "text": "Sur votre peau, mais aussi sur votre sommeil, le soleil et votre alimentation."
           }
         },
@@ -256,7 +256,7 @@
       "settings": {
         "eyebrow": "Diagnostic de peau",
         "heading": "Deux minutes pour savoir par où commencer",
-        "text": "<p>Brillances, pores visibles, taches, teint terne : tout ne se traite pas de la même façon ni au même rythme. Huit questions sur votre peau et vos habitudes suffisent à savoir par où commencer.</p>",
+        "text": "<p>Brillances, pores visibles, taches, teint terne : tout ne se traite pas de la même façon ni au même rythme. Dix questions sur votre peau et vos habitudes suffisent à savoir par où commencer.</p>",
         "show_step_numbers": true,
         "button_label": "Faire le diagnostic",
         "button_link": "shopify://pages/diagnostic",
@@ -381,7 +381,7 @@
           "type": "question",
           "settings": {
             "question": "Comment savoir quel soin me convient ?",
-            "reponse": "<p>Le diagnostic en ligne pose huit questions sur ce que vous observez et sur vos habitudes, puis indique le soin qui répond à votre besoin principal. Il prend moins d'une minute et peut conclure qu'un seul soin suffit.</p>"
+            "reponse": "<p>Le diagnostic en ligne pose dix questions sur ce que vous observez et sur vos habitudes, puis indique le soin qui répond à votre besoin principal. Il prend moins d'une minute et peut conclure qu'un seul soin suffit.</p>"
           }
         },
         "q2": {
