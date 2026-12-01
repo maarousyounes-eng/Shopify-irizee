@@ -254,7 +254,7 @@
       "settings": {
         "eyebrow": "Diagnostic de peau",
         "titre": "Identifiez ce dont votre peau a besoin",
-        "intro": "<p>Brillance, marques d'anciens boutons, taches, tiraillements, teint terne : chaque peau a ses signes. Huit questions, et une photo si vous le souhaitez, suffisent à déterminer lequel domine et le soin qui lui répond.</p>",
+        "intro": "<p>Brillance, marques d'anciens boutons, taches, tiraillements, teint terne : chaque peau a ses signes. Dix questions, et une photo si vous le souhaitez, suffisent à déterminer lequel domine et le soin qui lui répond.</p>",
         "mention_duree": "[n] questions, moins d'une minute.",
         "cta_demarrer": "Commencer",
         "afficher_progression": true,
@@ -326,7 +326,7 @@
           "type": "carte",
           "settings": {
             "titre": "Vous hésitez entre deux soins ?",
-            "texte": "<p>Huit questions suffisent à déterminer lequel répond à votre peau. C'est plus rapide que d'attendre notre réponse.</p>",
+            "texte": "<p>Dix questions suffisent à déterminer lequel répond à votre peau. C'est plus rapide que d'attendre notre réponse.</p>",
             "lien_label": "Faire le diagnostic",
             "lien_url": "shopify://pages/diagnostic"
           }
