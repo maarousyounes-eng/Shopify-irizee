@@ -151,7 +151,7 @@ l'aperçu du modèle (les balises se retrouvent au-dessus du tableau).
 | `item.quantity\|floatformat:0` | la quantité |
 | `item.line_price\|floatformat:2` | le prix de la ligne |
 | `event.extra.checkout_url` | le lien qui ramène au paiement |
-| `{% unsubscribe %}` | le lien de désabonnement, obligatoire |
+| `{% unsubscribe_link %}` | l’adresse du lien de désabonnement, obligatoire (à mettre dans `href`, car `{% unsubscribe %}` produit un lien complet) |
 
 Le logo pointe sur `https://irizee.com/cdn/shop/t/9/assets/irizee-logo.png`.
 **Cette URL contient l'identifiant du thème** (`t/9`). Si un jour un autre
