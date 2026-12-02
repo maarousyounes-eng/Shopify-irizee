@@ -71,6 +71,47 @@ Chaque note va de 0 à 3. 0 = rien de visible, 3 = très marqué.
 
 Si tu hésites sur une note, baisse-la plutôt que de l'inventer.`;
 
+// Limite d'appels. L'en-tête Origin se falsifie avec un simple curl : la liste
+// d'origines bloque les autres sites, pas un script. On plafonne donc aussi le
+// nombre d'analyses, par IP et au total.
+// Compteurs en mémoire : ils valent pour une instance Vercel tant qu'elle reste
+// chaude. C'est un frein, pas un mur : le vrai plafond de dépense se pose dans
+// la console Anthropic (limite mensuelle de l'espace de travail de la clé) et
+// une règle de limite de débit peut s'ajouter dans le pare-feu Vercel.
+const LIMITE_PAR_IP = Number(process.env.LIMITE_PAR_IP) || 6; // analyses par IP…
+const FENETRE_IP_MS = 10 * 60 * 1000; // …sur 10 minutes
+const LIMITE_PAR_HEURE = Number(process.env.LIMITE_PAR_HEURE) || 200; // toutes IP confondues, par instance
+const appelsParIp = new Map();
+let appelsHeure = { debut: Date.now(), n: 0 };
+
+function adresseIp(req) {
+  const brute = req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0];
+  return String(brute || 'inconnue').trim();
+}
+
+function depasseLimite(ip) {
+  const maintenant = Date.now();
+  if (maintenant - appelsHeure.debut > 60 * 60 * 1000) appelsHeure = { debut: maintenant, n: 0 };
+  if (appelsHeure.n >= LIMITE_PAR_HEURE) return true;
+
+  const recents = (appelsParIp.get(ip) || []).filter((t) => maintenant - t < FENETRE_IP_MS);
+  if (recents.length >= LIMITE_PAR_IP) {
+    appelsParIp.set(ip, recents);
+    return true;
+  }
+  recents.push(maintenant);
+  appelsParIp.set(ip, recents);
+  appelsHeure.n += 1;
+
+  // Ménage : la carte ne doit pas grossir sans fin sur une instance longue.
+  if (appelsParIp.size > 5000) {
+    for (const [cle, liste] of appelsParIp) {
+      if (!liste.some((t) => maintenant - t < FENETRE_IP_MS)) appelsParIp.delete(cle);
+    }
+  }
+  return false;
+}
+
 function definirCors(req, res, origines) {
   const origine = req.headers.origin;
   if (origine && origines.includes(origine)) {
@@ -100,13 +141,18 @@ export default async function handler(req, res) {
     return res.status(403).json({ erreur: 'origine' });
   }
 
+  if (depasseLimite(adresseIp(req))) {
+    res.setHeader('Retry-After', '600');
+    return res.status(429).json({ erreur: 'trop_de_demandes' });
+  }
+
   if (!process.env.ANTHROPIC_API_KEY) {
     return res.status(500).json({ erreur: 'cle_absente' });
   }
 
   const { image, type } = req.body || {};
 
-  if (typeof image !== 'string' || !image) {
+  if (typeof image !== 'string' || !image || !/^[A-Za-z0-9+/=]+$/.test(image.slice(0, 2000))) {
     return res.status(400).json({ erreur: 'image_absente' });
   }
   if (!TYPES_ACCEPTES.includes(type)) {

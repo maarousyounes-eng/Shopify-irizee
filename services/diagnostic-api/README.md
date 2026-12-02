@@ -47,3 +47,22 @@ Un appel, c'est une image et quelques centaines de jetons. L'ordre de grandeur
 est le centime par analyse, donc quelques euros par mois pour un millier de
 diagnostics. À surveiller quand même : c'est un point de dépense ouvert sur
 Internet, d'où la liste d'origines.
+
+## Limite d'appels
+
+L'en-tête `Origin` se falsifie avec un simple `curl` : la liste d'origines
+bloque les autres sites, pas un script. La fonction plafonne donc aussi :
+
+- 6 analyses par IP sur 10 minutes (`LIMITE_PAR_IP`) ;
+- 200 analyses par heure et par instance, toutes IP confondues
+  (`LIMITE_PAR_HEURE`).
+
+Au-delà, elle répond 429 et le diagnostic affiche son message d'erreur habituel.
+
+Ces compteurs vivent en mémoire, instance par instance : c'est un frein, pas un
+mur. Le vrai plafond se pose à deux endroits, hors du code :
+
+1. **Console Anthropic** : une limite de dépense mensuelle sur l'espace de
+   travail de la clé utilisée ici (idéalement un espace réservé au diagnostic).
+2. **Pare-feu Vercel** du projet `irizee-diagnostic` : une règle de limite de
+   débit sur `/api/analyse`.
