@@ -141,7 +141,7 @@
           alt: alt_image,
           fetchpriority: 'high',
           widths: '600, 900, 1200, 1600',
-          sizes: '(min-width: 1320px) 1256px, calc(100vw - 32px)'
+          sizes: '(min-width: 840px) 760px, calc(100vw - 32px)'
       -}}
     </div>
   {%- endif -%}
@@ -390,12 +390,16 @@
     color: var(--iz-muted);
   }
 
+  /* Les couvertures portent du texte : l'image est montrée entière (jamais
+     recadrée), à la largeur de l'en-tête de l'article. */
+  .iz-article__image {
+    max-width: calc(760px + var(--iz-gutter) * 2);
+  }
+
   .iz-article__image img {
     display: block;
     width: 100%;
     height: auto;
-    max-height: 640px;
-    object-fit: cover;
     border-radius: var(--iz-radius);
   }
 
