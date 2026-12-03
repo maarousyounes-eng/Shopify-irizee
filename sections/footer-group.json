@@ -11,6 +11,18 @@
   "type": "footer",
   "name": "t:general.footer",
   "sections": {
+    "conseils": {
+      "type": "iz-conseils",
+      "settings": {
+        "blog": "conseils",
+        "nombre": 3,
+        "eyebrow": "Le blog d’Irizée",
+        "titre": "Nos conseils",
+        "intro": "Taches, éclat, ingrédients : des réponses claires aux questions qu’on se pose sur sa peau.",
+        "libelle_tout": "Tous les conseils",
+        "afficher_extrait": false
+      }
+    },
     "footer": {
       "type": "footer",
       "blocks": {
@@ -76,6 +88,7 @@
     }
   },
   "order": [
+    "conseils",
     "footer"
   ]
 }

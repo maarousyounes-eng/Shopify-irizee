@@ -1,0 +1,174 @@
+{% comment %}
+  « Nos conseils » : les derniers articles du blog, juste au-dessus du pied
+  de page, sur tout le site.
+
+  Posée dans le groupe du pied de page pour apparaître partout sans toucher
+  à chaque modèle. Elle se retire d'elle-même là où elle ferait doublon ou
+  gênerait : le blog et les articles (qui ont déjà leurs propres liens), le
+  panier, la 404, la recherche et la page mot de passe.
+
+  Les cartes réutilisent celles de la page Conseils (sections/blog.liquid),
+  pour qu'un article ait la même tête partout.
+{% endcomment %}
+
+{%- liquid
+  assign masque = false
+  case template.name
+    when 'blog', 'article', 'cart', '404', 'search', 'password', 'gift_card'
+      assign masque = true
+  endcase
+  assign le_blog = section.settings.blog
+  if le_blog == blank or le_blog.articles_count == 0
+    assign masque = true
+  endif
+-%}
+
+{%- unless masque -%}
+  <section class="izcons iz-section" aria-labelledby="izcons-titre-{{ section.id }}">
+    <div class="iz-container">
+      <header class="izcons__entete">
+        <div class="izcons__textes">
+          {%- if section.settings.eyebrow != blank -%}
+            <p class="iz-eyebrow">{{ section.settings.eyebrow }}</p>
+          {%- endif -%}
+          <h2 class="iz-h2 izcons__titre" id="izcons-titre-{{ section.id }}">{{ section.settings.titre }}</h2>
+          {%- if section.settings.intro != blank -%}
+            <p class="iz-text izcons__intro">{{ section.settings.intro }}</p>
+          {%- endif -%}
+        </div>
+        <a href="{{ le_blog.url }}" class="iz-btn iz-btn--secondary izcons__tout">{{ section.settings.libelle_tout }}</a>
+      </header>
+
+      <ul class="izcons__grille" role="list">
+        {%- for article in le_blog.articles limit: section.settings.nombre -%}
+          {%- liquid
+            assign mots = article.content | strip_html | split: ' ' | size
+            assign minutes = mots | divided_by: 200.0 | ceil
+            if minutes < 1
+              assign minutes = 1
+            endif
+          -%}
+          <li class="iz-carte-article">
+            <a href="{{ article.url }}" class="iz-carte-article__lien">
+              <div class="iz-carte-article__visuel">
+                {%- if article.image -%}
+                  {%- assign alt_image = article.image.alt | default: article.title -%}
+                  {{-
+                    article.image
+                    | image_url: width: 900
+                    | image_tag:
+                      alt: alt_image,
+                      loading: 'lazy',
+                      widths: '360, 540, 720, 900',
+                      sizes: '(min-width: 990px) 33vw, (min-width: 600px) 50vw, 85vw'
+                  -}}
+                {%- else -%}
+                  <span class="iz-carte-article__aplat" aria-hidden="true">{{ article.tags.first | default: le_blog.title }}</span>
+                {%- endif -%}
+              </div>
+              <div class="iz-carte-article__texte">
+                <p class="iz-carte-article__meta">
+                  {%- if article.tags.size > 0 -%}<span>{{ article.tags.first }}</span>{%- endif -%}
+                  <span>{{ minutes }} min de lecture</span>
+                </p>
+                <h3 class="iz-carte-article__titre">{{ article.title }}</h3>
+                {%- if section.settings.afficher_extrait and article.excerpt != blank -%}
+                  <p class="iz-carte-article__extrait">{{ article.excerpt | strip_html | truncate: 140 }}</p>
+                {%- endif -%}
+              </div>
+            </a>
+          </li>
+        {%- endfor -%}
+      </ul>
+
+      <a href="{{ le_blog.url }}" class="iz-btn iz-btn--secondary izcons__tout izcons__tout--bas">{{ section.settings.libelle_tout }}</a>
+    </div>
+  </section>
+{%- endunless -%}
+
+{% stylesheet %}
+  .izcons {
+    border-top: 1px solid var(--iz-line);
+  }
+
+  .izcons__entete {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: clamp(28px, 4vw, 44px);
+  }
+
+  .izcons__textes {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 640px;
+  }
+
+  .izcons__titre { text-wrap: balance; }
+
+  .izcons__tout { flex-shrink: 0; }
+
+  .izcons__tout--bas { display: none; }
+
+  .izcons__grille {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(16px, 2.4vw, 32px);
+  }
+
+  /* Le titre de carte est un h3 ici (h2 sur la page Conseils) : même rendu. */
+  .izcons .iz-carte-article__titre {
+    font-size: clamp(18px, 1.8vw, 22px);
+  }
+
+  @media (max-width: 989px) {
+    /* Sur tablette et mobile, les cartes défilent de côté plutôt que de
+       s'empiler : trois articles l'un sous l'autre allongeaient trop le bas
+       de chaque page. */
+    .izcons__grille {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: min(78%, 340px);
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      margin-inline: calc(var(--iz-gutter) * -1);
+      padding-inline: var(--iz-gutter);
+      scroll-padding-inline: var(--iz-gutter);
+    }
+
+    .izcons__grille::-webkit-scrollbar { display: none; }
+
+    .izcons__grille > li { scroll-snap-align: start; }
+  }
+
+  @media (max-width: 749px) {
+    .izcons__entete .izcons__tout { display: none; }
+    .izcons__tout--bas {
+      display: flex;
+      width: 100%;
+      margin-top: 28px;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Nos conseils (blog)",
+  "settings": [
+    { "type": "blog", "id": "blog", "label": "Blog" },
+    { "type": "range", "id": "nombre", "label": "Nombre d'articles", "min": 2, "max": 6, "step": 1, "default": 3 },
+    { "type": "text", "id": "eyebrow", "label": "Sur-titre", "default": "Le blog d’Irizée" },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "Nos conseils" },
+    { "type": "text", "id": "intro", "label": "Phrase d'introduction", "default": "Taches, éclat, ingrédients : des réponses claires aux questions qu’on se pose sur sa peau." },
+    { "type": "text", "id": "libelle_tout", "label": "Libellé du lien", "default": "Tous les conseils" },
+    { "type": "checkbox", "id": "afficher_extrait", "label": "Afficher le résumé des articles", "default": false }
+  ],
+  "presets": [{ "name": "Nos conseils (blog)" }]
+}
+{% endschema %}
