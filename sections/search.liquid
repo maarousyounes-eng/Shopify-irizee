@@ -50,7 +50,7 @@
           <h2 class="izrech__groupe">Soins</h2>
           <div class="izrech__grille">
             {%- for produit in produits -%}
-              {%- render 'product-card', product: produit -%}
+              {%- render 'product-card', product: produit, cadrage: 'cover' -%}
             {%- endfor -%}
           </div>
         {%- endif -%}
@@ -165,7 +165,24 @@
     margin-bottom: clamp(40px, 6vw, 64px);
   }
 
+  /* Les mêmes réglages de carte que le catalogue (templates/collection.json),
+     sans quoi la carte retombe sur des tailles par défaut minuscules. */
   .izrech__grille {
+    --card-bg: #F0EFF2;
+    --card-image-inset: 15%;
+    --badge-nudge: 0px;
+    --fp-category-family: inherit;
+    --fp-category-size: 12px;
+    --fp-category-color: #6B6B6B;
+    --fp-name-family: inherit;
+    --fp-name-size: 18px;
+    --fp-name-color: #1A1A1A;
+    --fp-subtitle-family: inherit;
+    --fp-subtitle-size: 14px;
+    --fp-badge-family: inherit;
+    --fp-badge-size: 11px;
+    --fp-buy-family: inherit;
+    --fp-buy-size: 14px;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: clamp(16px, 2.4vw, 32px);
@@ -274,6 +291,10 @@
   @media (max-width: 749px) {
     .izrech__form { flex-direction: column; }
     .izrech__visuel { flex-basis: 96px; }
+    .izrech__grille {
+      --fp-category-size: 11px;
+      --fp-name-size: 15px;
+    }
   }
 {% endstylesheet %}
 
