@@ -17,6 +17,8 @@
 
     <ul class="izcols__grille" role="list">
       {%- for collection in collections -%}
+        {%- comment -%} « Page d'accueil » est la collection technique créée par Shopify. {%- endcomment -%}
+        {%- if collection.handle == 'frontpage' or collection.products_count == 0 -%}{%- continue -%}{%- endif -%}
         <li>
           <a href="{{ collection.url }}" class="izcols__carte">
             <div class="izcols__visuel">
