@@ -13,7 +13,7 @@
   assign mois = 'janvier,février,mars,avril,mai,juin,juillet,août,septembre,octobre,novembre,décembre' | split: ','
 -%}
 
-<div class="iz-journal iz-container">
+<div class="iz-journal iz-container full-width">
   <header class="iz-journal__entete">
     {%- if section.settings.eyebrow != blank -%}
       <p class="iz-eyebrow">{{ section.settings.eyebrow }}</p>
