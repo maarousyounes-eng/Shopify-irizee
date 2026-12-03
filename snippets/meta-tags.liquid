@@ -49,6 +49,14 @@
   if request.page_type == 'blog' and blog.articles_count == 0
     assign hors_index = true
   endif
+
+  # Les listes filtrées par étiquette (/blogs/conseils/tagged/taches)
+  # reprennent les mêmes cartes que la page du blog : du contenu en double,
+  # sans texte propre. Google les suit pour trouver les articles, mais ne
+  # les indexe pas.
+  if request.page_type == 'blog' and current_tags
+    assign hors_index = true
+  endif
 -%}
 
 <title>{{ og_title }}{% if current_tags %} &ndash; {{ current_tags | join: ', ' }}{% endif %}{% if current_page != 1 %} &ndash; Page {{ current_page }}{% endif %}{% unless og_title contains shop.name %} &ndash; {{ shop.name }}{% endunless %}</title>

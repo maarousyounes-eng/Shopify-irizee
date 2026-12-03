@@ -1,35 +1,301 @@
 {% comment %}
-  This section is used in the blog template to render the blog page listing all
-  articles within a blog.
+  Les conseils : la liste des articles d’un blog (/blogs/conseils).
 
-  https://shopify.dev/docs/storefronts/themes/architecture/templates/blog
+  En-tête (sur-titre, titre, phrase d'introduction), filtres par étiquette,
+  puis une grille de cartes. Un article sans image garde une carte
+  complète : le visuel est remplacé par un aplat au nom de l'étiquette, pour
+  que la grille ne se troue pas.
+
+  Le temps de lecture est calculé sur 200 mots par minute.
 {% endcomment %}
 
-<h1>{{ blog.title }}</h1>
+{%- liquid
+  assign mois = 'janvier,février,mars,avril,mai,juin,juillet,août,septembre,octobre,novembre,décembre' | split: ','
+-%}
 
-{% paginate blog.articles by 5 %}
-  {% for article in blog.articles %}
-    <div>
-      {% if article.image %}
-        {{ article.image | image_url: width: 1000 | image_tag: alt: article.title, loading: 'lazy' }}
-      {% endif %}
-      <h2>
-        {{ article.title | link_to: article.url }}
-      </h2>
-      {% assign date = article.published_at | time_tag: format: 'date' %}
-      <p>{{ 'blog.article_metadata_html' | t: date: date, author: article.author }}</p>
-      <p>{{ article.excerpt }}</p>
-    </div>
-  {% endfor %}
+<div class="iz-journal iz-container">
+  <header class="iz-journal__entete">
+    {%- if section.settings.eyebrow != blank -%}
+      <p class="iz-eyebrow">{{ section.settings.eyebrow }}</p>
+    {%- endif -%}
+    <h1 class="iz-journal__titre">
+      {%- if current_tags -%}{{ current_tags | join: ', ' }}{%- else -%}{{ blog.title }}{%- endif -%}
+    </h1>
+    {%- if section.settings.intro != blank and current_tags == blank -%}
+      <div class="iz-journal__intro">{{ section.settings.intro }}</div>
+    {%- endif -%}
 
-  {%- if paginate.pages > 1 -%}
-    {{- paginate | default_pagination -}}
-  {%- endif -%}
-{% endpaginate %}
+    {%- if blog.all_tags.size > 1 -%}
+      <nav class="iz-journal__filtres" aria-label="Filtrer les articles">
+        <a href="{{ blog.url }}" class="iz-journal__filtre"{% if current_tags == blank %} aria-current="page"{% endif %}>Tous les articles</a>
+        {%- for tag in blog.all_tags -%}
+          <a
+            href="{{ blog.url }}/tagged/{{ tag | handleize }}"
+            class="iz-journal__filtre"
+            {% if current_tags contains tag %}
+              aria-current="page"
+            {% endif %}
+          >
+            {{- tag -}}
+          </a>
+        {%- endfor -%}
+      </nav>
+    {%- endif -%}
+  </header>
+
+  {% paginate blog.articles by 12 %}
+    {%- if blog.articles.size > 0 -%}
+      <ul class="iz-journal__grille" role="list">
+        {%- for article in blog.articles -%}
+          {%- liquid
+            assign mots = article.content | strip_html | split: ' ' | size
+            assign minutes = mots | divided_by: 200.0 | ceil
+            if minutes < 1
+              assign minutes = 1
+            endif
+            assign m = article.published_at | date: '%m' | plus: 0 | minus: 1
+          -%}
+          <li class="iz-carte-article">
+            <a href="{{ article.url }}" class="iz-carte-article__lien">
+              <div class="iz-carte-article__visuel">
+                {%- if article.image -%}
+{%- assign alt_image = article.image.alt | default: article.title -%}
+                  {{-
+                    article.image
+                    | image_url: width: 900
+                    | image_tag:
+                      alt: alt_image,
+                      loading: 'lazy',
+                      widths: '360, 540, 720, 900',
+                      sizes: '(min-width: 990px) 33vw, (min-width: 600px) 50vw, 100vw'
+                  -}}
+                {%- else -%}
+                  <span class="iz-carte-article__aplat" aria-hidden="true">{{ article.tags.first | default: blog.title }}</span>
+                {%- endif -%}
+              </div>
+              <div class="iz-carte-article__texte">
+                <p class="iz-carte-article__meta">
+                  {%- if article.tags.size > 0 -%}<span>{{ article.tags.first }}</span>{%- endif -%}
+                  <span>{{ minutes }} min de lecture</span>
+                </p>
+                <h2 class="iz-carte-article__titre">{{ article.title }}</h2>
+                {%- if article.excerpt != blank -%}
+                  <p class="iz-carte-article__extrait">{{ article.excerpt | strip_html | truncate: 200 }}</p>
+                {%- endif -%}
+                <p class="iz-carte-article__date">
+                  <time datetime="{{ article.published_at | date: '%Y-%m-%d' }}">
+                    {{- article.published_at | date: '%-d' }} {{ mois[m] }} {{ article.published_at | date: '%Y' -}}
+                  </time>
+                </p>
+              </div>
+            </a>
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- else -%}
+      <p class="iz-text">Les premiers articles arrivent bientôt.</p>
+    {%- endif -%}
+
+    {%- if paginate.pages > 1 -%}
+      <nav class="iz-journal__pagination" aria-label="Pages">
+        {{- paginate | default_pagination: previous: '← Précédent', next: 'Suivant →' -}}
+      </nav>
+    {%- endif -%}
+  {% endpaginate %}
+</div>
+
+{% stylesheet %}
+  .iz-journal {
+    padding-block: clamp(40px, 7vw, 88px);
+  }
+
+  .iz-journal__entete {
+    max-width: 760px;
+    margin-bottom: clamp(32px, 5vw, 56px);
+  }
+
+  .iz-journal__titre {
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 800;
+    letter-spacing: var(--iz-heading-tracking);
+    line-height: 1.05;
+    text-wrap: balance;
+    margin: 12px 0 0;
+  }
+
+  .iz-journal__intro {
+    margin-top: 16px;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--iz-text-2);
+  }
+
+  .iz-journal__filtres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 28px;
+  }
+
+  .iz-journal__filtre {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding-inline: 16px;
+    border: 1px solid var(--iz-line);
+    border-radius: var(--iz-radius-pill);
+    font-size: 14px;
+    color: var(--iz-ink);
+    text-decoration: none;
+    transition: border-color 0.2s ease;
+  }
+
+  .iz-journal__filtre:hover {
+    border-color: var(--iz-ink);
+  }
+
+  .iz-journal__filtre[aria-current='page'] {
+    background: var(--iz-ink);
+    border-color: var(--iz-ink);
+    color: var(--iz-bg);
+  }
+
+  .iz-journal__grille {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: clamp(32px, 4vw, 48px) clamp(16px, 2.4vw, 32px);
+    grid-template-columns: 1fr;
+  }
+
+  @media (min-width: 600px) {
+    .iz-journal__grille { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (min-width: 990px) {
+    .iz-journal__grille { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  .iz-carte-article__lien {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .iz-carte-article__visuel {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--iz-radius);
+    overflow: hidden;
+    background: var(--iz-surface);
+  }
+
+  .iz-carte-article__visuel img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.5s ease;
+  }
+
+  @media (hover: hover) {
+    .iz-carte-article__lien:hover img { transform: scale(1.03); }
+    .iz-carte-article__lien:hover .iz-carte-article__titre {
+      text-decoration: underline;
+      text-underline-offset: 0.15em;
+      text-decoration-thickness: 1px;
+    }
+  }
+
+  .iz-carte-article__aplat {
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    height: 100%;
+    padding: 24px;
+    box-sizing: border-box;
+    background: var(--color-accent, #214975);
+    color: #fbfaf8;
+    font-size: clamp(24px, 3vw, 32px);
+    font-weight: 800;
+    letter-spacing: var(--iz-heading-tracking);
+  }
+
+  .iz-carte-article__texte {
+    padding-top: 18px;
+  }
+
+  .iz-carte-article__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin: 0;
+    font-size: var(--iz-eyebrow-size);
+    font-weight: 700;
+    letter-spacing: var(--iz-eyebrow-tracking);
+    text-transform: uppercase;
+    color: var(--iz-muted);
+  }
+
+  .iz-carte-article__titre {
+    font-size: clamp(20px, 2vw, 24px);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    text-wrap: balance;
+    margin: 10px 0 0;
+  }
+
+  .iz-carte-article__extrait {
+    margin: 10px 0 0;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--iz-text-2);
+  }
+
+  .iz-carte-article__date {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: var(--iz-muted);
+  }
+
+  .iz-journal__pagination {
+    margin-top: 56px;
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    font-size: 15px;
+  }
+
+  .iz-journal__pagination .page,
+  .iz-journal__pagination .next,
+  .iz-journal__pagination .prev {
+    margin-inline: 6px;
+  }
+
+  .iz-journal__pagination a {
+    color: inherit;
+  }
+{% endstylesheet %}
 
 {% schema %}
 {
-  "name": "t:general.blog",
-  "settings": []
+  "name": "Liste des articles",
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Sur-titre",
+      "default": "Le blog d’Irizée"
+    },
+    {
+      "type": "richtext",
+      "id": "intro",
+      "label": "Introduction",
+      "default": "<p>Taches, éclat, ingrédients : des réponses claires aux questions qu’on se pose sur sa peau, par l’équipe d’Irizée.</p>"
+    }
+  ]
 }
 {% endschema %}
