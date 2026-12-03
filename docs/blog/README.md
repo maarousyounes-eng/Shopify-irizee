@@ -206,3 +206,38 @@ Requêtes relevées dans les suggestions Google (France, décembre 2026).
 - Une page « À propos » : qui est derrière Irizée, pourquoi le nila. C'est la page
   que Google et les IA cherchent pour juger la confiance.
 - Publier régulièrement (deux articles par mois) et mettre à jour les anciens.
+
+## Les images des articles
+
+En attendant des photos dédiées, chaque article reprend une photo produit déjà
+dans Shopify (Contenu, puis Fichiers), jamais la première photo d'une fiche, et
+jamais deux fois la même.
+
+| Article | Fichier Shopify | Texte alternatif |
+|---|---|---|
+| `nila-bleu` | irizee-masque-rituel-nila-tube-touche-masque-bleu.jpg | Touche de masque bleu au nila à côté de son tube |
+| `masque-nila-recette` | irizee-masque-rituel-nila-tube-couche-noisette-masque.jpg | Noisette de masque au nila, texture crémeuse bleue |
+| `masque-argile-visage` | irizee-masque-rituel-nila-couche-front-joue.jpg | Masque à l'argile et au nila posé sur le front et la joue |
+| `taches-brunes-visage` | irizee-serum-correcteur-eclat-flacon-deux-mains-ciel-bleu.jpg | Femme en lunettes de soleil tenant le Sérum Correcteur & Éclat |
+| `taches-peau-noire-mate` | irizee-serum-correcteur-eclat-flacon-joue-fond-bleu.jpg | Femme à la peau mate tenant le sérum contre sa joue |
+| `marques-de-boutons` | irizee-serum-correcteur-eclat-application-joue.jpg | Application du sérum à la pipette sur la joue |
+| `alpha-arbutine` | irizee-serum-correcteur-eclat-flacon-main-pipette.jpg | Flacon de sérum à l'alpha-arbutine et sa pipette en main |
+| `serum-vitamine-c` | irizee-serum-correcteur-eclat-flacon-pipette-flaque.jpg | Sérum à la vitamine C, flacon et goutte de texture transparente |
+| `teint-terne` | irizee-masque-rituel-nila-etale-pommette.jpg | Masque au nila étalé sur la pommette pour raviver l'éclat |
+
+### Les photos à prévoir pour remplacer ces images
+
+Une photo par article, au format 16:9 (1600 × 900 px), sans texte incrusté :
+
+- **nila-bleu** : la poudre de nila brute dans un bol, à côté d'un bloc d'indigo.
+- **masque-nila-recette** : les ingrédients de la recette (bol, cuillère, yaourt, nila) vus de dessus.
+- **masque-argile-visage** : deux petits bols d'argile blanche et d'argile verte, le tube du masque.
+- **taches-brunes-visage** : une protection solaire et le sérum, à la lumière du jour.
+- **taches-peau-noire-mate** : une modèle à la peau foncée appliquant le sérum. Aucune photo
+  actuelle ne montre une peau noire : c'est la plus importante à faire.
+- **marques-de-boutons** : un gros plan de peau réelle, sans retouche, avec le sérum.
+- **alpha-arbutine** et **serum-vitamine-c** : la texture du sérum en gros plan, lumière naturelle.
+- **teint-terne** : un visage au réveil, lumière de fenêtre, la Routine posée à côté.
+
+Pas d'image générée par IA : elles se repèrent, et sur un sujet de peau elles
+trompent la lectrice sur le résultat.
