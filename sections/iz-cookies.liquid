@@ -14,56 +14,56 @@
   Ouverture depuis un autre script : `window.izCookies.ouvrir()`.
 {%- endcomment -%}
 
-<div class="izc" data-iz-cookies hidden>
-  <div class="izc__carte" role="dialog" aria-modal="false" aria-labelledby="izc-titre" aria-describedby="izc-texte">
-    <div class="izc__vue" data-izc-vue="bandeau">
-      <p class="izc__titre" id="izc-titre">{{ section.settings.titre }}</p>
-      <p class="izc__texte" id="izc-texte">
+<div class="izck" data-iz-cookies hidden>
+  <div class="izck__carte" role="dialog" aria-modal="false" aria-labelledby="izck-titre" aria-describedby="izck-texte">
+    <div class="izck__vue" data-izck-vue="bandeau">
+      <p class="izck__titre" id="izck-titre">{{ section.settings.titre }}</p>
+      <p class="izck__texte" id="izck-texte">
         {{ section.settings.texte }}
         <a href="{% if shop.privacy_policy %}{{ shop.privacy_policy.url }}{% else %}/policies/privacy-policy{% endif %}">{{ section.settings.libelle_politique }}</a>
       </p>
-      <div class="izc__boutons">
-        <button type="button" class="izc__btn" data-izc="refuser">{{ section.settings.libelle_refuser }}</button>
-        <button type="button" class="izc__btn" data-izc="accepter">{{ section.settings.libelle_accepter }}</button>
+      <div class="izck__boutons">
+        <button type="button" class="izck__btn" data-izck="refuser">{{ section.settings.libelle_refuser }}</button>
+        <button type="button" class="izck__btn" data-izck="accepter">{{ section.settings.libelle_accepter }}</button>
       </div>
-      <button type="button" class="izc__lien" data-izc="detail">{{ section.settings.libelle_personnaliser }}</button>
+      <button type="button" class="izck__lien" data-izck="detail">{{ section.settings.libelle_personnaliser }}</button>
     </div>
 
-    <div class="izc__vue" data-izc-vue="detail" hidden>
-      <p class="izc__titre">{{ section.settings.titre_detail }}</p>
-      <ul class="izc__options">
-        <li class="izc__option">
+    <div class="izck__vue" data-izck-vue="detail" hidden>
+      <p class="izck__titre">{{ section.settings.titre_detail }}</p>
+      <ul class="izck__options">
+        <li class="izck__option">
           <div>
-            <p class="izc__option-nom">{{ section.settings.nom_necessaires }}</p>
-            <p class="izc__option-texte">{{ section.settings.texte_necessaires }}</p>
+            <p class="izck__option-nom">{{ section.settings.nom_necessaires }}</p>
+            <p class="izck__option-texte">{{ section.settings.texte_necessaires }}</p>
           </div>
-          <span class="izc__toujours">{{ section.settings.libelle_toujours }}</span>
+          <span class="izck__toujours">{{ section.settings.libelle_toujours }}</span>
         </li>
-        <li class="izc__option">
-          <label for="izc-mesure">
-            <span class="izc__option-nom">{{ section.settings.nom_mesure }}</span>
-            <span class="izc__option-texte">{{ section.settings.texte_mesure }}</span>
+        <li class="izck__option">
+          <label for="izck-mesure">
+            <span class="izck__option-nom">{{ section.settings.nom_mesure }}</span>
+            <span class="izck__option-texte">{{ section.settings.texte_mesure }}</span>
           </label>
-          <input class="izc__switch" type="checkbox" id="izc-mesure" data-izc-choix="analytics">
+          <input class="izck__switch" type="checkbox" id="izck-mesure" data-izck-choix="analytics">
         </li>
-        <li class="izc__option">
-          <label for="izc-pub">
-            <span class="izc__option-nom">{{ section.settings.nom_pub }}</span>
-            <span class="izc__option-texte">{{ section.settings.texte_pub }}</span>
+        <li class="izck__option">
+          <label for="izck-pub">
+            <span class="izck__option-nom">{{ section.settings.nom_pub }}</span>
+            <span class="izck__option-texte">{{ section.settings.texte_pub }}</span>
           </label>
-          <input class="izc__switch" type="checkbox" id="izc-pub" data-izc-choix="marketing">
+          <input class="izck__switch" type="checkbox" id="izck-pub" data-izck-choix="marketing">
         </li>
-        <li class="izc__option">
-          <label for="izc-pref">
-            <span class="izc__option-nom">{{ section.settings.nom_preferences }}</span>
-            <span class="izc__option-texte">{{ section.settings.texte_preferences }}</span>
+        <li class="izck__option">
+          <label for="izck-pref">
+            <span class="izck__option-nom">{{ section.settings.nom_preferences }}</span>
+            <span class="izck__option-texte">{{ section.settings.texte_preferences }}</span>
           </label>
-          <input class="izc__switch" type="checkbox" id="izc-pref" data-izc-choix="preferences">
+          <input class="izck__switch" type="checkbox" id="izck-pref" data-izck-choix="preferences">
         </li>
       </ul>
-      <div class="izc__boutons">
-        <button type="button" class="izc__btn" data-izc="refuser">{{ section.settings.libelle_refuser }}</button>
-        <button type="button" class="izc__btn" data-izc="enregistrer">{{ section.settings.libelle_enregistrer }}</button>
+      <div class="izck__boutons">
+        <button type="button" class="izck__btn" data-izck="refuser">{{ section.settings.libelle_refuser }}</button>
+        <button type="button" class="izck__btn" data-izck="enregistrer">{{ section.settings.libelle_enregistrer }}</button>
       </div>
     </div>
   </div>
@@ -74,14 +74,14 @@
      consentement) mais n'est plus affiché : celui-ci le remplace. */
   #shopify-pc__banner, #shopify-pc__prefs { display: none !important; }
 
-  .izc[hidden] { display: none; }
-  .izc {
+  .izck[hidden] { display: none; }
+  .izck {
     position: fixed; z-index: 2147483000;
     left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
     display: flex; justify-content: flex-start;
     pointer-events: none;
   }
-  .izc__carte {
+  .izck__carte {
     pointer-events: auto;
     width: 100%; max-width: 400px;
     max-height: calc(100vh - 32px); overflow-y: auto;
@@ -91,62 +91,62 @@
     border-radius: var(--iz-radius, 14px);
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.14);
     padding: 18px 18px 14px;
-    animation: izc-arrivee 0.35s ease both;
+    animation: izck-arrivee 0.35s ease both;
   }
-  @keyframes izc-arrivee { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+  @keyframes izck-arrivee { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 
-  .izc__titre { margin: 0 0 6px; font-size: 15px; font-weight: 700; }
-  .izc__texte { margin: 0 0 14px; font-size: 13px; line-height: 1.45; color: var(--iz-muted, #6b6b6b); }
-  .izc__texte a { color: inherit; text-decoration: underline; }
+  .izck__titre { margin: 0 0 6px; font-size: 15px; font-weight: 700; }
+  .izck__texte { margin: 0 0 14px; font-size: 13px; line-height: 1.45; color: var(--iz-muted, #6b6b6b); }
+  .izck__texte a { color: inherit; text-decoration: underline; }
 
-  .izc__boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .izck__boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   /* Accepter est plein (noir), refuser est en contour : même taille, même
      place, toujours un vrai bouton bien lisible. La CNIL demande que refuser
      reste aussi simple qu'accepter : ne pas le réduire à un lien ou le griser. */
-  .izc__btn {
+  .izck__btn {
     min-height: 44px; padding: 0 12px;
     border: 1px solid var(--iz-ink, #1a1a1a); border-radius: var(--iz-radius-pill, 999px);
     background: var(--iz-ink, #1a1a1a); color: var(--iz-bg, #fff);
     font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
   }
-  .izc__btn[data-izc="refuser"] { background: transparent; color: var(--iz-ink, #1a1a1a); }
-  .izc__lien {
+  .izck__btn[data-izck="refuser"] { background: transparent; color: var(--iz-ink, #1a1a1a); }
+  .izck__lien {
     display: block; margin: 10px auto 0; padding: 4px;
     background: none; border: 0; cursor: pointer; color: inherit;
     font: inherit; font-size: 12px; text-decoration: underline;
   }
 
-  .izc__options { list-style: none; margin: 0 0 14px; padding: 0; }
-  .izc__option {
+  .izck__options { list-style: none; margin: 0 0 14px; padding: 0; }
+  .izck__option {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding: 10px 0; border-bottom: 1px solid var(--iz-line, #e5e2dc);
   }
-  .izc__option label { cursor: pointer; }
-  .izc__option-nom { display: block; margin: 0; font-size: 13px; font-weight: 700; }
-  .izc__option-texte { display: block; margin: 2px 0 0; font-size: 12px; line-height: 1.4; color: var(--iz-muted, #6b6b6b); }
-  .izc__toujours { font-size: 11px; color: var(--iz-muted, #6b6b6b); white-space: nowrap; }
+  .izck__option label { cursor: pointer; }
+  .izck__option-nom { display: block; margin: 0; font-size: 13px; font-weight: 700; }
+  .izck__option-texte { display: block; margin: 2px 0 0; font-size: 12px; line-height: 1.4; color: var(--iz-muted, #6b6b6b); }
+  .izck__toujours { font-size: 11px; color: var(--iz-muted, #6b6b6b); white-space: nowrap; }
 
-  .izc__switch {
+  .izck__switch {
     appearance: none; -webkit-appearance: none; flex: 0 0 40px;
     width: 40px; height: 24px; border-radius: 12px; margin: 0;
     background: var(--iz-line, #d9d6d0); position: relative; cursor: pointer; transition: background 0.2s;
   }
-  .izc__switch::after {
+  .izck__switch::after {
     content: ""; position: absolute; top: 3px; left: 3px;
     width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform 0.2s;
   }
-  .izc__switch:checked { background: var(--iz-ink, #1a1a1a); }
-  .izc__switch:checked::after { transform: translateX(16px); }
-  .izc__switch:focus-visible, .izc__btn:focus-visible, .izc__lien:focus-visible { outline: 2px solid var(--iz-ink, #1a1a1a); outline-offset: 2px; }
+  .izck__switch:checked { background: var(--iz-ink, #1a1a1a); }
+  .izck__switch:checked::after { transform: translateX(16px); }
+  .izck__switch:focus-visible, .izck__btn:focus-visible, .izck__lien:focus-visible { outline: 2px solid var(--iz-ink, #1a1a1a); outline-offset: 2px; }
 
   @media (max-width: 749px) {
-    .izc { left: 0; right: 0; bottom: 0; }
-    .izc__carte {
+    .izck { left: 0; right: 0; bottom: 0; }
+    .izck__carte {
       max-width: none; border-radius: 16px 16px 0 0; border-bottom: 0;
       padding: 16px 16px calc(12px + env(safe-area-inset-bottom));
     }
   }
-  @media (prefers-reduced-motion: reduce) { .izc__carte { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .izck__carte { animation: none; } }
 {% endstyle %}
 
 <script>
@@ -155,13 +155,13 @@
     if (!racine || window.izCookies) return;
 
     function vue(nom) {
-      racine.querySelectorAll('[data-izc-vue]').forEach(function (v) { v.hidden = v.dataset.izcVue !== nom; });
+      racine.querySelectorAll('[data-izck-vue]').forEach(function (v) { v.hidden = v.dataset.izckVue !== nom; });
     }
     function ouvrir(detail) {
       var cp = window.Shopify && window.Shopify.customerPrivacy;
       if (cp && cp.currentVisitorConsent) {
         var c = cp.currentVisitorConsent();
-        racine.querySelectorAll('[data-izc-choix]').forEach(function (i) { i.checked = c[i.dataset.izcChoix] === 'yes'; });
+        racine.querySelectorAll('[data-izck-choix]').forEach(function (i) { i.checked = c[i.dataset.izckChoix] === 'yes'; });
       }
       vue(detail ? 'detail' : 'bandeau');
       racine.hidden = false;
@@ -181,15 +181,15 @@
     }
 
     racine.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-izc]');
+      var b = e.target.closest('[data-izck]');
       if (!b) return;
-      var action = b.dataset.izc;
+      var action = b.dataset.izck;
       if (action === 'accepter') enregistrer({ analytics: true, marketing: true, preferences: true });
       else if (action === 'refuser') enregistrer({});
       else if (action === 'detail') ouvrir(true);
       else if (action === 'enregistrer') {
         var choix = {};
-        racine.querySelectorAll('[data-izc-choix]').forEach(function (i) { choix[i.dataset.izcChoix] = i.checked; });
+        racine.querySelectorAll('[data-izck-choix]').forEach(function (i) { choix[i.dataset.izckChoix] = i.checked; });
         enregistrer(choix);
       }
     });
