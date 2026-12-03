@@ -146,6 +146,16 @@
       </div>
 
       <footer class="izt__pied">
+        {%- if cart.item_count > 0 and cart.discount_applications.size > 0 -%}
+          <ul class="izt__remises">
+            {%- for remise in cart.discount_applications -%}
+              <li>
+                <span>{% if remise.type == 'discount_code' %}Code {% endif %}{{ remise.title }}</span>
+                <span>−{{ remise.total_allocated_amount | money }}</span>
+              </li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
         {%- if cart.item_count > 0 -%}
           <form action="{{ routes.cart_url }}" method="post">
             <button type="submit" name="checkout" class="iz-btn iz-btn--primary izt__valider">
@@ -234,6 +244,10 @@
     display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
   }
 
+  .izt__remises { list-style: none; margin: 0 0 12px; padding: 0; font-size: 14px; color: var(--iz-text-2, #3D3D3D); }
+  .izt__remises li { display: flex; justify-content: space-between; gap: 16px; }
+  .izt__remises li span:first-child { overflow-wrap: anywhere; }
+  .izt__remises li span:last-child { white-space: nowrap; }
   .izt__pied { padding: 16px 20px calc(16px + env(safe-area-inset-bottom)); border-top: 1px solid var(--iz-line); }
   .izt__valider { width: 100%; }
   .izt__continuer {
