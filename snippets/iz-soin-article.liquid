@@ -1,0 +1,44 @@
+{% comment %}
+  Un soin cité dans un article de conseils : photo, nom, accroche, prix,
+  bouton. Deux formats : `format: 'large'` (dans le fil de l'article, photo à
+  gauche) et la carte simple (en fin d'article, côte à côte).
+
+  Accepts: product, format (optional)
+  Le CSS vit dans sections/article.liquid.
+{% endcomment %}
+
+{%- liquid
+  assign photo = product.featured_image
+  if product.metafields.custom.carte_photo.value != blank
+    assign photo = product.metafields.custom.carte_photo.value
+  endif
+  assign alt_photo = photo.alt | default: product.title
+
+  capture accroche
+    echo product.metafields.custom.carte_accroche
+  endcapture
+  if accroche == blank
+    assign accroche = product.description | strip_html | truncatewords: 14
+  endif
+
+  assign libelle = 'Voir le soin'
+-%}
+
+<div class="iz-soin{% if format == 'large' %} iz-soin--large{% endif %}">
+  <a href="{{ product.url }}" class="iz-soin__visuel" tabindex="-1" aria-hidden="true">
+    {%- if photo -%}
+      {{- photo | image_url: width: 600 | image_tag: loading: 'lazy', widths: '300, 450, 600', sizes: '(min-width: 750px) 280px, 45vw', alt: alt_photo -}}
+    {%- endif -%}
+  </a>
+  <div class="iz-soin__texte">
+    {%- if format == 'large' -%}
+      <p class="iz-soin__sur-titre">Le soin cité dans cet article</p>
+    {%- endif -%}
+    <p class="iz-soin__nom"><a href="{{ product.url }}">{{ product.title }}</a></p>
+    {%- if accroche != blank -%}
+      <p class="iz-soin__accroche">{{ accroche }}</p>
+    {%- endif -%}
+    <p class="iz-soin__prix">{{ product.price | money }}</p>
+    <a href="{{ product.url }}" class="iz-btn iz-btn--secondary iz-soin__bouton">{{ libelle }}</a>
+  </div>
+</div>
