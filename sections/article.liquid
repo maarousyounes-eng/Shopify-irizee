@@ -1,68 +1,388 @@
 {% comment %}
-  This section is used in the article template to render the article page, which
-  displays the full content of the blog post and can optionally include a
-  comments section for customers (not shown in this example).
+  Un article du journal.
 
-  https://shopify.dev/docs/storefronts/themes/architecture/templates/article
+  Fil d'Ariane, sur-titre (étiquette + temps de lecture), titre, chapô (le
+  résumé de l'article), image, corps, puis un encart qui renvoie vers le
+  diagnostic et trois autres articles du même blog.
+
+  Les commentaires ne sont pas proposés : ils demandent une modération, et un
+  fil vide dessert l'article plus qu'il ne le sert.
+
+  Données structurées : `article | structured_data` (BlogPosting, géré par
+  Shopify) et un fil d'Ariane BreadcrumbList.
 {% endcomment %}
 
-{% if article.image %}
-  {{ article.image | image_url: width: 1000 | image_tag: alt: article.title }}
-{% endif %}
+{%- liquid
+  assign mois = 'janvier,février,mars,avril,mai,juin,juillet,août,septembre,octobre,novembre,décembre' | split: ','
+  assign mots = article.content | strip_html | split: ' ' | size
+  assign minutes = mots | divided_by: 200.0 | ceil
+  if minutes < 1
+    assign minutes = 1
+  endif
+  assign m = article.published_at | date: '%m' | plus: 0 | minus: 1
+-%}
 
-<h1>{{ article.title }}</h1>
+<article class="iz-article">
+  <header class="iz-article__entete iz-container">
+    <nav class="iz-article__ariane" aria-label="Fil d'Ariane">
+      <a href="{{ routes.root_url }}">Accueil</a>
+      <span aria-hidden="true">/</span>
+      <a href="{{ blog.url }}">{{ blog.title }}</a>
+    </nav>
 
-{% assign date = article.published_at | time_tag: format: 'date' %}
-<p>{{ 'blog.article_metadata_html' | t: date: date, author: article.author }}</p>
+    <p class="iz-article__meta">
+      {%- if article.tags.size > 0 -%}
+        <a href="{{ blog.url }}/tagged/{{ article.tags.first | handleize }}">{{ article.tags.first }}</a>
+      {%- endif -%}
+      <span>{{ minutes }} min de lecture</span>
+    </p>
 
-{{ article.content }}
+    <h1 class="iz-article__titre">{{ article.title }}</h1>
 
-{% if blog.comments_enabled? %}
-  <h2>{{ 'blog.article_comments' | t }}</h2>
+    {%- if article.excerpt != blank -%}
+      <p class="iz-article__chapo">{{ article.excerpt | strip_html }}</p>
+    {%- endif -%}
 
-  <div id="comments">
-    {% paginate article.comments by 10 %}
-      {% for comment in article.comments %}
-        <div>
-          <p>{{ comment.author }}</p>
-          <p>
-            {{- comment.created_at | time_tag: format: 'date' -}}
-          </p>
-          <p>{{ comment.content }}</p>
-        </div>
-      {% endfor %}
+    <p class="iz-article__date">
+      Publié le
+      <time datetime="{{ article.published_at | date: '%Y-%m-%d' }}">
+        {{- article.published_at | date: '%-d' }} {{ mois[m] }} {{ article.published_at | date: '%Y' -}}
+      </time>
+      {%- if article.author != blank %} · {{ article.author }}{% endif -%}
+    </p>
+  </header>
 
-      {{ paginate | default_pagination: anchor: 'comments' }}
-    {% endpaginate %}
+  {%- if article.image -%}
+{%- assign alt_image = article.image.alt | default: article.title -%}
+    <div class="iz-article__image iz-container">
+      {{-
+        article.image
+        | image_url: width: 1600
+        | image_tag:
+          alt: alt_image,
+          fetchpriority: 'high',
+          widths: '600, 900, 1200, 1600',
+          sizes: '(min-width: 1320px) 1256px, calc(100vw - 32px)'
+      -}}
+    </div>
+  {%- endif -%}
+
+  <div class="iz-article__corps iz-container">
+    <div class="iz-article__rte">
+      {{ article.content }}
+    </div>
   </div>
 
-  {% form 'new_comment', article %}
-    <h2>{{ 'blog.comment_form_title' | t }}</h2>
+  {%- if section.settings.encart_titre != blank -%}
+    <aside class="iz-article__encart iz-container" aria-label="{{ section.settings.encart_titre | escape }}">
+      <div class="iz-article__encart-boite">
+        <div>
+          <p class="iz-article__encart-titre">{{ section.settings.encart_titre }}</p>
+          {%- if section.settings.encart_texte != blank -%}
+            <p class="iz-article__encart-texte">{{ section.settings.encart_texte }}</p>
+          {%- endif -%}
+        </div>
+        {%- if section.settings.encart_bouton != blank and section.settings.encart_lien != blank -%}
+          <a href="{{ section.settings.encart_lien }}" class="iz-btn iz-btn--primary iz-article__encart-bouton">
+            {{- section.settings.encart_bouton -}}
+          </a>
+        {%- endif -%}
+      </div>
+    </aside>
+  {%- endif -%}
+</article>
 
-    {{ form.errors | default_errors }}
+{%- liquid
+  assign autres = 0
+  for a in blog.articles
+    if a.id != article.id
+      assign autres = autres | plus: 1
+    endif
+  endfor
+-%}
 
-    <div>
-      <label for="author">{{ 'blog.comment_form_name' | t }}</label>
-      <input type="text" name="comment[author]" id="author" value="{{ form.author }}" required>
-    </div>
+{%- if autres > 0 -%}
+  <section class="iz-article__suite iz-container" aria-labelledby="suite-{{ section.id }}">
+    <h2 class="iz-article__suite-titre" id="suite-{{ section.id }}">À lire aussi</h2>
+    <ul class="iz-journal__grille" role="list">
+      {%- assign affiches = 0 -%}
+      {%- for a in blog.articles -%}
+        {%- if a.id == article.id -%}{%- continue -%}{%- endif -%}
+        {%- if affiches >= 3 -%}{%- break -%}{%- endif -%}
+        {%- assign affiches = affiches | plus: 1 -%}
+        <li class="iz-carte-article">
+          <a href="{{ a.url }}" class="iz-carte-article__lien">
+            <div class="iz-carte-article__visuel">
+              {%- if a.image -%}
+{%- assign alt_image = a.image.alt | default: a.title -%}
+                {{-
+                  a.image
+                  | image_url: width: 720
+                  | image_tag:
+                    alt: alt_image,
+                    loading: 'lazy',
+                    widths: '360, 540, 720',
+                    sizes: '(min-width: 990px) 33vw, (min-width: 600px) 50vw, 100vw'
+                -}}
+              {%- else -%}
+                <span class="iz-carte-article__aplat" aria-hidden="true">{{ a.tags.first | default: blog.title }}</span>
+              {%- endif -%}
+            </div>
+            <div class="iz-carte-article__texte">
+              {%- if a.tags.size > 0 -%}
+                <p class="iz-carte-article__meta"><span>{{ a.tags.first }}</span></p>
+              {%- endif -%}
+              <h3 class="iz-carte-article__titre">{{ a.title }}</h3>
+            </div>
+          </a>
+        </li>
+      {%- endfor -%}
+    </ul>
+  </section>
+{%- endif -%}
 
-    <div>
-      <label for="email">{{ 'blog.comment_form_email' | t }}</label>
-      <input type="email" name="comment[email]" id="email" value="{{ form.email }}" required>
-    </div>
+<script type="application/ld+json">
+  {{ article | structured_data }}
+</script>
+<script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": {{ shop.name | json }}, "item": {{ request.origin | append: routes.root_url | json }} },
+      { "@type": "ListItem", "position": 2, "name": {{ blog.title | json }}, "item": {{ request.origin | append: blog.url | json }} },
+      { "@type": "ListItem", "position": 3, "name": {{ article.title | json }}, "item": {{ request.origin | append: article.url | json }} }
+    ]
+  }
+</script>
 
-    <div>
-      <label for="body">{{ 'blog.comment_form_body' | t }}</label>
-      <textarea name="comment[body]" id="body" required>{{ form.body }}</textarea>
-    </div>
+{% stylesheet %}
+  .iz-article__entete {
+    max-width: calc(760px + var(--iz-gutter) * 2);
+    padding-top: clamp(28px, 5vw, 56px);
+    padding-bottom: clamp(28px, 4vw, 40px);
+  }
 
-    <input type="submit" value="{{ 'blog.comment_form_submit' | t }}">
-  {% endform %}
-{% endif %}
+  .iz-article__ariane {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--iz-muted);
+    margin-bottom: clamp(24px, 4vw, 40px);
+  }
+
+  .iz-article__ariane a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .iz-article__ariane a:hover {
+    text-decoration: underline;
+  }
+
+  .iz-article__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin: 0;
+    font-size: var(--iz-eyebrow-size);
+    font-weight: 700;
+    letter-spacing: var(--iz-eyebrow-tracking);
+    text-transform: uppercase;
+    color: var(--iz-muted);
+  }
+
+  .iz-article__meta a {
+    color: var(--color-accent, var(--iz-ink));
+    text-decoration: none;
+  }
+
+  .iz-article__titre {
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 800;
+    letter-spacing: var(--iz-heading-tracking);
+    line-height: 1.08;
+    text-wrap: balance;
+    margin: 14px 0 0;
+  }
+
+  .iz-article__chapo {
+    margin: 20px 0 0;
+    font-size: clamp(17px, 1.8vw, 20px);
+    line-height: 1.55;
+    color: var(--iz-text-2);
+  }
+
+  .iz-article__date {
+    margin: 20px 0 0;
+    font-size: 14px;
+    color: var(--iz-muted);
+  }
+
+  .iz-article__image img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 640px;
+    object-fit: cover;
+    border-radius: var(--iz-radius);
+  }
+
+  .iz-article__corps {
+    max-width: calc(720px + var(--iz-gutter) * 2);
+    padding-top: clamp(32px, 5vw, 56px);
+  }
+
+  .iz-article__rte {
+    font-size: 17px;
+    line-height: 1.75;
+    color: var(--iz-text-2);
+  }
+
+  .iz-article__rte > * + * { margin-top: 18px; }
+
+  .iz-article__rte h2 {
+    font-size: clamp(24px, 2.8vw, 30px);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    color: var(--iz-ink);
+    margin-top: 52px;
+    text-wrap: balance;
+  }
+
+  .iz-article__rte h3 {
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--iz-ink);
+    margin-top: 32px;
+  }
+
+  .iz-article__rte h2 + *,
+  .iz-article__rte h3 + * { margin-top: 12px; }
+
+  .iz-article__rte strong { color: var(--iz-ink); }
+
+  .iz-article__rte a {
+    color: var(--color-accent, var(--iz-ink));
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+
+  .iz-article__rte a:hover { text-decoration-thickness: 2px; }
+
+  .iz-article__rte ul,
+  .iz-article__rte ol { padding-left: 22px; }
+
+  .iz-article__rte li + li { margin-top: 8px; }
+
+  .iz-article__rte img {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--iz-radius-inner);
+  }
+
+  .iz-article__rte table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .iz-article__rte th,
+  .iz-article__rte td {
+    text-align: left;
+    vertical-align: top;
+    padding: 12px 16px 12px 0;
+    border-bottom: 1px solid var(--iz-line);
+    min-width: 120px;
+  }
+
+  .iz-article__rte th { color: var(--iz-ink); }
+
+  .iz-article__encart {
+    max-width: calc(720px + var(--iz-gutter) * 2);
+    margin-top: clamp(48px, 6vw, 72px);
+  }
+
+  .iz-article__encart-boite {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 32px;
+    padding: clamp(24px, 4vw, 40px);
+    border-radius: var(--iz-radius);
+    background: var(--color-accent-soft, var(--iz-surface));
+  }
+
+  .iz-article__encart-titre {
+    margin: 0;
+    font-size: clamp(20px, 2.2vw, 24px);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    color: var(--iz-ink);
+  }
+
+  .iz-article__encart-texte {
+    margin: 8px 0 0;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--iz-text-2);
+    max-width: 44ch;
+  }
+
+  .iz-article__suite {
+    padding-top: clamp(64px, 8vw, 104px);
+    padding-bottom: clamp(56px, 7vw, 88px);
+  }
+
+  .iz-article__suite-titre {
+    font-size: clamp(26px, 3vw, 34px);
+    font-weight: 800;
+    letter-spacing: var(--iz-heading-tracking);
+    margin: 0 0 28px;
+  }
+{% endstylesheet %}
 
 {% schema %}
 {
-  "name": "t:general.article",
-  "settings": []
+  "name": "Article",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Encart en fin d'article"
+    },
+    {
+      "type": "text",
+      "id": "encart_titre",
+      "label": "Titre",
+      "default": "Quelle routine pour votre peau ?"
+    },
+    {
+      "type": "text",
+      "id": "encart_texte",
+      "label": "Texte",
+      "default": "Une photo et dix questions : le diagnostic gratuit vous propose les soins adaptés à votre peau."
+    },
+    {
+      "type": "text",
+      "id": "encart_bouton",
+      "label": "Bouton",
+      "default": "Faire le diagnostic"
+    },
+    {
+      "type": "text",
+      "id": "encart_lien",
+      "label": "Lien du bouton",
+      "default": "/pages/diagnostic"
+    }
+  ]
 }
 {% endschema %}
