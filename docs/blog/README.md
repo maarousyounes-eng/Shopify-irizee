@@ -198,7 +198,7 @@ Requêtes relevées dans les suggestions Google (France, décembre 2026).
 
 ## À faire en dehors du code
 
-- Une image par article (format 16:9 ou 4:3, 1600 px de large, texte alternatif rempli).
+- Importer les images de `docs/blog/images/` avec leur texte alternatif (voir plus bas).
 - Soumettre le sitemap dans Google Search Console et Bing Webmaster Tools, puis
   demander l'indexation des articles.
 - Faire des liens des fiches produit vers les articles (FAQ, section formule) et un
@@ -209,34 +209,22 @@ Requêtes relevées dans les suggestions Google (France, décembre 2026).
 
 ## Les images des articles
 
-En attendant des photos dédiées, chaque article reprend une photo produit déjà
-dans Shopify (Contenu, puis Fichiers), jamais la première photo d'une fiche, et
-jamais deux fois la même.
+Photos libres de droit, dans `docs/blog/images/` (1600 × 900, déjà recadrées).
+Licences Unsplash et Pexels : usage commercial gratuit, sans mention obligatoire.
+Aucun visage ni aucune marque visible. À importer comme image de l'article dans
+l'admin, avec le texte alternatif ci-dessous.
 
-| Article | Fichier Shopify | Texte alternatif |
-|---|---|---|
-| `nila-bleu` | irizee-masque-rituel-nila-tube-touche-masque-bleu.jpg | Touche de masque bleu au nila à côté de son tube |
-| `masque-nila-recette` | irizee-masque-rituel-nila-tube-couche-noisette-masque.jpg | Noisette de masque au nila, texture crémeuse bleue |
-| `masque-argile-visage` | irizee-masque-rituel-nila-couche-front-joue.jpg | Masque à l'argile et au nila posé sur le front et la joue |
-| `taches-brunes-visage` | irizee-serum-correcteur-eclat-flacon-deux-mains-ciel-bleu.jpg | Femme en lunettes de soleil tenant le Sérum Correcteur & Éclat |
-| `hyperpigmentation-visage` | irizee-serum-correcteur-eclat-flacon-joue-fond-bleu.jpg | Femme tenant le Sérum Correcteur & Éclat contre sa joue |
-| `marques-de-boutons` | irizee-serum-correcteur-eclat-application-joue.jpg | Application du sérum à la pipette sur la joue |
-| `alpha-arbutine` | irizee-serum-correcteur-eclat-flacon-main-pipette.jpg | Flacon de sérum à l'alpha-arbutine et sa pipette en main |
-| `serum-vitamine-c` | irizee-serum-correcteur-eclat-flacon-pipette-flaque.jpg | Sérum à la vitamine C, flacon et goutte de texture transparente |
-| `teint-terne` | irizee-masque-rituel-nila-etale-pommette.jpg | Masque au nila étalé sur la pommette pour raviver l'éclat |
+| Article | Fichier | Source | Texte alternatif |
+|---|---|---|---|
+| `nila-bleu` | nila-bleu.jpg | [Pexels 15278967](https://www.pexels.com/fr-fr/photo/bleu-poudre-nature-morte-sac-15278967/) | Poudre de pigment bleu indigo, proche du nila brut |
+| `masque-nila-recette` | masque-nila-recette.jpg | [Pexels 5927760](https://www.pexels.com/fr-fr/photo/personne-tenant-une-tasse-en-plastique-blanc-avec-de-la-creme-glacee-rose-5927760/) | Mains prélevant un masque maison dans un petit bol en céramique |
+| `masque-argile-visage` | masque-argile-visage.jpg | [Pexels 6739219](https://www.pexels.com/fr-fr/photo/forme-atelier-collection-ceramique-6739219/) | Bols d'argile délayée vus du dessus sur une table en bois |
+| `taches-brunes-visage` | taches-brunes-visage.jpg | [Pexels 5186958](https://www.pexels.com/fr-fr/photo/sable-texture-sableux-sablonneux-5186958/) | Chapeau de paille posé sur le sable au soleil |
+| `hyperpigmentation-visage` | hyperpigmentation-visage.jpg | [Unsplash hjNVMbblw5Q](https://unsplash.com/photos/hjNVMbblw5Q) | Flacon de sérum ambré et pipettes vus du dessus |
+| `marques-de-boutons` | marques-de-boutons.jpg | [Pexels 6689397](https://www.pexels.com/fr-fr/photo/texture-blanc-creme-nature-morte-6689397/) | Texture de crème blanche étalée en gros plan |
+| `alpha-arbutine` | alpha-arbutine.jpg | [Pexels 35899861](https://www.pexels.com/fr-fr/photo/flacon-compte-gouttes-brun-sur-une-surface-en-verre-35899861/) | Flacon compte-gouttes en verre ambré sur fond clair |
+| `serum-vitamine-c` | serum-vitamine-c.jpg | [Unsplash 8ZGgg6rhzxs](https://unsplash.com/photos/8ZGgg6rhzxs) | Deux moitiés d'orange sur fond turquoise, source de vitamine C |
+| `teint-terne` | teint-terne.jpg | [Pexels 2104068](https://www.pexels.com/fr-fr/photo/evier-en-ceramique-blanche-2104068/) | Lavabo baigné de la lumière du matin devant une fenêtre |
 
-### Les photos à prévoir pour remplacer ces images
-
-Une photo par article, au format 16:9 (1600 × 900 px), sans texte incrusté :
-
-- **nila-bleu** : la poudre de nila brute dans un bol, à côté d'un bloc d'indigo.
-- **masque-nila-recette** : les ingrédients de la recette (bol, cuillère, yaourt, nila) vus de dessus.
-- **masque-argile-visage** : deux petits bols d'argile blanche et d'argile verte, le tube du masque.
-- **taches-brunes-visage** : une protection solaire et le sérum, à la lumière du jour.
-- **hyperpigmentation-visage** : le sérum et une protection solaire, lumière naturelle.
-- **marques-de-boutons** : un gros plan de peau réelle, sans retouche, avec le sérum.
-- **alpha-arbutine** et **serum-vitamine-c** : la texture du sérum en gros plan, lumière naturelle.
-- **teint-terne** : un visage au réveil, lumière de fenêtre, la Routine posée à côté.
-
-Pas d'image générée par IA : elles se repèrent, et sur un sujet de peau elles
-trompent la lectrice sur le résultat.
+Des photos maison (produit en situation, textures du sérum et du masque) pourront
+les remplacer plus tard ; garder alors le même texte alternatif ou l'adapter.
