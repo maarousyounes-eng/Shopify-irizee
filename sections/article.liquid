@@ -210,7 +210,7 @@
 -%}
 
 {%- if suite.size > 0 -%}
-  <section class="iz-article__suite iz-container" aria-labelledby="suite-{{ section.id }}">
+  <section class="iz-article__suite iz-container full-width" aria-labelledby="suite-{{ section.id }}">
     <h2 class="iz-article__suite-titre" id="suite-{{ section.id }}">À lire aussi</h2>
     <ul class="iz-journal__grille" role="list">
       {%- for h in suite limit: 3 -%}
