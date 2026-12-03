@@ -16,8 +16,13 @@
   Les commentaires ne sont pas proposés : ils demandent une modération, et un
   fil vide dessert l'article plus qu'il ne le sert.
 
-  Données structurées : `article | structured_data` (BlogPosting, géré par
-  Shopify) et un fil d'Ariane BreadcrumbList.
+  La signature vient du réglage de la section (« L'équipe Irizée »), pas de
+  l'auteur Shopify : dans l'admin, l'auteur d'un article est forcément un
+  compte du personnel, donc un nom de personne.
+
+  Données structurées : BlogPosting écrit ici plutôt qu'avec
+  `article | structured_data`, qui publierait le nom du compte du personnel
+  comme auteur. Plus un fil d'Ariane BreadcrumbList.
 {% endcomment %}
 
 {%- liquid
@@ -31,6 +36,7 @@
   assign jour_publie = article.published_at | date: '%Y-%m-%d'
   assign jour_maj = article.updated_at | date: '%Y-%m-%d'
   assign m_maj = article.updated_at | date: '%m' | plus: 0 | minus: 1
+  assign signature = section.settings.auteur_nom | default: article.author
 
   comment
     Les soins cités : chaque morceau qui suit `href="/products/` commence par
@@ -111,7 +117,7 @@
     {%- endif -%}
 
     <p class="iz-article__date">
-      {%- if article.author != blank -%}Par {{ article.author }} · {% endif -%}
+      {%- if signature != blank -%}Par {{ signature }} · {% endif -%}
       Publié le
       <time datetime="{{ jour_publie }}">
         {{- article.published_at | date: '%-d' }} {{ mois[m] }} {{ article.published_at | date: '%Y' -}}
@@ -177,9 +183,9 @@
       </aside>
     {%- endif -%}
 
-    {%- if article.author != blank and section.settings.auteur_bio != blank -%}
+    {%- if signature != blank and section.settings.auteur_bio != blank -%}
       <div class="iz-article__auteur">
-        <p class="iz-article__auteur-nom">Écrit par {{ article.author }}</p>
+        <p class="iz-article__auteur-nom">Écrit par {{ signature }}</p>
         <div class="iz-article__auteur-bio">{{ section.settings.auteur_bio }}</div>
       </div>
     {%- endif -%}
@@ -245,7 +251,36 @@
 {%- endif -%}
 
 <script type="application/ld+json">
-  {{ article | structured_data }}
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "headline": {{ article.title | json }},
+    "description": {{ article.excerpt_or_content | strip_html | strip_newlines | truncate: 300 | json }},
+    {%- if article.image %}
+    "image": {{ article.image | image_url: width: 1600 | prepend: 'https:' | json }},
+    {%- endif %}
+    "datePublished": {{ article.published_at | date: '%Y-%m-%dT%H:%M:%S%:z' | json }},
+    "dateModified": {{ article.updated_at | date: '%Y-%m-%dT%H:%M:%S%:z' | json }},
+    "inLanguage": "fr-FR",
+    "mainEntityOfPage": {{ request.origin | append: article.url | json }},
+    "author": {
+      "@type": "Organization",
+      "name": {{ signature | json }},
+      "url": {{ request.origin | append: routes.root_url | json }}
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": {{ shop.name | json }},
+      "url": {{ request.origin | append: routes.root_url | json }},
+      "logo": {
+        "@type": "ImageObject",
+        "url": {{ 'irizee-logo-hd.png' | asset_url | prepend: 'https:' | json }}
+      }
+    }
+    {%- if article.tags.size > 0 -%},
+    "keywords": {{ article.tags | join: ', ' | json }}
+    {%- endif %}
+  }
 </script>
 <script type="application/ld+json">
   {
@@ -648,8 +683,15 @@
       "content": "Auteur"
     },
     {
+      "type": "text",
+      "id": "auteur_nom",
+      "label": "Signature des articles",
+      "default": "L’équipe Irizée"
+    },
+    {
       "type": "richtext",
       "id": "auteur_bio",
+      "default": "<p>Irizée conçoit des soins visage fabriqués au Maroc, autour du nila et d’actifs choisis pour l’éclat et l’uniformité du teint. Nos articles s’appuient sur les sources citées en fin de page. Ils ne remplacent pas l’avis d’un dermatologue ou d’un pharmacien.</p>",
       "label": "Présentation de l'auteur",
       "info": "Affichée sous chaque article, avec le nom de l'auteur de l'article. Une présentation signée et concrète aide Google à faire confiance au contenu."
     }
