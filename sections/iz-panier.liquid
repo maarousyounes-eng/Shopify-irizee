@@ -133,6 +133,26 @@
             </div>
           {%- endif -%}
 
+          {%- comment -%}
+            Un code promo (le code de bienvenue, par exemple) baisse le total
+            sans toucher au prix des lignes : sans ces lignes, le client voyait
+            24,90 € sur le produit et 22,41 € au total, sans explication.
+          {%- endcomment -%}
+          {%- if cart.discount_applications.size > 0 -%}
+            <dl class="izp__remises">
+              <div class="izp__remise">
+                <dt>Sous-total</dt>
+                <dd>{{ cart.original_total_price | money }}</dd>
+              </div>
+              {%- for remise in cart.discount_applications -%}
+                <div class="izp__remise">
+                  <dt>{% if remise.type == 'discount_code' %}Code {% endif %}{{ remise.title }}</dt>
+                  <dd>−{{ remise.total_allocated_amount | money }}</dd>
+                </div>
+              {%- endfor -%}
+            </dl>
+          {%- endif -%}
+
           <div class="izp__total">
             <span>{{ section.settings.libelle_total }}</span>
             <strong>{{ cart.total_price | money }}</strong>
@@ -399,6 +419,29 @@
     padding-top: 1.6rem;
     border-top: 1px solid color-mix(in srgb, var(--color-foreground) 12%, transparent);
   }
+
+  .izp__remises {
+    margin: 0 0 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    font-family: var(--izp-texte-famille);
+    font-size: 14px;
+    color: var(--iz-text-2, #3D3D3D);
+  }
+
+  .izp__remise {
+    display: flex;
+    justify-content: space-between;
+    gap: 1.6rem;
+  }
+
+  .izp__remise dt,
+  .izp__remise dd { margin: 0; }
+
+  .izp__remise dt { overflow-wrap: anywhere; }
+
+  .izp__remise dd { white-space: nowrap; }
 
   .izp__total strong {
     font-size: calc(var(--izp-texte) * 1.3);

@@ -1,55 +1,117 @@
 {% comment %}
-  This section is used in the list-collections template to render a list of
-  collections.
+  Liste des collections (/collections).
 
-  https://shopify.dev/docs/storefronts/themes/architecture/templates/collection
+  Peu de visiteurs y arrivent, mais Google et les liens « Toutes les
+  collections » y mènent : elle reprend la carte du blog (visuel 4/3, titre,
+  description) pour ne pas tomber sur une page brute.
 {% endcomment %}
 
-<h1>{{ 'collections.title' | t }}</h1>
+<section class="izcols iz-section">
+  <div class="iz-container">
+    <header class="izcols__entete">
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="iz-eyebrow">{{ section.settings.eyebrow }}</p>
+      {%- endif -%}
+      <h1 class="iz-h1">{{ section.settings.titre | default: 'Nos collections' }}</h1>
+    </header>
 
-<div
-  class="collections {{ section.settings.grid_item_width }}"
-  style="--grid-gap: {{ section.settings.grid_gap }}px"
->
-  {% for collection in collections %}
-    <a class="collection-card" href="{{ collection.url }}">
-      {% if collection.featured_image %}
-        {% render 'image',
-          class: 'collection-card__image',
-          image: collection.featured_image,
-          width: 600,
-          height: 600,
-          crop: 'center'
-        %}
-      {% endif %}
-
-      <div class="collection-card__content">
-        <p>{{ collection.title }}</p>
-
-        {% if collection.description %}
-          <p>{{ collection.description | strip_html | truncatewords: 15 }}</p>
-        {% endif %}
-      </div>
-    </a>
-  {% endfor %}
-</div>
+    <ul class="izcols__grille" role="list">
+      {%- for collection in collections -%}
+        {%- comment -%} « Page d'accueil » est la collection technique créée par Shopify. {%- endcomment -%}
+        {%- if collection.handle == 'frontpage' or collection.products_count == 0 -%}{%- continue -%}{%- endif -%}
+        <li>
+          <a href="{{ collection.url }}" class="izcols__carte">
+            <div class="izcols__visuel">
+              {%- assign visuel = collection.featured_image | default: collection.products.first.featured_image -%}
+              {%- if visuel -%}
+                {{- visuel | image_url: width: 900 | image_tag: loading: 'lazy', widths: '360, 540, 720, 900', sizes: '(min-width: 990px) 33vw, (min-width: 600px) 50vw, 100vw', alt: '' -}}
+              {%- endif -%}
+            </div>
+            <p class="izcols__meta">
+              {{- collection.products_count }} soin{% if collection.products_count > 1 %}s{% endif -%}
+            </p>
+            <h2 class="izcols__titre">{{ collection.title }}</h2>
+            {%- if collection.description != blank -%}
+              <p class="izcols__texte">{{ collection.description | strip_html | truncatewords: 22 }}</p>
+            {%- endif -%}
+          </a>
+        </li>
+      {%- endfor -%}
+    </ul>
+  </div>
+</section>
 
 {% stylesheet %}
-  .collections {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(var(--collection-card-size), 100%), 1fr));
-    gap: var(--grid-gap);
-  }
-  .collections--compact {
-    --collection-card-size: 160px;
-  }
-  .collections--full {
-    --collection-card-size: 280px;
-  }
-  .collection-card {
+  .izcols__entete {
     display: flex;
     flex-direction: column;
+    gap: 12px;
+    margin-bottom: clamp(32px, 5vw, 56px);
+  }
+
+  .izcols__grille {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+    gap: clamp(32px, 4vw, 48px) clamp(16px, 2.4vw, 32px);
+  }
+
+  .izcols__carte {
+    display: flex;
+    flex-direction: column;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .izcols__visuel {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--iz-radius);
+    overflow: hidden;
+    background: var(--iz-surface);
+    margin-bottom: 18px;
+  }
+
+  .izcols__visuel img {
     width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.5s ease;
+  }
+
+  @media (hover: hover) {
+    .izcols__carte:hover img { transform: scale(1.03); }
+    .izcols__carte:hover .izcols__titre {
+      text-decoration: underline;
+      text-underline-offset: 0.15em;
+      text-decoration-thickness: 1px;
+    }
+  }
+
+  .izcols__meta {
+    margin: 0;
+    font-size: var(--iz-eyebrow-size);
+    font-weight: 700;
+    letter-spacing: var(--iz-eyebrow-tracking);
+    text-transform: uppercase;
+    color: var(--iz-muted);
+  }
+
+  .izcols__titre {
+    margin: 10px 0 0;
+    font-size: clamp(20px, 2vw, 24px);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+
+  .izcols__texte {
+    margin: 10px 0 0;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--iz-text-2);
   }
 {% endstylesheet %}
 
@@ -57,26 +119,8 @@
 {
   "name": "t:general.collections_grid",
   "settings": [
-    {
-      "type": "select",
-      "id": "grid_item_width",
-      "label": "t:labels.grid_item_width",
-      "options": [
-        { "value": "collections--compact", "label": "t:options.size.small" },
-        { "value": "collections--full", "label": "t:options.size.large" }
-      ],
-      "default": "collections--full"
-    },
-    {
-      "type": "range",
-      "id": "grid_gap",
-      "label": "t:labels.grid_gap",
-      "min": 0,
-      "max": 50,
-      "step": 5,
-      "unit": "px",
-      "default": 10
-    }
+    { "type": "text", "id": "eyebrow", "label": "Sur-titre", "default": "Irizée" },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "Nos collections" }
   ],
   "presets": [{ "name": "t:general.collections_grid" }]
 }

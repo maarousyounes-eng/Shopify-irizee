@@ -1,64 +1,300 @@
 {% comment %}
-  This section is used in the search template to render search results for
-  products, articles, and pages.
+  Page de recherche (/search).
 
-  https://shopify.dev/docs/storefronts/themes/architecture/templates/search
+  Les résultats sont séparés en deux groupes : les soins, montrés avec la
+  même carte que l'accueil et le catalogue, puis les articles et pages, en
+  cartes de texte. Sans recherche, ou sans résultat, la page propose les
+  soins et le diagnostic plutôt qu'un écran vide.
 {% endcomment %}
 
-<h1>{{ 'search.title' | t }}</h1>
+<section class="izrech iz-section">
+  <div class="iz-container">
+    <header class="izrech__entete">
+      <p class="iz-eyebrow">{{ 'search.title' | t }}</p>
+      <h1 class="iz-h1 izrech__titre">
+        {%- if search.performed -%}
+          {%- if search.results_count == 0 -%}
+            Aucun résultat pour «&nbsp;{{ search.terms | escape }}&nbsp;»
+          {%- elsif search.results_count == 1 -%}
+            1 résultat pour «&nbsp;{{ search.terms | escape }}&nbsp;»
+          {%- else -%}
+            {{ search.results_count }} résultats pour «&nbsp;{{ search.terms | escape }}&nbsp;»
+          {%- endif -%}
+        {%- else -%}
+          Que cherchez-vous&nbsp;?
+        {%- endif -%}
+      </h1>
 
-<form action="{{ routes.search_url }}" method="get" role="search">
-  <input
-    type="search"
-    size="50"
-    name="q"
-    value="{{ search.terms | escape }}"
-    placeholder="{{ 'search.placeholder' | t }}"
-  >
-  <button type="submit">{{ 'search.submit' | t }}</button>
-</form>
+      <form action="{{ routes.search_url }}" method="get" role="search" class="izrech__form">
+        <input
+          id="izrech-q"
+          type="search"
+          name="q"
+          aria-label="{{ 'search.title' | t }}"
+          value="{{ search.terms | escape }}"
+          placeholder="{{ 'search.placeholder' | t }}"
+        >
+        <button type="submit" class="iz-btn iz-btn--primary">{{ 'search.submit' | t }}</button>
+      </form>
+    </header>
 
-{% if search.performed %}
-  {% if search.results_count == 0 %}
-    <p>{{ 'search.no_results_html' | t: terms: search.terms }}</p>
-  {% else %}
-    <p>{{ 'search.results_for_html' | t: terms: search.terms, count: search.results_count }}</p>
+    {%- if search.performed and search.results_count > 0 -%}
+      {% paginate search.results by 24 %}
+        {%- liquid
+          assign produits = search.results | where: 'object_type', 'product'
+          assign autres = search.results | where: 'object_type', 'article'
+          assign pages = search.results | where: 'object_type', 'page'
+        -%}
 
-    <div class="search-results">
-      {% paginate search.results by 20 %}
-        {% # Search result items may be an article, a page, or a product. %}
-        {% for result in search.results %}
-          <div class="search-result">
-            {% assign featured_image = result.featured_image | default: result.image %}
-            {% if featured_image %}
-              {% render 'image', class: 'search-result__image', image: featured_image, url: result.url, width: 400 %}
-            {% endif %}
-            <div class="search-result__content">
-              <p>
-                {{ result.title | link_to: result.url }}
-                {% if result.price %}
-                  {{ result.price | money_with_currency }}
-                {% endif %}
-              </p>
-            </div>
+        {%- if produits.size > 0 -%}
+          <h2 class="izrech__groupe">Soins</h2>
+          <div class="izrech__grille">
+            {%- for produit in produits -%}
+              {%- render 'product-card', product: produit, cadrage: 'cover' -%}
+            {%- endfor -%}
           </div>
-        {% endfor %}
+        {%- endif -%}
 
-        {{ paginate | default_pagination }}
+        {%- if autres.size > 0 or pages.size > 0 -%}
+          <h2 class="izrech__groupe">Conseils et pages</h2>
+          <ul class="izrech__liste" role="list">
+            {%- for res in autres -%}
+              <li>
+                <a href="{{ res.url }}" class="izrech__carte">
+                  <div class="izrech__visuel">
+                    {%- if res.image -%}
+                      {{- res.image | image_url: width: 480 | image_tag: loading: 'lazy', widths: '240, 360, 480', sizes: '(min-width: 750px) 160px, 30vw', alt: '' -}}
+                    {%- endif -%}
+                  </div>
+                  <div class="izrech__texte">
+                    <p class="izrech__type">Conseil</p>
+                    <p class="izrech__nom">{{ res.title }}</p>
+                    {%- if res.excerpt != blank -%}
+                      <p class="izrech__extrait">{{ res.excerpt | strip_html | truncate: 140 }}</p>
+                    {%- endif -%}
+                  </div>
+                </a>
+              </li>
+            {%- endfor -%}
+            {%- for res in pages -%}
+              <li>
+                <a href="{{ res.url }}" class="izrech__carte izrech__carte--page">
+                  <div class="izrech__texte">
+                    <p class="izrech__type">Page</p>
+                    <p class="izrech__nom">{{ res.title }}</p>
+                    {%- assign extrait = res.content | strip_html | truncate: 140 -%}
+                    {%- if extrait != blank -%}
+                      <p class="izrech__extrait">{{ extrait }}</p>
+                    {%- endif -%}
+                  </div>
+                </a>
+              </li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+
+        {%- if paginate.pages > 1 -%}
+          <nav class="izrech__pagination" aria-label="Pages de résultats">
+            {{- paginate | default_pagination: previous: '← Précédent', next: 'Suivant →' -}}
+          </nav>
+        {%- endif -%}
       {% endpaginate %}
-    </div>
-  {% endif %}
-{% endif %}
+    {%- else -%}
+      <div class="izrech__vide">
+        {%- if search.performed -%}
+          <p class="iz-text">Essayez un autre mot, par exemple «&nbsp;taches&nbsp;», «&nbsp;éclat&nbsp;» ou «&nbsp;nila&nbsp;». Ou laissez le diagnostic choisir pour vous.</p>
+        {%- else -%}
+          <p class="iz-text">Un soin, un ingrédient, une question sur votre peau&nbsp;: tapez un mot ci-dessus.</p>
+        {%- endif -%}
+        <div class="izrech__actions">
+          <a href="{{ routes.all_products_collection_url }}" class="iz-btn iz-btn--secondary">Voir nos soins</a>
+          <a href="/pages/diagnostic" class="iz-btn iz-btn--secondary">Faire le diagnostic</a>
+        </div>
+      </div>
+    {%- endif -%}
+  </div>
+</section>
 
 {% stylesheet %}
-  .search-results {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  .izrech__entete {
+    max-width: 760px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: clamp(32px, 5vw, 56px);
   }
-  .search-results .prev,
-  .search-results .page,
-  .search-results .next {
-    grid-column: 1 / -1;
+
+  .izrech__titre {
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  .izrech__form {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .izrech__form input {
+    flex: 1;
+    min-width: 0;
+    min-height: 56px;
+    padding: 0 22px;
+    border: 1px solid var(--iz-line);
+    border-radius: var(--iz-radius-pill);
+    background: var(--iz-card);
+    font: inherit;
+    font-size: 16px;
+    color: var(--iz-ink);
+  }
+
+  .izrech__form input:focus-visible {
+    outline: 2px solid var(--iz-ink);
+    outline-offset: 2px;
+  }
+
+  .izrech__groupe {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    margin: 0 0 20px;
+  }
+
+  .izrech__groupe + .izrech__grille,
+  .izrech__groupe + .izrech__liste {
+    margin-bottom: clamp(40px, 6vw, 64px);
+  }
+
+  /* Les mêmes réglages de carte que le catalogue (templates/collection.json),
+     sans quoi la carte retombe sur des tailles par défaut minuscules. */
+  .izrech__grille {
+    --card-bg: #F0EFF2;
+    --card-image-inset: 15%;
+    --badge-nudge: 0px;
+    --fp-category-family: inherit;
+    --fp-category-size: 12px;
+    --fp-category-color: #6B6B6B;
+    --fp-name-family: inherit;
+    --fp-name-size: 18px;
+    --fp-name-color: #1A1A1A;
+    --fp-subtitle-family: inherit;
+    --fp-subtitle-size: 14px;
+    --fp-badge-family: inherit;
+    --fp-badge-size: 11px;
+    --fp-buy-family: inherit;
+    --fp-buy-size: 14px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: clamp(16px, 2.4vw, 32px);
+  }
+
+  /* La carte produit a une largeur fixée pour le carrousel de l'accueil :
+     dans une grille, elle prend la largeur de sa colonne. */
+  .izrech__grille .product-card {
+    width: auto;
+    max-width: none;
+    flex: initial;
+  }
+
+  .izrech__liste {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr));
+    gap: 16px;
+  }
+
+  .izrech__carte {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 14px;
+    background: var(--iz-card);
+    border: 1px solid var(--iz-line);
+    border-radius: var(--iz-radius);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.2s ease;
+  }
+
+  @media (hover: hover) {
+    .izrech__carte:hover { border-color: var(--iz-ink); }
+  }
+
+  .izrech__carte--page { padding: 20px 22px; }
+
+  .izrech__visuel {
+    flex: 0 0 120px;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--iz-radius-inner);
+    overflow: hidden;
+    background: var(--iz-surface);
+  }
+
+  .izrech__visuel img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .izrech__texte p { margin: 0; }
+
+  .izrech__type {
+    font-size: var(--iz-eyebrow-size);
+    font-weight: 700;
+    letter-spacing: var(--iz-eyebrow-tracking);
+    text-transform: uppercase;
+    color: var(--iz-muted);
+  }
+
+  .izrech__nom {
+    margin-top: 6px !important;
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1.25;
+    color: var(--iz-ink);
+  }
+
+  .izrech__extrait {
+    margin-top: 6px !important;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--iz-text-2);
+  }
+
+  .izrech__vide {
+    max-width: 640px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .izrech__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .izrech__pagination {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    font-size: 15px;
+  }
+
+  .izrech__pagination a { color: inherit; }
+
+  @media (max-width: 749px) {
+    .izrech__form { flex-direction: column; }
+    .izrech__visuel { flex-basis: 96px; }
+    .izrech__grille {
+      --fp-category-size: 11px;
+      --fp-name-size: 15px;
+    }
   }
 {% endstylesheet %}
 
