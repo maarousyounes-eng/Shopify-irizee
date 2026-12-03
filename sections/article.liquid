@@ -95,7 +95,7 @@
   {%- endif -%}
 {%- endcapture -%}
 
-<article class="iz-article">
+<article class="iz-article full-width">
   <header class="iz-article__entete iz-container">
     <nav class="iz-article__ariane" aria-label="Fil d'Ariane">
       <a href="{{ routes.root_url }}">Accueil</a>
@@ -141,7 +141,7 @@
           alt: alt_image,
           fetchpriority: 'high',
           widths: '600, 900, 1200, 1600',
-          sizes: '(min-width: 840px) 760px, calc(100vw - 32px)'
+          sizes: '(min-width: 1040px) 960px, calc(100vw - 32px)'
       -}}
     </div>
   {%- endif -%}
@@ -391,9 +391,9 @@
   }
 
   /* Les couvertures portent du texte : l'image est montrée entière (jamais
-     recadrée), à la largeur de l'en-tête de l'article. */
+     recadrée), plus large que le texte (960 px) pour occuper la page. */
   .iz-article__image {
-    max-width: calc(760px + var(--iz-gutter) * 2);
+    max-width: calc(960px + var(--iz-gutter) * 2);
   }
 
   .iz-article__image img {
