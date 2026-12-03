@@ -178,8 +178,8 @@ Requêtes relevées dans les suggestions Google (France, décembre 2026).
 | `nila-bleu` | nila bleu c'est quoi | poudre de nila, nila bleu danger, nila bleu vrai ou faux, poudre de nila bienfaits, utilisation, nila bleu origine, poudre de nila cernes | masque |
 | `masque-nila-recette` | masque nila visage recette | masque nila bleu recette yaourt, masque nila sans yaourt, masque nila maison, nila visage avant après, masque nila bienfaits | masque |
 | `masque-argile-visage` | masque argile visage combien de temps | combien de fois par semaine, temps de pose, argile verte visage, argile blanche bienfaits, argile blanche ou verte, masque argile point noir | masque |
-| `taches-brunes-visage` | taches brunes visage causes | taches brunes visage que faire, comment les enlever, naturellement, remède de grand-mère, dermatologue, taches pigmentaires visage, tache brune soleil | routine |
-| `taches-peau-noire-mate` | hyperpigmentation peau noire | taches brunes visage peau noire, tache brune visage peau mate, teint uniforme peau noire, tache pigmentaire visage peau noire | sérum |
+| `taches-brunes-visage` | taches brunes visage causes | taches brunes visage que faire, comment les enlever, naturellement, remède de grand-mère, dermatologue, tache brune soleil | routine |
+| `hyperpigmentation-visage` | hyperpigmentation visage | hyperpigmentation que faire, tache pigmentaire visage, peau qui marque facilement, hyperpigmentation post-inflammatoire, teint uniforme | sérum |
 | `marques-de-boutons` | marques de boutons que faire | atténuer les marques de boutons, marque de boutons sur le visage, hyperpigmentation post-inflammatoire, durée, traitement naturel | sérum |
 | `alpha-arbutine` | alpha arbutine c'est quoi | alpha arbutine bienfaits, danger, grossesse, alpha arbutine et vitamine C, acide tranexamique ou alpha arbutine, alpha arbutine cernes | sérum |
 | `serum-vitamine-c` | vitamine c visage bienfaits | sérum vitamine c matin ou soir, acide hyaluronique et vitamine c compatible, ordre, vitamine c visage effet | sérum |
@@ -219,7 +219,7 @@ jamais deux fois la même.
 | `masque-nila-recette` | irizee-masque-rituel-nila-tube-couche-noisette-masque.jpg | Noisette de masque au nila, texture crémeuse bleue |
 | `masque-argile-visage` | irizee-masque-rituel-nila-couche-front-joue.jpg | Masque à l'argile et au nila posé sur le front et la joue |
 | `taches-brunes-visage` | irizee-serum-correcteur-eclat-flacon-deux-mains-ciel-bleu.jpg | Femme en lunettes de soleil tenant le Sérum Correcteur & Éclat |
-| `taches-peau-noire-mate` | irizee-serum-correcteur-eclat-flacon-joue-fond-bleu.jpg | Femme à la peau mate tenant le sérum contre sa joue |
+| `hyperpigmentation-visage` | irizee-serum-correcteur-eclat-flacon-joue-fond-bleu.jpg | Femme tenant le Sérum Correcteur & Éclat contre sa joue |
 | `marques-de-boutons` | irizee-serum-correcteur-eclat-application-joue.jpg | Application du sérum à la pipette sur la joue |
 | `alpha-arbutine` | irizee-serum-correcteur-eclat-flacon-main-pipette.jpg | Flacon de sérum à l'alpha-arbutine et sa pipette en main |
 | `serum-vitamine-c` | irizee-serum-correcteur-eclat-flacon-pipette-flaque.jpg | Sérum à la vitamine C, flacon et goutte de texture transparente |
@@ -233,8 +233,7 @@ Une photo par article, au format 16:9 (1600 × 900 px), sans texte incrusté :
 - **masque-nila-recette** : les ingrédients de la recette (bol, cuillère, yaourt, nila) vus de dessus.
 - **masque-argile-visage** : deux petits bols d'argile blanche et d'argile verte, le tube du masque.
 - **taches-brunes-visage** : une protection solaire et le sérum, à la lumière du jour.
-- **taches-peau-noire-mate** : une modèle à la peau foncée appliquant le sérum. Aucune photo
-  actuelle ne montre une peau noire : c'est la plus importante à faire.
+- **hyperpigmentation-visage** : le sérum et une protection solaire, lumière naturelle.
 - **marques-de-boutons** : un gros plan de peau réelle, sans retouche, avec le sérum.
 - **alpha-arbutine** et **serum-vitamine-c** : la texture du sérum en gros plan, lumière naturelle.
 - **teint-terne** : un visage au réveil, lumière de fenêtre, la Routine posée à côté.
