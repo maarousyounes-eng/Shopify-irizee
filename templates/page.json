@@ -347,7 +347,7 @@
       "settings": {
         "handle_page": "contact",
         "eyebrow": "Contact",
-        "titre": "Une question sur votre peau ou votre commande ?",
+        "titre": "Une question sur votre peau ou votre commande ?",
         "intro": "<p>Écrivez-nous : nous répondons à chaque message, sous deux jours ouvrés. Si votre question porte sur le soin qui vous convient, le diagnostic y répond souvent plus vite.</p>",
         "label_nom": "Votre nom",
         "label_email": "Votre adresse email",

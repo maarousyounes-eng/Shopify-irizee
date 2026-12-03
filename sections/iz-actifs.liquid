@@ -116,8 +116,20 @@
       </div>
 
       {%- if section.settings.bouton_label != blank -%}
+        {%- comment -%}
+          Même libellé que le bouton principal de la fiche : un produit en
+          précommande affichait « Précommander » en haut et « Ajouter au
+          panier » ici.
+        {%- endcomment -%}
+        {%- capture precommande -%}
+          {%- if product -%}{%- render 'iz-precommande', variante: product.selected_or_first_available_variant -%}{%- endif -%}
+        {%- endcapture -%}
         <button type="button" class="iz-btn iz-btn--primary iz-actifs__bouton" data-iz-achat>
-          {{ section.settings.bouton_label }}
+          {%- if precommande != blank and settings.precommande_libelle != blank -%}
+            {{ settings.precommande_libelle }}
+          {%- else -%}
+            {{ section.settings.bouton_label }}
+          {%- endif -%}
         </button>
       {%- endif -%}
 

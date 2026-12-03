@@ -1,23 +1,100 @@
 {% comment %}
-  This section is used in the 404 template to render page shown when customers
-  enter an invalid store URL.
+  Page 404 : une adresse qui n'existe pas (ou plus).
 
-  https://shopify.dev/docs/storefronts/themes/architecture/templates/404
+  Plutôt qu'un cul-de-sac, la page renvoie vers les trois portes d'entrée du
+  site : les soins, le diagnostic et les conseils.
 {% endcomment %}
 
-<h1>{{ '404.title' | t }}</h1>
+<section class="iz404 iz-section">
+  <div class="iz-container iz404__inner">
+    <p class="iz-eyebrow">{{ section.settings.eyebrow }}</p>
+    <h1 class="iz-h1 iz404__titre">{{ section.settings.titre }}</h1>
+    {%- if section.settings.texte != blank -%}
+      <div class="iz-text iz404__texte">{{ section.settings.texte }}</div>
+    {%- endif -%}
 
-<p>
-  {{ '404.not_found' | t }}
-</p>
+    <div class="iz404__actions">
+      <a href="{{ routes.all_products_collection_url }}" class="iz-btn iz-btn--primary">{{ section.settings.libelle_soins }}</a>
+      <a href="/pages/diagnostic" class="iz-btn iz-btn--secondary">{{ section.settings.libelle_diagnostic }}</a>
+    </div>
 
-<a href="{{ routes.all_products_collection_url }}">
-  {{ '404.back_to_shopping' | t }}
-</a>
+    <form action="{{ routes.search_url }}" method="get" role="search" class="iz404__recherche">
+      <label for="iz404-q" class="iz404__label">{{ section.settings.libelle_recherche }}</label>
+      <div class="iz404__champ">
+        <input id="iz404-q" type="search" name="q" placeholder="{{ 'search.placeholder' | t }}">
+        <button type="submit" class="iz-btn iz-btn--secondary">{{ 'search.submit' | t }}</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+{% stylesheet %}
+  .iz404__inner {
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-block: clamp(24px, 6vw, 64px);
+  }
+
+  .iz404__titre { text-wrap: balance; }
+
+  .iz404__texte p { margin: 0; }
+
+  .iz404__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .iz404__recherche {
+    margin-top: 32px;
+    padding-top: 28px;
+    border-top: 1px solid var(--iz-line);
+  }
+
+  .iz404__label {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+
+  .iz404__champ {
+    display: flex;
+    gap: 8px;
+  }
+
+  .iz404__champ input {
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    padding: 0 18px;
+    border: 1px solid var(--iz-line);
+    border-radius: var(--iz-radius-pill);
+    background: var(--iz-card);
+    font: inherit;
+    font-size: 16px;
+    color: var(--iz-ink);
+  }
+
+  .iz404__champ input:focus-visible {
+    outline: 2px solid var(--iz-ink);
+    outline-offset: 2px;
+  }
+{% endstylesheet %}
 
 {% schema %}
 {
   "name": "t:general.404",
-  "settings": []
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Sur-titre", "default": "Erreur 404" },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "Cette page n’existe pas" },
+    { "type": "richtext", "id": "texte", "label": "Texte", "default": "<p>Le lien est peut-être ancien, ou l’adresse a une faute de frappe. Voici de quoi reprendre le fil.</p>" },
+    { "type": "text", "id": "libelle_soins", "label": "Bouton soins", "default": "Voir nos soins" },
+    { "type": "text", "id": "libelle_diagnostic", "label": "Bouton diagnostic", "default": "Faire le diagnostic" },
+    { "type": "text", "id": "libelle_recherche", "label": "Intitulé de la recherche", "default": "Ou cherchez ce qu’il vous faut" }
+  ]
 }
 {% endschema %}
