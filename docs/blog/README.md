@@ -184,3 +184,25 @@ Requêtes relevées dans les suggestions Google (France, décembre 2026).
 | `alpha-arbutine` | alpha arbutine c'est quoi | alpha arbutine bienfaits, danger, grossesse, alpha arbutine et vitamine C, acide tranexamique ou alpha arbutine, alpha arbutine cernes | sérum |
 | `serum-vitamine-c` | vitamine c visage bienfaits | sérum vitamine c matin ou soir, acide hyaluronique et vitamine c compatible, ordre, vitamine c visage effet | sérum |
 | `teint-terne` | teint terne que faire | teint terne et fatigué, teint terne cause, peau terne sans éclat, teint brouillé | routine |
+
+## Ce que fait le thème pour le référencement
+
+- Titre, description et adresse propres à chaque article (champs « Référencement » de l'admin).
+- Un seul `<h1>` (le titre), fil d'Ariane, temps de lecture, date de mise à jour.
+- Données structurées : `BlogPosting` (auteur « L'équipe Irizée », éditeur, dates, image),
+  `BreadcrumbList`, et `FAQPage` lue dans la section « Questions fréquentes ». Pour
+  que la FAQ soit reconnue, garder le format `<h2>Questions fréquentes</h2>` puis
+  `<h3>` question / `<p>` réponse, et la faire suivre du `<h2>Sources</h2>`.
+- Les listes filtrées par étiquette (`/tagged/…`) sont en `noindex, follow`.
+- Le blog vide reste hors index tant qu'il n'a aucun article.
+
+## À faire en dehors du code
+
+- Une image par article (format 16:9 ou 4:3, 1600 px de large, texte alternatif rempli).
+- Soumettre le sitemap dans Google Search Console et Bing Webmaster Tools, puis
+  demander l'indexation des articles.
+- Faire des liens des fiches produit vers les articles (FAQ, section formule) et un
+  lien « Conseils » dans le menu.
+- Une page « À propos » : qui est derrière Irizée, pourquoi le nila. C'est la page
+  que Google et les IA cherchent pour juger la confiance.
+- Publier régulièrement (deux articles par mois) et mettre à jour les anciens.

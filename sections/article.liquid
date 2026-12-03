@@ -294,6 +294,38 @@
   }
 </script>
 
+{%- comment -%}
+  La FAQ de fin d'article, déclarée en FAQPage : Google n'affiche plus ces
+  questions en résultat enrichi pour une marque, mais Bing et les moteurs IA
+  s'en servent pour extraire des réponses. On la lit dans le texte : après
+  l'intertitre « Questions fréquentes », chaque <h3> est une question et ce
+  qui suit, jusqu'au <h3> suivant, sa réponse. L'intertitre suivant (les
+  sources) clôt la FAQ.
+{%- endcomment -%}
+{%- if article.content contains 'Questions fréquentes</h2>' -%}
+  {%- assign bloc_faq = article.content | split: 'Questions fréquentes</h2>' | last | split: '<h2' | first -%}
+  {%- assign questions = bloc_faq | split: '<h3' -%}
+  {%- if questions.size > 1 -%}
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {%- for q in questions offset: 1 -%}
+            {%- assign question = q | split: '</h3>' | first | split: '>' | last | strip_html | replace: '&nbsp;', ' ' | replace: '&amp;', '&' | strip -%}
+            {%- assign reponse = q | split: '</h3>' | last | strip_html | replace: '&nbsp;', ' ' | replace: '&amp;', '&' | strip_newlines | strip -%}
+            {
+              "@type": "Question",
+              "name": {{ question | json }},
+              "acceptedAnswer": { "@type": "Answer", "text": {{ reponse | json }} }
+            }{% unless forloop.last %},{% endunless %}
+          {%- endfor -%}
+        ]
+      }
+    </script>
+  {%- endif -%}
+{%- endif -%}
+
 {% stylesheet %}
   .iz-article__entete {
     max-width: calc(760px + var(--iz-gutter) * 2);
