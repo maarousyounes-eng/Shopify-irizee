@@ -1,5 +1,5 @@
 {% comment %}
-  Le journal : la liste des articles d'un blog (/blogs/journal).
+  Les conseils : la liste des articles d’un blog (/blogs/conseils).
 
   En-tête (sur-titre, titre, phrase d'introduction), filtres par étiquette,
   puis une grille de cartes. Un article sans image garde une carte
@@ -282,19 +282,19 @@
 
 {% schema %}
 {
-  "name": "Journal",
+  "name": "Liste des articles",
   "settings": [
     {
       "type": "text",
       "id": "eyebrow",
       "label": "Sur-titre",
-      "default": "Le journal"
+      "default": "Le blog d’Irizée"
     },
     {
       "type": "richtext",
       "id": "intro",
       "label": "Introduction",
-      "default": "<p>Ingrédients, rituels et routines : ce qu'il faut savoir pour prendre soin de sa peau, expliqué simplement.</p>"
+      "default": "<p>Taches, éclat, ingrédients : des réponses claires aux questions qu’on se pose sur sa peau, par l’équipe d’Irizée.</p>"
     }
   ]
 }

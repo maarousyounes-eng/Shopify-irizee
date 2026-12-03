@@ -1,9 +1,17 @@
 {% comment %}
-  Un article du journal.
+  Un article de conseils.
 
   Fil d'Ariane, sur-titre (étiquette + temps de lecture), titre, chapô (le
-  résumé de l'article), image, corps, puis un encart qui renvoie vers le
-  diagnostic et trois autres articles du même blog.
+  résumé de l'article), signature et dates, image, corps, puis la fin
+  d'article : les soins cités, l'encart du diagnostic, l'auteur et d'autres
+  articles.
+
+  Les appels à l'action se déduisent du texte. Le gabarit relève les liens
+  `/products/…` du corps : le premier soin cité est présenté en grand au
+  milieu de l'article (avant le troisième intertitre), et tous les soins
+  cités reviennent en fin d'article. Un article sans lien produit garde
+  l'encart du diagnostic au milieu. Rien à régler article par article :
+  citer le bon soin, au bon endroit, suffit.
 
   Les commentaires ne sont pas proposés : ils demandent une modération, et un
   fil vide dessert l'article plus qu'il ne le sert.
@@ -20,7 +28,66 @@
     assign minutes = 1
   endif
   assign m = article.published_at | date: '%m' | plus: 0 | minus: 1
+  assign jour_publie = article.published_at | date: '%Y-%m-%d'
+  assign jour_maj = article.updated_at | date: '%Y-%m-%d'
+  assign m_maj = article.updated_at | date: '%m' | plus: 0 | minus: 1
+
+  comment
+    Les soins cités : chaque morceau qui suit `href="/products/` commence par
+    un handle. On garde l'ordre d'apparition, sans doublon, et seulement les
+    produits qui existent.
+  endcomment
+  assign vus = ','
+  assign soins_handles = ''
+  assign morceaux = article.content | split: 'href="/products/'
+  for morceau in morceaux offset: 1
+    assign h = morceau | split: '"' | first | split: '?' | first | split: '#' | first
+    assign cle = ',' | append: h | append: ','
+    if vus contains cle
+      continue
+    endif
+    if all_products[h].id == blank
+      continue
+    endif
+    assign vus = vus | append: h | append: ','
+    assign soins_handles = soins_handles | append: h | append: ','
+  endfor
+  assign soins = soins_handles | split: ','
+  assign premier_soin = nil
+  if soins.size > 0
+    assign premier_soin = all_products[soins.first]
+  endif
+
+  comment
+    Le corps découpé à chaque intertitre : l'encart du milieu se glisse
+    avant le troisième (ou le deuxième, pour un article court).
+  endcomment
+  assign parties = article.content | split: '<h2'
+  assign insertion = 0
+  if parties.size >= 4
+    assign insertion = 3
+  elsif parties.size >= 3
+    assign insertion = 2
+  endif
 -%}
+
+{%- capture encart_diagnostic -%}
+  {%- if section.settings.encart_titre != blank -%}
+    <div class="iz-article__encart-boite">
+      <div>
+        <p class="iz-article__encart-titre">{{ section.settings.encart_titre }}</p>
+        {%- if section.settings.encart_texte != blank -%}
+          <p class="iz-article__encart-texte">{{ section.settings.encart_texte }}</p>
+        {%- endif -%}
+      </div>
+      {%- if section.settings.encart_bouton != blank and section.settings.encart_lien != blank -%}
+        <a href="{{ section.settings.encart_lien }}" class="iz-btn iz-btn--primary iz-article__encart-bouton">
+          {{- section.settings.encart_bouton -}}
+        </a>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
+{%- endcapture -%}
 
 <article class="iz-article">
   <header class="iz-article__entete iz-container">
@@ -44,16 +111,22 @@
     {%- endif -%}
 
     <p class="iz-article__date">
+      {%- if article.author != blank -%}Par {{ article.author }} · {% endif -%}
       Publié le
-      <time datetime="{{ article.published_at | date: '%Y-%m-%d' }}">
+      <time datetime="{{ jour_publie }}">
         {{- article.published_at | date: '%-d' }} {{ mois[m] }} {{ article.published_at | date: '%Y' -}}
       </time>
-      {%- if article.author != blank %} · {{ article.author }}{% endif -%}
+      {%- if jour_maj > jour_publie %}
+        · Mis à jour le
+        <time datetime="{{ jour_maj }}">
+          {{- article.updated_at | date: '%-d' }} {{ mois[m_maj] }} {{ article.updated_at | date: '%Y' -}}
+        </time>
+      {%- endif -%}
     </p>
   </header>
 
   {%- if article.image -%}
-{%- assign alt_image = article.image.alt | default: article.title -%}
+    {%- assign alt_image = article.image.alt | default: article.title -%}
     <div class="iz-article__image iz-container">
       {{-
         article.image
@@ -69,52 +142,82 @@
 
   <div class="iz-article__corps iz-container">
     <div class="iz-article__rte">
-      {{ article.content }}
+      {%- for partie in parties -%}
+        {%- if forloop.index0 == insertion and insertion > 0 -%}
+          <aside class="iz-article__milieu" aria-label="Pour aller plus loin">
+            {%- if premier_soin -%}
+              {%- render 'iz-soin-article', product: premier_soin, format: 'large' -%}
+            {%- else -%}
+              {{- encart_diagnostic -}}
+            {%- endif -%}
+          </aside>
+        {%- endif -%}
+        {%- if forloop.first -%}{{ partie }}{%- else -%}<h2{{ partie }}{%- endif -%}
+      {%- endfor -%}
     </div>
   </div>
 
-  {%- if section.settings.encart_titre != blank -%}
-    <aside class="iz-article__encart iz-container" aria-label="{{ section.settings.encart_titre | escape }}">
-      <div class="iz-article__encart-boite">
-        <div>
-          <p class="iz-article__encart-titre">{{ section.settings.encart_titre }}</p>
-          {%- if section.settings.encart_texte != blank -%}
-            <p class="iz-article__encart-texte">{{ section.settings.encart_texte }}</p>
-          {%- endif -%}
+  <div class="iz-article__fin iz-container">
+    {%- if soins.size > 0 -%}
+      <section class="iz-article__soins" aria-labelledby="soins-{{ section.id }}">
+        <h2 class="iz-article__fin-titre" id="soins-{{ section.id }}">
+          {%- if soins.size > 1 -%}Les soins cités dans cet article{%- else -%}Le soin cité dans cet article{%- endif -%}
+        </h2>
+        <div class="iz-article__soins-liste">
+          {%- for h in soins limit: 3 -%}
+            {%- render 'iz-soin-article', product: all_products[h] -%}
+          {%- endfor -%}
         </div>
-        {%- if section.settings.encart_bouton != blank and section.settings.encart_lien != blank -%}
-          <a href="{{ section.settings.encart_lien }}" class="iz-btn iz-btn--primary iz-article__encart-bouton">
-            {{- section.settings.encart_bouton -}}
-          </a>
-        {%- endif -%}
+      </section>
+    {%- endif -%}
+
+    {%- if encart_diagnostic != blank -%}
+      <aside class="iz-article__encart" aria-label="{{ section.settings.encart_titre | escape }}">
+        {{- encart_diagnostic -}}
+      </aside>
+    {%- endif -%}
+
+    {%- if article.author != blank and section.settings.auteur_bio != blank -%}
+      <div class="iz-article__auteur">
+        <p class="iz-article__auteur-nom">Écrit par {{ article.author }}</p>
+        <div class="iz-article__auteur-bio">{{ section.settings.auteur_bio }}</div>
       </div>
-    </aside>
-  {%- endif -%}
+    {%- endif -%}
+  </div>
 </article>
 
 {%- liquid
-  assign autres = 0
+  assign etiquette = article.tags.first
+  assign proches = ''
+  assign reste = ''
   for a in blog.articles
-    if a.id != article.id
-      assign autres = autres | plus: 1
+    if a.id == article.id
+      continue
+    endif
+    if etiquette != blank and a.tags contains etiquette
+      assign proches = proches | append: a.handle | append: ','
+    else
+      assign reste = reste | append: a.handle | append: ','
     endif
   endfor
+  assign suite = proches | append: reste | split: ','
 -%}
 
-{%- if autres > 0 -%}
+{%- if suite.size > 0 -%}
   <section class="iz-article__suite iz-container" aria-labelledby="suite-{{ section.id }}">
     <h2 class="iz-article__suite-titre" id="suite-{{ section.id }}">À lire aussi</h2>
     <ul class="iz-journal__grille" role="list">
-      {%- assign affiches = 0 -%}
-      {%- for a in blog.articles -%}
-        {%- if a.id == article.id -%}{%- continue -%}{%- endif -%}
-        {%- if affiches >= 3 -%}{%- break -%}{%- endif -%}
-        {%- assign affiches = affiches | plus: 1 -%}
+      {%- for h in suite limit: 3 -%}
+        {%- assign a = nil -%}
+        {%- for x in blog.articles -%}
+          {%- if x.handle == h -%}{%- assign a = x -%}{%- break -%}{%- endif -%}
+        {%- endfor -%}
+        {%- if a == nil -%}{%- continue -%}{%- endif -%}
         <li class="iz-carte-article">
           <a href="{{ a.url }}" class="iz-carte-article__lien">
             <div class="iz-carte-article__visuel">
               {%- if a.image -%}
-{%- assign alt_image = a.image.alt | default: a.title -%}
+                {%- assign alt_image = a.image.alt | default: a.title -%}
                 {{-
                   a.image
                   | image_url: width: 720
@@ -349,6 +452,163 @@
     letter-spacing: var(--iz-heading-tracking);
     margin: 0 0 28px;
   }
+  /* « L'essentiel » en tête d'article : le résumé que Google et les IA
+     reprennent. */
+  .iz-article__rte blockquote {
+    margin: 0 0 8px;
+    padding: 20px 24px;
+    border-left: 3px solid var(--color-accent, var(--iz-ink));
+    border-radius: 0 var(--iz-radius-inner) var(--iz-radius-inner) 0;
+    background: var(--color-accent-soft, var(--iz-surface));
+    color: var(--iz-ink);
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  .iz-article__rte blockquote p { margin: 0; }
+
+  /* Les sources : le dernier bloc, en petit. */
+  .iz-article__rte h2:last-of-type + ul {
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--iz-muted);
+  }
+
+  .iz-article__milieu {
+    margin: 44px 0 8px;
+  }
+
+  .iz-article__fin {
+    max-width: calc(720px + var(--iz-gutter) * 2);
+  }
+
+  .iz-article__soins {
+    margin-top: clamp(48px, 6vw, 72px);
+    padding-top: clamp(32px, 4vw, 48px);
+    border-top: 1px solid var(--iz-line);
+  }
+
+  .iz-article__fin-titre {
+    font-size: clamp(22px, 2.4vw, 26px);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    margin: 0 0 24px;
+  }
+
+  .iz-article__soins-liste {
+    display: grid;
+    gap: 24px;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+
+  .iz-article__fin .iz-article__encart { margin-top: 40px; max-width: none; padding: 0; }
+
+  .iz-article__auteur {
+    margin-top: 40px;
+    padding-top: 28px;
+    border-top: 1px solid var(--iz-line);
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--iz-text-2);
+  }
+
+  .iz-article__auteur-nom {
+    margin: 0 0 6px;
+    font-weight: 700;
+    color: var(--iz-ink);
+  }
+
+  .iz-article__auteur-bio p { margin: 0; }
+
+  /* Un soin cité (snippets/iz-soin-article.liquid). */
+  .iz-soin {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .iz-soin__visuel {
+    display: block;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--iz-radius-inner);
+    overflow: hidden;
+    background: var(--iz-surface);
+  }
+
+  .iz-soin__visuel img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .iz-soin__sur-titre {
+    margin: 0 0 6px;
+    font-size: var(--iz-eyebrow-size);
+    font-weight: 700;
+    letter-spacing: var(--iz-eyebrow-tracking);
+    text-transform: uppercase;
+    color: var(--iz-muted);
+  }
+
+  .iz-soin__nom {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+
+  .iz-soin__nom a {
+    color: var(--iz-ink);
+    text-decoration: none;
+  }
+
+  .iz-soin__accroche {
+    margin: 6px 0 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--iz-text-2);
+  }
+
+  .iz-soin__prix {
+    margin: 8px 0 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--iz-ink);
+  }
+
+  .iz-soin__bouton {
+    margin-top: 14px;
+    align-self: flex-start;
+  }
+
+  .iz-soin--large {
+    flex-direction: row;
+    align-items: center;
+    gap: clamp(16px, 3vw, 28px);
+    padding: clamp(16px, 2.5vw, 24px);
+    border: 1px solid var(--iz-line);
+    border-radius: var(--iz-radius);
+    background: var(--iz-card);
+  }
+
+  .iz-soin--large .iz-soin__visuel {
+    flex: 0 0 clamp(110px, 28%, 200px);
+  }
+
+  .iz-soin--large .iz-soin__texte {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  /* Dans le corps de l'article, les règles typographiques du texte ne doivent
+     pas toucher la carte. */
+  .iz-article__rte .iz-soin a { text-decoration: none; }
+  .iz-article__rte .iz-soin__bouton { color: var(--iz-ink); }
+  .iz-article__rte .iz-article__encart-boite .iz-btn { color: var(--iz-bg); text-decoration: none; }
+  .iz-article__rte .iz-soin > * + *,
+  .iz-article__rte .iz-soin__texte > * + * { margin-top: 0; }
 {% endstylesheet %}
 
 {% schema %}
@@ -382,6 +642,16 @@
       "id": "encart_lien",
       "label": "Lien du bouton",
       "default": "/pages/diagnostic"
+    },
+    {
+      "type": "header",
+      "content": "Auteur"
+    },
+    {
+      "type": "richtext",
+      "id": "auteur_bio",
+      "label": "Présentation de l'auteur",
+      "info": "Affichée sous chaque article, avec le nom de l'auteur de l'article. Une présentation signée et concrète aide Google à faire confiance au contenu."
     }
   ]
 }
