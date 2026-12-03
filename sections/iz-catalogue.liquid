@@ -14,59 +14,59 @@
   {{ section.settings.police_texte | font_face: font_display: 'swap' }}
 
   #shopify-section-{{ section.id }} {
-    --izc-marge: {{ section.settings.marge_verticale }}px;
-    --izc-gap: {{ section.settings.gap }}px;
-    --izc-min: {{ section.settings.largeur_min }}px;
+    --izcat-marge: {{ section.settings.marge_verticale }}px;
+    --izcat-gap: {{ section.settings.gap }}px;
+    --izcat-min: {{ section.settings.largeur_min }}px;
 
-    --izc-titre-famille: {{ section.settings.police_titre.family }}, {{ section.settings.police_titre.fallback_families }};
-    --izc-texte-famille: {{ section.settings.police_texte.family }}, {{ section.settings.police_texte.fallback_families }};
+    --izcat-titre-famille: {{ section.settings.police_titre.family }}, {{ section.settings.police_titre.fallback_families }};
+    --izcat-texte-famille: {{ section.settings.police_texte.family }}, {{ section.settings.police_texte.fallback_families }};
 
-    --izc-eyebrow: {{ section.settings.taille_eyebrow }}px;
-    --izc-titre: {{ section.settings.taille_titre }}px;
-    --izc-texte: {{ section.settings.taille_texte }}px;
+    --izcat-eyebrow: {{ section.settings.taille_eyebrow }}px;
+    --izcat-titre: {{ section.settings.taille_titre }}px;
+    --izcat-texte: {{ section.settings.taille_texte }}px;
 
     --card-bg: {{ section.settings.couleur_carte }};
     --card-image-inset: {{ section.settings.marge_image }}%;
     --badge-nudge: 0px;
 
-    --fp-category-family: var(--izc-texte-famille);
+    --fp-category-family: var(--izcat-texte-famille);
     --fp-category-size: {{ section.settings.taille_surtitre }}px;
     --fp-category-color: {{ section.settings.couleur_surtitre }};
 
-    --fp-name-family: var(--izc-titre-famille);
+    --fp-name-family: var(--izcat-titre-famille);
     --fp-name-size: {{ section.settings.taille_nom }}px;
     --fp-name-color: {{ section.settings.couleur_nom }};
 
-    --fp-subtitle-family: var(--izc-texte-famille);
+    --fp-subtitle-family: var(--izcat-texte-famille);
     --fp-subtitle-size: {{ section.settings.taille_accroche }}px;
 
-    --fp-badge-family: var(--izc-texte-famille);
+    --fp-badge-family: var(--izcat-texte-famille);
     --fp-badge-size: 11px;
 
-    --fp-buy-family: var(--izc-texte-famille);
+    --fp-buy-family: var(--izcat-texte-famille);
     --fp-buy-size: 14px;
   }
 
   @media (max-width: 749px) {
     #shopify-section-{{ section.id }} {
-      --izc-marge: {{ section.settings.marge_verticale_m }}px;
-      --izc-titre: {{ section.settings.taille_titre_m }}px;
-      --izc-texte: {{ section.settings.taille_texte_m }}px;
+      --izcat-marge: {{ section.settings.marge_verticale_m }}px;
+      --izcat-titre: {{ section.settings.taille_titre_m }}px;
+      --izcat-texte: {{ section.settings.taille_texte_m }}px;
       --fp-category-size: {{ section.settings.taille_surtitre_m }}px;
       --fp-name-size: {{ section.settings.taille_nom_m }}px;
     }
   }
 {% endstyle %}
 
-<section class="izc">
-  <div class="izc__inner">
+<section class="izcat">
+  <div class="izcat__inner">
 
-    <header class="izc__entete">
+    <header class="izcat__entete">
       {%- if section.settings.eyebrow != blank -%}
-        <p class="izc__eyebrow">{{ section.settings.eyebrow }}</p>
+        <p class="izcat__eyebrow">{{ section.settings.eyebrow }}</p>
       {%- endif -%}
 
-      <h1 class="izc__titre">
+      <h1 class="izcat__titre">
         {%- if collection.title != blank -%}{{ collection.title }}{%- else -%}{{ section.settings.titre }}{%- endif -%}
       </h1>
 
@@ -77,9 +77,9 @@
         La description reste le repli, et continue de servir au référencement.
       {%- endcomment -%}
       {%- if section.settings.intro != blank -%}
-        <div class="izc__texte">{{ section.settings.intro }}</div>
+        <div class="izcat__texte">{{ section.settings.intro }}</div>
       {%- elsif collection.description != blank -%}
-        <div class="izc__texte">{{ collection.description }}</div>
+        <div class="izcat__texte">{{ collection.description }}</div>
       {%- endif -%}
 
     </header>
@@ -91,7 +91,7 @@
     {%- endcomment -%}
     {%- if collection.products.size > 0 -%}
       {%- paginate collection.products by section.settings.par_page -%}
-        <div class="izc__grille">
+        <div class="izcat__grille">
           {%- for produit in collection.products -%}
             {%- render 'product-card',
               product: produit,
@@ -102,38 +102,38 @@
         </div>
 
         {%- if paginate.pages > 1 -%}
-          <nav class="izc__pagination" aria-label="{{ section.settings.libelle_pagination }}">
+          <nav class="izcat__pagination" aria-label="{{ section.settings.libelle_pagination }}">
             {{ paginate | default_pagination }}
           </nav>
         {%- endif -%}
       {%- endpaginate -%}
     {%- else -%}
-      <p class="izc__texte">{{ section.settings.texte_vide }}</p>
+      <p class="izcat__texte">{{ section.settings.texte_vide }}</p>
     {%- endif -%}
 
   </div>
 </section>
 
 {% stylesheet %}
-  .izc {
-    padding: var(--izc-marge) var(--page-margin);
+  .izcat {
+    padding: var(--izcat-marge) var(--page-margin);
   }
 
-  .izc__inner {
+  .izcat__inner {
     max-width: var(--page-width, 140rem);
     margin: 0 auto;
   }
 
-  .izc__entete {
+  .izcat__entete {
     /* L'intro tenait sur quatre lignes étroites et mangeait le haut de page.
        L'en-tête respire plus large, le texte garde sa longueur de lecture. */
     max-width: 86ch;
-    margin-bottom: calc(var(--izc-marge) * 0.5);
+    margin-bottom: calc(var(--izcat-marge) * 0.5);
   }
 
-  .izc__eyebrow {
-    font-family: var(--izc-texte-famille);
-    font-size: var(--izc-eyebrow);
+  .izcat__eyebrow {
+    font-family: var(--izcat-texte-famille);
+    font-size: var(--izcat-eyebrow);
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -141,9 +141,9 @@
     margin-bottom: 1.2rem;
   }
 
-  .izc__titre {
-    font-family: var(--izc-titre-famille);
-    font-size: var(--izc-titre);
+  .izcat__titre {
+    font-family: var(--izcat-titre-famille);
+    font-size: var(--izcat-titre);
     font-weight: 800;
     letter-spacing: -0.025em;
     line-height: 1.1;
@@ -151,37 +151,37 @@
     margin: 0 0 1.6rem;
   }
 
-  .izc__texte {
+  .izcat__texte {
     max-width: 62ch;
-    font-family: var(--izc-texte-famille);
-    font-size: var(--izc-texte);
+    font-family: var(--izcat-texte-famille);
+    font-size: var(--izcat-texte);
     line-height: 1.6;
     color: color-mix(in srgb, var(--color-foreground) 78%, transparent);
   }
 
-  .izc__texte p { margin: 0 0 1.2rem; }
-  .izc__texte p:last-child { margin-bottom: 0; }
+  .izcat__texte p { margin: 0 0 1.2rem; }
+  .izcat__texte p:last-child { margin-bottom: 0; }
 
 
   /* La carte vient de product-card : ici on ne fait que la poser en grille.
      Sa largeur est fixée en vw pour le carrousel de l'accueil, on la
      neutralise. */
-  .izc__grille {
+  .izcat__grille {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(var(--izc-min, 280px), 1fr));
-    gap: var(--izc-gap);
+    grid-template-columns: repeat(auto-fill, minmax(var(--izcat-min, 280px), 1fr));
+    gap: var(--izcat-gap);
   }
 
-  .izc__grille .product-card {
+  .izcat__grille .product-card {
     width: auto;
     max-width: none;
     flex: initial;
   }
 
-  .izc__pagination {
-    margin-top: calc(var(--izc-marge) * 0.5);
-    font-family: var(--izc-texte-famille);
-    font-size: var(--izc-texte);
+  .izcat__pagination {
+    margin-top: calc(var(--izcat-marge) * 0.5);
+    font-family: var(--izcat-texte-famille);
+    font-size: var(--izcat-texte);
     display: flex;
     justify-content: center;
     gap: 1.6rem;

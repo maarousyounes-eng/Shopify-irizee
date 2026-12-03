@@ -321,6 +321,20 @@
     font-weight: 600;
     align-self: flex-start;
   }
+
+  /* Sans couleur propre, ces liens prenaient le bleu par défaut du navigateur. */
+  .izc__carte-lien,
+  .izc__direct a {
+    color: var(--iz-ink, #1A1A1A);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+
+  .izc__carte-lien:hover,
+  .izc__direct a:hover {
+    text-decoration-thickness: 2px;
+  }
 {% endstylesheet %}
 
 {% schema %}
