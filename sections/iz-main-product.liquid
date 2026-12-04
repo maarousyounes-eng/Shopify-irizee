@@ -429,6 +429,9 @@
                     {%- endif -%}
                   </button>
                 </form>
+                {%- if variant.available -%}
+                  {%- render 'iz-paiement-fractionne', variante: variant, reglages: block.settings -%}
+                {%- endif -%}
                 {%- comment -%}
                   La date d'expédition est une mention obligatoire sur une
                   précommande, et c'est aussi ce qui décide l'achat. Elle vit
@@ -604,8 +607,32 @@
       b.addEventListener('click', function () {
         if (!champ) return;
         champ.value = Math.max(1, (parseInt(champ.value, 10) || 1) + parseInt(b.dataset.izQty, 10));
+        majFractionne();
       });
     });
+
+    /* Paiement fractionné : montants et lignes suivent la quantité, chaque
+       ligne n'apparaît que dans les bornes de son prestataire. */
+    var fractionne = root.querySelector('[data-iz-fractionne]');
+    function majFractionne() {
+      if (!fractionne) return;
+      var qte = Math.max(1, parseInt(champ && champ.value, 10) || 1);
+      var total = parseInt(fractionne.dataset.prix, 10) * qte;
+      var format = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: fractionne.dataset.devise || 'EUR' });
+      var visible = false;
+      fractionne.querySelectorAll('[data-iz-fraction]').forEach(function (ligne) {
+        var n = parseInt(ligne.dataset.izFraction, 10);
+        var ok = total >= parseInt(ligne.dataset.min, 10) && total <= parseInt(ligne.dataset.max, 10);
+        ligne.hidden = !ok;
+        if (ok) visible = true;
+        ligne.querySelector('[data-iz-montant]').textContent = format.format(Math.round(total / n) / 100);
+      });
+      fractionne.hidden = !visible;
+    }
+    if (champ) {
+      champ.addEventListener('input', majFractionne);
+      champ.addEventListener('change', majFractionne);
+    }
 
     /* Le calcul porte sur le panier réel, relu après chaque ajout : c'est son
        total qui déclenche la franchise, pas le prix affiché sur la page. */
@@ -1227,6 +1254,57 @@
   }
 
   .iz-cta__feedback:empty { display: none; }
+
+  /* ---------- Paiement en plusieurs fois ---------- */
+  .iz-fractionne { margin-top: 12px; }
+  .iz-fractionne[hidden], .iz-fractionne__ligne[hidden] { display: none; }
+
+  .iz-fractionne__box {
+    display: grid;
+    gap: 8px;
+    padding: 11px 16px;
+    border: 1px solid var(--iz-line);
+    border-radius: var(--iz-radius-inner, 12px);
+  }
+
+  .iz-fractionne__ligne {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    font-size: 1.35rem;
+    line-height: 1.4;
+  }
+
+  .iz-fractionne__ligne strong { font-weight: 600; white-space: nowrap; }
+
+  .iz-fractionne__logo {
+    flex-shrink: 0;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .iz-fractionne__logo--klarna { background: #ffb3c7; color: #0b051d; }
+
+  .iz-fractionne__logo--paypal {
+    background: #fff;
+    border: 1px solid #d6dbe3;
+    color: #003087;
+    font-style: italic;
+  }
+
+  .iz-fractionne__logo--paypal b { color: #0079c1; }
+
+  .iz-fractionne__mention {
+    margin: 6px 0 0;
+    font-size: 1.1rem;
+    text-align: center;
+    color: var(--iz-muted);
+  }
 
   /* ---------- Jauge ---------- */
   .iz-gauge {
@@ -2115,6 +2193,57 @@
           "id": "libelle_plus",
           "label": "Bouton plus",
           "default": "Augmenter la quantité"
+        },
+        {
+          "type": "header",
+          "content": "Paiement en plusieurs fois"
+        },
+        {
+          "type": "paragraph",
+          "content": "Simple mention sous le bouton : le paiement fractionné se choisit au checkout. Une ligne ne s'affiche que si le total est entre son minimum et son maximum."
+        },
+        {
+          "type": "checkbox",
+          "id": "afficher_klarna",
+          "label": "Klarna en 3 fois",
+          "default": true
+        },
+        {
+          "type": "number",
+          "id": "klarna_min",
+          "label": "Klarna : minimum (€)",
+          "default": 35
+        },
+        {
+          "type": "number",
+          "id": "klarna_max",
+          "label": "Klarna : maximum (€)",
+          "default": 1500
+        },
+        {
+          "type": "checkbox",
+          "id": "afficher_paypal",
+          "label": "PayPal en 4 fois",
+          "info": "Le Paiement en 4X doit être activé dans le compte PayPal.",
+          "default": true
+        },
+        {
+          "type": "number",
+          "id": "paypal_min",
+          "label": "PayPal : minimum (€)",
+          "default": 20
+        },
+        {
+          "type": "number",
+          "id": "paypal_max",
+          "label": "PayPal : maximum (€)",
+          "default": 3000
+        },
+        {
+          "type": "text",
+          "id": "fractionne_mention",
+          "label": "Mention sous l'encadré",
+          "default": "Sous réserve d'acceptation. Choix au moment du paiement."
         }
       ]
     },

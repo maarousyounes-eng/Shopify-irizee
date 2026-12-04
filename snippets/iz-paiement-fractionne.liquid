@@ -1,0 +1,56 @@
+{% doc %}
+  Encadré « Payez en 3 × … avec Klarna / 4 × … avec PayPal » sous le bouton
+  d'achat de la fiche produit.
+
+  Ce n'est qu'une mention : le vrai choix du paiement fractionné se fait au
+  checkout Shopify, où Klarna et PayPal sont déjà proposés. Chaque ligne ne
+  s'affiche que si le total entre dans les bornes du prestataire (réglables
+  dans le bloc « Quantité et achat »), sinon on promettrait une option que le
+  checkout refusera.
+
+  Les montants sont recalculés en JS quand la quantité change
+  (voir `majFractionne` dans iz-main-product).
+
+  @param {object} variante - la variante affichée
+  @param {object} reglages - block.settings du bloc « achat »
+{% enddoc %}
+{%- liquid
+  assign prix = variante.price
+  assign k_min = reglages.klarna_min | times: 100
+  assign k_max = reglages.klarna_max | times: 100
+  assign p_min = reglages.paypal_min | times: 100
+  assign p_max = reglages.paypal_max | times: 100
+
+  assign k_ok = false
+  if reglages.afficher_klarna and prix >= k_min and prix <= k_max
+    assign k_ok = true
+  endif
+  assign p_ok = false
+  if reglages.afficher_paypal and prix >= p_min and prix <= p_max
+    assign p_ok = true
+  endif
+
+  assign tiers = prix | divided_by: 3.0 | round
+  assign quart = prix | divided_by: 4.0 | round
+-%}
+{%- if reglages.afficher_klarna or reglages.afficher_paypal -%}
+  <div class="iz-fractionne" data-iz-fractionne data-prix="{{ prix }}" data-devise="{{ cart.currency.iso_code }}"{% unless k_ok or p_ok %} hidden{% endunless %}>
+    <div class="iz-fractionne__box">
+      {%- if reglages.afficher_klarna -%}
+        <p class="iz-fractionne__ligne" data-iz-fraction="3" data-min="{{ k_min }}" data-max="{{ k_max }}"{% unless k_ok %} hidden{% endunless %}>
+          <span>Payez en <strong>3 × <span data-iz-montant>{{ tiers | money }}</span></strong> sans frais</span>
+          <span class="iz-fractionne__logo iz-fractionne__logo--klarna" aria-label="avec Klarna">Klarna.</span>
+        </p>
+      {%- endif -%}
+      {%- if reglages.afficher_paypal -%}
+        <p class="iz-fractionne__ligne" data-iz-fraction="4" data-min="{{ p_min }}" data-max="{{ p_max }}"{% unless p_ok %} hidden{% endunless %}>
+          <span>Payez en <strong>4 × <span data-iz-montant>{{ quart | money }}</span></strong> sans frais</span>
+          <span class="iz-fractionne__logo iz-fractionne__logo--paypal" aria-label="avec PayPal">Pay<b>Pal</b></span>
+        </p>
+      {%- endif -%}
+    </div>
+    {%- if reglages.fractionne_mention != blank -%}
+      <p class="iz-fractionne__mention">{{ reglages.fractionne_mention }}</p>
+    {%- endif -%}
+  </div>
+{%- endif -%}
