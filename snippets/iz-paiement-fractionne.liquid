@@ -1,6 +1,6 @@
 {% doc %}
-  Encadré « Payez en 3 × … avec Klarna / 4 × … avec PayPal » sous le bouton
-  d'achat de la fiche produit.
+  Encadré « Payez en 3 × … avec Klarna / 4 × … avec PayPal », sous le bouton
+  d'achat de la fiche produit et sous le total de la page panier.
 
   Ce n'est qu'une mention : le vrai choix du paiement fractionné se fait au
   checkout Shopify, où Klarna et PayPal sont déjà proposés. Chaque ligne ne
@@ -8,14 +8,15 @@
   dans le bloc « Quantité et achat »), sinon on promettrait une option que le
   checkout refusera.
 
-  Les montants sont recalculés en JS quand la quantité change
-  (voir `majFractionne` dans iz-main-product).
+  Sur la fiche produit, les montants sont recalculés en JS quand la quantité
+  change (voir `majFractionne` dans iz-main-product). La page panier se
+  recharge à chaque changement, le rendu Liquid suffit.
 
-  @param {object} variante - la variante affichée
-  @param {object} reglages - block.settings du bloc « achat »
+  @param {number} montant - le montant à fractionner, en centimes
+  @param {object} reglages - les réglages (bloc « achat » ou section panier)
 {% enddoc %}
 {%- liquid
-  assign prix = variante.price
+  assign prix = montant
   assign k_min = reglages.klarna_min | times: 100
   assign k_max = reglages.klarna_max | times: 100
   assign p_min = reglages.paypal_min | times: 100

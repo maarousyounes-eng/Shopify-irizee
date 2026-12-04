@@ -35,7 +35,7 @@
   }
 {% endstyle %}
 
-<section class="izp" data-iz-panier>
+<section class="izp full-width" data-iz-panier>
   <div class="izp__inner">
 
     <h1 class="izp__titre">{{ section.settings.titre }}</h1>
@@ -161,6 +161,8 @@
           {%- if section.settings.mention_total != blank -%}
             <p class="izp__mention">{{ section.settings.mention_total }}</p>
           {%- endif -%}
+
+          {%- render 'iz-paiement-fractionne', montant: cart.total_price, reglages: section.settings -%}
 
           <form action="{{ routes.cart_url }}" method="post">
             <button type="submit" name="checkout" class="iz-btn iz-btn--primary izp__commander">
@@ -489,6 +491,60 @@
     display: inline-block;
     margin-top: 2.4rem;
   }
+
+  /* ---------- Paiement en plusieurs fois ---------- */
+  .iz-fractionne { margin: 0 0 16px; }
+  /* Colonne du résumé plus étroite que la fiche produit : texte un cran plus petit. */
+  .izp .iz-fractionne__box { padding: 10px 14px; }
+  .izp .iz-fractionne__ligne { font-size: 1.3rem; gap: 10px; }
+  .iz-fractionne[hidden], .iz-fractionne__ligne[hidden] { display: none; }
+
+  .iz-fractionne__box {
+    display: grid;
+    gap: 8px;
+    padding: 11px 16px;
+    border: 1px solid var(--iz-line);
+    border-radius: var(--iz-radius-inner, 12px);
+  }
+
+  .iz-fractionne__ligne {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    font-size: 1.35rem;
+    line-height: 1.4;
+  }
+
+  .iz-fractionne__ligne strong { font-weight: 600; white-space: nowrap; }
+
+  .iz-fractionne__logo {
+    flex-shrink: 0;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .iz-fractionne__logo--klarna { background: #ffb3c7; color: #0b051d; }
+
+  .iz-fractionne__logo--paypal {
+    background: #fff;
+    border: 1px solid #d6dbe3;
+    color: #003087;
+    font-style: italic;
+  }
+
+  .iz-fractionne__logo--paypal b { color: #0079c1; }
+
+  .iz-fractionne__mention {
+    margin: 6px 0 0;
+    font-size: 1.1rem;
+    text-align: center;
+    color: var(--iz-muted);
+  }
 {% endstylesheet %}
 
 {% schema %}
@@ -497,6 +553,26 @@
   "tag": "section",
   "class": "section-iz-panier",
   "settings": [
+    {
+      "type": "header",
+      "content": "Paiement en plusieurs fois"
+    },
+    {
+      "type": "paragraph",
+      "content": "Encadré sous le total. Une ligne ne s'affiche que si le total du panier est entre son minimum et son maximum."
+    },
+    { "type": "checkbox", "id": "afficher_klarna", "label": "Klarna en 3 fois", "default": true },
+    { "type": "number", "id": "klarna_min", "label": "Klarna : minimum (€)", "default": 35 },
+    { "type": "number", "id": "klarna_max", "label": "Klarna : maximum (€)", "default": 1500 },
+    { "type": "checkbox", "id": "afficher_paypal", "label": "PayPal en 4 fois", "default": true },
+    { "type": "number", "id": "paypal_min", "label": "PayPal : minimum (€)", "default": 20 },
+    { "type": "number", "id": "paypal_max", "label": "PayPal : maximum (€)", "default": 3000 },
+    {
+      "type": "text",
+      "id": "fractionne_mention",
+      "label": "Mention sous l'encadré",
+      "default": "Sous réserve d'acceptation. Choix au moment du paiement."
+    },
     {
       "type": "text",
       "id": "titre",
