@@ -430,7 +430,7 @@
                   </button>
                 </form>
                 {%- if variant.available -%}
-                  {%- render 'iz-paiement-fractionne', variante: variant, reglages: block.settings -%}
+                  {%- render 'iz-paiement-fractionne', montant: variant.price, reglages: block.settings -%}
                 {%- endif -%}
                 {%- comment -%}
                   La date d'expédition est une mention obligatoire sur une
