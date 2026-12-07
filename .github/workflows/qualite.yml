@@ -7,9 +7,9 @@ name: Qualité
 
 on:
   pull_request:
-    branches: [main, preprod]
+    branches: [main, preprod, prod]
   push:
-    branches: [main, preprod]
+    branches: [main, preprod, prod]
 
 jobs:
   theme-check:

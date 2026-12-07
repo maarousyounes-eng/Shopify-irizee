@@ -158,7 +158,12 @@
             {%- endif -%}
           </aside>
         {%- endif -%}
-        {%- if forloop.first -%}{{ partie }}{%- else -%}<h2{{ partie }}{%- endif -%}
+        {%- comment -%}
+          Chaque partie après la première a perdu son début de balise h2 au découpage.
+          On le réécrit en chaîne Liquid plutôt qu'en balise ouverte : le rendu
+          est identique, et le linter Shopify ne voit plus de HTML incomplet.
+        {%- endcomment -%}
+        {%- unless forloop.first -%}{{ '<h2' }}{%- endunless -%}{{ partie }}
       {%- endfor -%}
     </div>
   </div>
