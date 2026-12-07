@@ -158,7 +158,8 @@
             {%- endif -%}
           </aside>
         {%- endif -%}
-        {%- if forloop.first -%}{{ partie }}{%- else -%}<h2{{ partie }}{%- endif -%}
+        {%- comment -%} Le contenu a été coupé sur les titres h2 : on remet le début de balise devant chaque morceau sauf le premier. Écrit en filtre pour que l'analyseur Liquid ne voie pas une balise HTML ouverte au milieu d'un if. {%- endcomment -%}
+        {%- if forloop.first -%}{{ partie }}{%- else -%}{{ '<h2' | append: partie }}{%- endif -%}
       {%- endfor -%}
     </div>
   </div>
