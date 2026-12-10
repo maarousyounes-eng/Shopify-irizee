@@ -1165,3 +1165,37 @@ bouton d'achat dans le bloc.
 **À retenir : avant de régler un gabarit, regarder lequel la page utilise
 vraiment.** L'identifiant des sections dans le HTML le dit
 (`template--…__actifs` n'existe que dans le gabarit standard).
+
+---
+
+## 10/12/2026 — Fiche produit : l'ordre suit l'entonnoir
+
+Les preuves étaient à environ 3 650 px du haut, après la marque. Nouvel
+ordre, validé sur maquette (`docs/maquettes/fiche-produit-nouvel-ordre.jpg`) :
+
+1. Achat
+2. Réassurance
+3. Preuves scientifiques (puis `actifs`, `resultats`, `ugc`, vides aujourd'hui)
+4. Routine en 3 étapes
+5. Texture
+6. Questions
+7. Marque
+8. Newsletter
+
+Ce qui fait acheter en haut, ce qui rassure ensuite, la marque à la fin.
+
+- **Fonds recalés** pour garder l'alternance : Texture en blanc, Questions
+  en gris, Marque en blanc.
+- **Filet en haut de `iz-texture`**, comme `iz-rituel` et `iz-faq` : Routine
+  et Texture se suivent toutes deux en blanc.
+- **`actifs` reste collée à `preuves`** : la règle CSS qui supprime la double
+  marge entre les deux regarde la section suivante.
+- **Photo des preuves du Sérum changée** (main, flacon et pipette) : l'ancienne
+  était aussi celle de la Texture, et les deux sections sont maintenant
+  voisines. Le Masque n'a pas ce doublon.
+- `product.routine.json`, toujours inutilisé, suit le même ordre.
+
+**À retenir : une maquette de réorganisation se fait sur la vraie page.**
+Réordonner les sections dans l'onglet puis capturer a montré le doublon de
+photo, qu'un schéma n'aurait pas montré.
+

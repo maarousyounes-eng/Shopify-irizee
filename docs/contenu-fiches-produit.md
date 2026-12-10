@@ -463,7 +463,9 @@ ne pas la supprimer, c'est elle qui rend l'affirmation exacte.
 | **Acide hyaluronique** | Peau plus hydratée. / Peau plus élastique. | Essai clinique | Mesuré avec une crème à 0,1 %, pendant 60 jours, sur 76 femmes, face à la même crème sans actif. | J. Drugs in Dermatology, 2011 | https://pubmed.ncbi.nlm.nih.gov/22052267/ |
 | **Extrait de réglisse et thé vert** — nom court : Extrait de réglisse | Mélanine freinée. / Effet apaisant. | En laboratoire | Mesuré sur des cellules en culture : la glabridine, un composé de la réglisse, freine l'enzyme qui fabrique la mélanine. | Pigment Cell Research, 1998 | https://pubmed.ncbi.nlm.nih.gov/9870547/ |
 
-Photo des preuves : `irizee-serum-correcteur-eclat-flacon-pipette-flaque.jpg`.
+Photo des preuves : `irizee-serum-correcteur-eclat-flacon-main-pipette.jpg`
+(pas le flacon sur sa flaque : c'est déjà la photo de la section Texture, et
+les deux sections sont proches sur la fiche).
 
 ## Masque Rituel Nila — 4 actifs, 4 preuves
 
