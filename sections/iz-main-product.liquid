@@ -1257,6 +1257,10 @@
 
   /* ---------- Paiement en plusieurs fois ---------- */
   .iz-fractionne { margin-top: 12px; }
+  /* Le panier pose `.iz-fractionne { margin: 0 0 16px }` pour tout le site
+     et remettait l'écart du haut à zéro. On ne reprend ici que le haut :
+     l'espace sous l'encart ne bouge pas. */
+  .iz-cta .iz-fractionne { margin-top: 12px; }
   .iz-fractionne[hidden], .iz-fractionne__ligne[hidden] { display: none; }
 
   .iz-fractionne__box {
