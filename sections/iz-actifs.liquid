@@ -6,6 +6,10 @@
   d'achat et y fait défiler la page.
 
   Sans actif, la section ne s'affiche pas.
+
+  Avec le réglage « masquer les actifs prouvés », les actifs déjà présentés
+  par la section `iz-preuves` ne sont pas répétés ici. S'ils le sont tous,
+  la section ne s'affiche pas et c'est `iz-preuves` qui porte le bouton.
 {% endcomment %}
 
 {%- liquid
@@ -70,12 +74,51 @@
   {%- endif -%}
 {% endstyle %}
 
-{%- assign a_des_actifs = false -%}
-{%- if actifs != blank and actifs.size > 0 -%}{%- assign a_des_actifs = true -%}
-{%- elsif sources_pack != blank -%}{%- assign a_des_actifs = true -%}
-{%- elsif section.blocks.size > 0 -%}{%- assign a_des_actifs = true -%}{%- endif -%}
+{%- comment -%}
+  Les cartes sont construites d'abord : c'est leur présence, une fois les
+  actifs prouvés écartés, qui décide si la section s'affiche.
+{%- endcomment -%}
+{%- capture cartes -%}
+  {%- if actifs != blank and actifs.size > 0 -%}
+    {%- for a in actifs -%}
+      {%- assign prouve = '' -%}
+      {%- if section.settings.masquer_prouves -%}
+        {%- capture prouve -%}{%- render 'iz-preuve-ligne', actif: a -%}{%- endcapture -%}
+      {%- endif -%}
+      {%- if prouve == blank -%}
+        <div class="iz-actifs__carte">
+          <span class="iz-actifs__nom">{{ a.nom }}</span>
+          {%- if a.description != blank -%}<span class="iz-actifs__texte">{{ a.description }}</span>{%- endif -%}
+        </div>
+      {%- endif -%}
+    {%- endfor -%}
+  {%- elsif sources_pack != blank -%}
+    {%- for h in sources_pack -%}
+      {%- for a in all_products[h].metafields.custom.actifs.value -%}
+        {%- assign prouve = '' -%}
+        {%- if section.settings.masquer_prouves -%}
+          {%- capture prouve -%}{%- render 'iz-preuve-ligne', actif: a -%}{%- endcapture -%}
+        {%- endif -%}
+        {%- if prouve == blank -%}
+          <div class="iz-actifs__carte">
+            <span class="iz-actifs__nom">{{ a.nom }}</span>
+            {%- if a.description != blank -%}<span class="iz-actifs__texte">{{ a.description }}</span>{%- endif -%}
+          </div>
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endfor -%}
+  {%- else -%}
+    {%- for block in section.blocks -%}
+      <div class="iz-actifs__carte" {{ block.shopify_attributes }}>
+        <span class="iz-actifs__nom">{{ block.settings.nom }}</span>
+        {%- if block.settings.description != blank -%}<span class="iz-actifs__texte">{{ block.settings.description }}</span>{%- endif -%}
+      </div>
+    {%- endfor -%}
+  {%- endif -%}
+{%- endcapture -%}
+{%- assign cartes = cartes | strip -%}
 
-{%- if a_des_actifs -%}
+{%- if cartes != blank -%}
   <section class="iz-actifs full-width">
     <div class="iz-actifs__inner">
 
@@ -88,32 +131,7 @@
         {%- endif -%}
       </div>
 
-      <div class="iz-actifs__grille">
-        {%- if actifs != blank and actifs.size > 0 -%}
-          {%- for a in actifs -%}
-            <div class="iz-actifs__carte">
-              <span class="iz-actifs__nom">{{ a.nom }}</span>
-              {%- if a.description != blank -%}<span class="iz-actifs__texte">{{ a.description }}</span>{%- endif -%}
-            </div>
-          {%- endfor -%}
-        {%- elsif sources_pack != blank -%}
-          {%- for h in sources_pack -%}
-            {%- for a in all_products[h].metafields.custom.actifs.value -%}
-              <div class="iz-actifs__carte">
-                <span class="iz-actifs__nom">{{ a.nom }}</span>
-                {%- if a.description != blank -%}<span class="iz-actifs__texte">{{ a.description }}</span>{%- endif -%}
-              </div>
-            {%- endfor -%}
-          {%- endfor -%}
-        {%- else -%}
-          {%- for block in section.blocks -%}
-            <div class="iz-actifs__carte" {{ block.shopify_attributes }}>
-              <span class="iz-actifs__nom">{{ block.settings.nom }}</span>
-              {%- if block.settings.description != blank -%}<span class="iz-actifs__texte">{{ block.settings.description }}</span>{%- endif -%}
-            </div>
-          {%- endfor -%}
-        {%- endif -%}
-      </div>
+      <div class="iz-actifs__grille">{{ cartes }}</div>
 
       {%- if section.settings.bouton_label != blank -%}
         {%- comment -%}
@@ -156,6 +174,16 @@
 {%- endif -%}
 
 {% stylesheet %}
+  /* Juste après la section Preuves, les cartes en sont la suite : une seule
+     respiration entre les deux, et pas deux fois le sur-titre « Formule ». */
+  .shopify-section:has(> .iz-preuves) + .shopify-section > .iz-actifs .iz-actifs__inner {
+    padding-top: 0;
+  }
+
+  .shopify-section:has(> .iz-preuves) + .shopify-section > .iz-actifs .iz-actifs__eyebrow {
+    display: none;
+  }
+
   .iz-actifs__inner {
     max-width: var(--iz-container, 1320px);
     margin-inline: auto;
@@ -263,6 +291,13 @@
       "label": "Libellé du bouton",
       "default": "Ajouter au panier",
       "info": "Déclenche l'ajout au panier du bloc d'achat."
+    },
+    {
+      "type": "checkbox",
+      "id": "masquer_prouves",
+      "label": "Masquer les actifs prouvés",
+      "info": "À cocher quand la section « Fiche — preuves » est sur la page : les actifs qu'elle présente ne sont pas répétés ici.",
+      "default": false
     },
     {
       "type": "header",

@@ -1094,3 +1094,46 @@ obligatoires.
   de Younes Maarous, à l'adresse personnelle. C'est l'entité liée à Shopify
   Payments ; la passer à la SASU demande une vérification d'identité de la
   société, à faire soi-même.
+
+---
+
+## 10/12/2026 — Preuves scientifiques : un bloc par produit, pas un bloc commun
+
+Nouvelle section `iz-preuves` sur les fiches : photo du produit, bienfaits
+mesurés par une étude publiée, un actif à la fois, défilement automatique.
+Maquette validée : `docs/maquettes/etudes-actifs.html`.
+
+- **La preuve est portée par l'actif**, pas par la section : six champs
+  `preuve_*` sur le metaobjet `actif`. Chaque fiche n'affiche que les
+  preuves de ses propres actifs, sans rien régler dans le thème. Deux fiches
+  ne peuvent pas montrer le même bloc sans partager les mêmes actifs.
+- **Une seule définition de « prouvé »** : le snippet `iz-preuve-ligne`
+  (au moins un bienfait et une source). `iz-preuves` s'en sert pour
+  afficher, `iz-actifs` pour écarter : un actif n'est jamais montré deux
+  fois, ni oublié.
+- **Le bouton d'achat suit** : dans le bloc quand tous les actifs sont
+  prouvés (les cartes « Formule » disparaissent), dans « Formule » sinon.
+- **La Routine** reprend les preuves du Masque et du Sérum par les réglages
+  « Packs », comme `iz-actifs` le faisait déjà.
+- Sans donnée, rien ne s'affiche et « Formule » reste telle quelle : la
+  section peut être en ligne avant que les champs soient remplis.
+- **Toutes les fiches montrent le même bloc, sans cartes dessous** : les
+  huit actifs ont une preuve (nila et argiles compris, voir
+  `contenu-fiches-produit.md`). Les cartes « Formule » ne reviennent que si
+  un actif n'a pas de preuve saisie.
+- **Au-delà de six actifs** (la Routine en a huit), la photo porte six noms
+  et une étiquette « +N » qui mène aux suivants.
+
+Vérifié hors boutique, en rendant les sections avec LiquidJS sur six jeux
+d'actifs (sérum, masque, routine, un seul actif, sept actifs aux textes très
+longs, produit sans photo) de 320 à 1920 px : pas de débordement, hauteur
+du bloc identique d'un actif à l'autre, pas de chevauchement.
+
+**Pas encore vérifié sur la boutique** : les champs n'existent pas encore
+côté Shopify. À contrôler sur la préprod une fois remplis.
+
+**À retenir : `:has()` pour deux sections qui se suivent.** Une section
+Liquid ne sait pas ce qui la précède. Pour supprimer la double marge entre
+`iz-preuves` et `iz-actifs`, c'est le CSS qui regarde :
+`.shopify-section:has(> .iz-preuves) + .shopify-section > .iz-actifs`.
+
