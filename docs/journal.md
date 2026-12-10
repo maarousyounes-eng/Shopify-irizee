@@ -1137,3 +1137,31 @@ Liquid ne sait pas ce qui la précède. Pour supprimer la double marge entre
 `iz-preuves` et `iz-actifs`, c'est le CSS qui regarde :
 `.shopify-section:has(> .iz-preuves) + .shopify-section > .iz-actifs`.
 
+---
+
+## 10/12/2026 — Preuves : champs créés et remplis, et la Routine oubliée
+
+Les six champs `preuve_*` existent sur le metaobjet `actif`, le champ
+produit `custom.preuves_image` aussi, et les huit actifs ont leur preuve.
+Photo des preuves posée sur le Sérum et le Masque ; la Routine garde sa
+photo par défaut.
+
+**Vérifié en ligne** : `serum-correcteur-eclat` et `masque-rituel-nila`
+affichent le bloc, quatre études chacun, sans carte « Formule » dessous,
+bouton d'achat dans le bloc.
+
+**Deux écarts trouvés en saisissant :**
+
+- **Le quatrième actif du Masque n'est pas le panthénol.** La boutique porte
+  « Aloe vera et eau de rose » (ancre `panthenol`, héritée). La preuve du
+  panthénol préparée dans la documentation ne correspondait donc à rien :
+  remplacée par une étude sur l'aloe vera (Skin Research and Technology,
+  2006), vérifiée sur PubMed avant saisie.
+- **La Routine n'affichait pas le bloc.** Les réglages « Packs » avaient été
+  posés dans `product.routine.json`, alors que le produit utilise toujours
+  le gabarit standard (voir l'entrée du 30/10/2026). Ils sont maintenant
+  aussi dans la section `preuves` de `templates/product.json`.
+
+**À retenir : avant de régler un gabarit, regarder lequel la page utilise
+vraiment.** L'identifiant des sections dans le HTML le dit
+(`template--…__actifs` n'existe que dans le gabarit standard).
