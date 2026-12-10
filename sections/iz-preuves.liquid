@@ -949,8 +949,12 @@
       min-height: 0;
     }
 
+    /* Bande au format 4:3 : une photo paysage s'y voit en entier, une photo
+       portrait y garde l'essentiel du produit. Plafonnée pour ne pas pousser
+       la preuve trop bas sur les écrans larges. */
     .iz-preuves__photo {
-      height: clamp(168px, 36vw, 300px);
+      aspect-ratio: 4 / 3;
+      max-height: 340px;
     }
 
     .iz-preuves__bloc.is-pret .iz-preuves__tag,
