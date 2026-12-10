@@ -441,3 +441,69 @@ peut changer d'angle, puisqu'elle est lue en dernier et dépliée :
 > l'uniformité du teint au quotidien, et c'est la régularité qui compte.
 >
 > Achetés ensemble, ils reviennent à 45,00 € au lieu de 51,80 €.
+
+---
+
+# PREUVES SCIENTIFIQUES — quoi saisir sur chaque actif
+
+Champs décrits dans `metafields.md`, étape 4. Chaque étude a été relue sur
+PubMed le 10/12/2026 : les bienfaits reprennent ce qu'elle mesure, rien de
+plus.
+
+**Ces études portent sur les actifs, pas sur nos produits.** La ligne
+« conditions » le dit à chaque fois (« Mesuré avec une crème à 5 %… ») :
+ne pas la supprimer, c'est elle qui rend l'affirmation exacte.
+
+## Sérum Correcteur & Éclat — 4 actifs, 4 preuves
+
+| Actif | Bienfaits | Type | Conditions | Source | Lien |
+|---|---|---|---|---|---|
+| **Vitamine C** | Grain plus fin. / Sillons atténués. | Essai clinique | Mesuré avec une crème à 5 % de vitamine C, pendant 6 mois, face à la même crème sans vitamine C. | Experimental Dermatology, 2003 | https://pubmed.ncbi.nlm.nih.gov/12823436/ |
+| **Alpha-arbutine** | Moins de mélanine. / Cellules préservées. | En laboratoire | Mesuré sur une peau humaine reconstruite : la production de mélanine diminue nettement. | Biol. Pharm. Bulletin, 2004 | https://pubmed.ncbi.nlm.nih.gov/15056856/ |
+| **Acide hyaluronique** | Peau plus hydratée. / Peau plus élastique. | Essai clinique | Mesuré avec une crème à 0,1 %, pendant 60 jours, sur 76 femmes, face à la même crème sans actif. | J. Drugs in Dermatology, 2011 | https://pubmed.ncbi.nlm.nih.gov/22052267/ |
+| **Extrait de réglisse et thé vert** — nom court : Extrait de réglisse | Mélanine freinée. / Effet apaisant. | En laboratoire | Mesuré sur des cellules en culture : la glabridine, un composé de la réglisse, freine l'enzyme qui fabrique la mélanine. | Pigment Cell Research, 1998 | https://pubmed.ncbi.nlm.nih.gov/9870547/ |
+
+Photo des preuves : `irizee-serum-correcteur-eclat-flacon-pipette-flaque.jpg`.
+
+## Masque Rituel Nila — 4 actifs, 4 preuves
+
+| Actif | Bienfaits | Type | Conditions | Source | Lien |
+|---|---|---|---|---|---|
+| **Poudre de nila** | Riche en polyphénols. / Pouvoir antioxydant. | En laboratoire | Mesuré sur un extrait de feuilles d'Indigofera tinctoria, la plante du nila : il neutralise les radicaux libres en éprouvette. | J. Pharmaceutical Analysis, 2016 | https://pubmed.ncbi.nlm.nih.gov/29403972/ |
+| **Argile blanche et argile verte** — nom court : Argile blanche | Moins de sébum. / Teint plus uniforme. | Essai clinique | Mesuré avec un masque au kaolin, appliqué deux fois par semaine pendant 4 semaines, sur 75 adultes à peau grasse ou mixte. | Skin Research and Technology, 2023 | https://pubmed.ncbi.nlm.nih.gov/38009030/ |
+| **Huile d'argan et beurre de karité** — nom court : Huile d'argan | Peau mieux hydratée. / Barrière renforcée. | Essai clinique | Mesuré avec de l'huile d'argan appliquée chaque jour pendant 60 jours, sur 60 femmes ménopausées. | Menopause Review, 2014 | https://pubmed.ncbi.nlm.nih.gov/26327867/ |
+| **Panthénol** | Moins de perte d'eau. / Barrière préservée. | Essai clinique | Mesuré avec une formule à 1 % de panthénol, appliquée chaque jour pendant 30 jours, face à la même formule sans panthénol. | J. Cosmetic Science, 2011 | https://pubmed.ncbi.nlm.nih.gov/21982351/ |
+
+Les quatre actifs étant prouvés, la fiche du masque n'affiche que le bloc,
+comme celle du sérum : aucune carte « Formule » en dessous, et le bouton
+d'achat est dans le bloc. La Routine reprend les huit preuves.
+
+Si un actif perd sa preuve (bienfaits ou source vidés), il réapparaît en
+carte « Formule » sous le bloc. Pour garder les fiches identiques, chaque
+actif doit donc avoir sa preuve.
+
+Photo des preuves : `irizee-masque-rituel-nila-tube-ouvert-noisette-masque.jpg`.
+
+## Limites à connaître
+
+- **Masque, argan et panthénol** : les deux études mesurent une application
+  quotidienne laissée sur la peau. Le masque se rince après quelques
+  minutes, une à deux fois par semaine.
+- **Argiles** : l'étude porte sur le masque à l'argile d'une autre marque
+  (kaolin, bentonite et panthénol), financée par son fabricant, sans groupe
+  témoin. Elle a été retenue parce que l'usage est le même que le nôtre
+  (masque rincé, deux fois par semaine) : sébum −30 % et teint +7 %
+  d'uniformité à 4 semaines. Elle ne couvre que le kaolin, pas l'argile
+  verte, d'où le nom court. La fiche dit « un masque au kaolin », sans
+  nommer la marque ni préciser que ce n'est pas le nôtre (choix du 10/12/2026).
+- **Nila** : mesure en éprouvette sur un extrait de feuilles, pas sur la
+  peau. Aucune étude sur la peau n'existe pour la plante elle-même ; les
+  essais sur l'« indigo naturalis » portent sur un extrait médicinal et sur
+  le psoriasis, donc inutilisables pour un cosmétique.
+- **Vitamine C** : l'étude repose sur une forme qui pénètre à pH acide
+  (< 3,5). La fiche du sérum annonce pH 5,5–6,0 : à faire confirmer par
+  BIOCYLAB.
+- **Alpha-arbutine et réglisse** : études en laboratoire, pas sur des
+  volontaires. Le type « En laboratoire » l'affiche.
+- **Thé vert** : l'étude ne couvre que la réglisse, d'où le nom court.
+

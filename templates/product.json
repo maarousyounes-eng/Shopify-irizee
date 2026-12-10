@@ -350,6 +350,15 @@
         "taille_texte": 16
       }
     },
+    "preuves": {
+      "type": "iz-preuves",
+      "settings": {
+        "couleur_fond": "#ebebea",
+        "eyebrow": "Formule",
+        "titre": "Preuves scientifiques",
+        "bouton_label": "Ajouter au panier"
+      }
+    },
     "actifs": {
       "type": "iz-actifs",
       "settings": {
@@ -358,6 +367,7 @@
         "eyebrow": "Formule",
         "titre": "Ce qu'il y a dedans, et pourquoi",
         "bouton_label": "Ajouter au panier",
+        "masquer_prouves": true,
         "largeur_min": 240,
         "gap": 20,
         "padding_carte": 28,
@@ -537,6 +547,7 @@
     "ugc",
     "rituel",
     "marque",
+    "preuves",
     "actifs",
     "routine",
     "faq",

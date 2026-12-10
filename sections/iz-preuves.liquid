@@ -1,0 +1,1241 @@
+{% comment %}
+  Fiche produit — les preuves scientifiques.
+
+  Un bloc de couleur : la photo du produit d'un côté, de l'autre les
+  bienfaits mesurés par une étude publiée, un actif à la fois. Les preuves
+  défilent seules, comme une story, et on peut choisir un actif à la main.
+
+  Tout vient des actifs DU PRODUIT affiché (metafield `actifs`, liste de
+  metaobjets `actif`) : seuls ceux qui portent une preuve apparaissent ici,
+  voir le snippet `iz-preuve-ligne`. Deux fiches n'affichent donc jamais le
+  même bloc, sauf à partager les mêmes actifs.
+
+  Sans aucun actif prouvé, la section ne s'affiche pas.
+{% endcomment %}
+
+{%- liquid
+  assign actifs = product.metafields.custom.actifs.value
+  assign sources_pack = nil
+
+  comment
+    Un pack n'a pas d'actifs à lui : ce sont ceux des soins qu'il contient.
+    Même repli que la section `iz-actifs`, avec les mêmes réglages.
+  endcomment
+  if actifs == blank or actifs.size == 0
+    assign concerne = false
+    if section.settings.pack_handles != blank
+      assign vises = section.settings.pack_handles | replace: ' ', '' | split: ','
+      for h in vises
+        if h == product.handle
+          assign concerne = true
+          break
+        endif
+      endfor
+    endif
+    if concerne and section.settings.pack_composants != blank
+      assign sources_pack = section.settings.pack_composants | replace: ' ', '' | split: ','
+    endif
+  endif
+
+  comment
+    On ne peut pas fabriquer un tableau d'objets en Liquid. Chaque actif
+    prouvé est donc réduit à une ligne de texte par le snippet, et la suite
+    du fichier ne manipule plus que ces lignes : le rendu est le même que
+    les actifs viennent du produit ou des soins d'un pack.
+  endcomment
+  assign nb_actifs = 0
+  capture brut
+    if actifs != blank and actifs.size > 0
+      for a in actifs
+        assign nb_actifs = nb_actifs | plus: 1
+        render 'iz-preuve-ligne', actif: a
+      endfor
+    elsif sources_pack != blank
+      for h in sources_pack
+        for a in all_products[h].metafields.custom.actifs.value
+          assign nb_actifs = nb_actifs | plus: 1
+          render 'iz-preuve-ligne', actif: a
+        endfor
+      endfor
+    endif
+  endcapture
+
+  assign lignes = brut | strip | split: '###'
+  assign nb = lignes.size
+
+  comment
+    Quand tous les actifs ont une preuve, la section Formule n'a plus rien à
+    montrer et c'est ce bloc qui porte le bouton d'achat. Sinon le bouton
+    reste dans la section Formule, pour ne pas en afficher deux d'affilée.
+  endcomment
+  assign tous_prouves = false
+  if nb > 0 and nb == nb_actifs
+    assign tous_prouves = true
+  endif
+
+  assign image = product.metafields.custom.preuves_image.value | default: product.featured_image
+-%}
+
+{% style %}
+  #shopify-section-{{ section.id }} {
+    --izp-marge: {{ section.settings.marge_verticale }}px;
+    --izp-eyebrow: {{ section.settings.taille_eyebrow }}px;
+    --izp-titre: {{ section.settings.taille_titre }}px;
+    --izp-bloc: {{ section.settings.couleur_bloc }};
+    --izp-texte: {{ section.settings.couleur_texte }};
+    --izp-accent: {{ section.settings.couleur_accent }};
+    --izp-cadrage: {{ section.settings.cadrage }}%;
+    --izp-duree: {{ section.settings.duree }}s;
+    background: {{ section.settings.couleur_fond }};
+  }
+
+  @media (max-width: 899px) {
+    #shopify-section-{{ section.id }} {
+      --izp-cadrage: {{ section.settings.cadrage_mobile }}%;
+    }
+  }
+
+  @media (max-width: 749px) {
+    #shopify-section-{{ section.id }} {
+      --izp-marge: {{ section.settings.marge_verticale_mobile }}px;
+      --izp-titre: {{ section.settings.taille_titre_mobile }}px;
+    }
+
+    {%- if section.settings.masquer_mobile -%}
+      #shopify-section-{{ section.id }} { display: none; }
+    {%- endif -%}
+  }
+{% endstyle %}
+
+{%- if nb > 0 -%}
+  {%- capture sceau -%}
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8.25" stroke="currentColor" stroke-width="1.6"/><path d="M6.4 10.3l2.4 2.4 4.8-5.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  {%- endcapture -%}
+
+  <section class="iz-preuves full-width" id="iz-preuves-{{ section.id }}">
+    <div class="iz-preuves__inner">
+
+      <div class="iz-preuves__entete">
+        {%- if section.settings.eyebrow != blank -%}
+          <p class="iz-preuves__eyebrow">{{ section.settings.eyebrow }}</p>
+        {%- endif -%}
+        {%- if section.settings.titre != blank -%}
+          <h2 class="iz-preuves__titre">{{ section.settings.titre }}</h2>
+        {%- endif -%}
+      </div>
+
+      <div
+        class="iz-preuves__bloc{% if image == blank %} iz-preuves__bloc--sans-photo{% endif %}{% if nb > 1 %} iz-preuves__bloc--plusieurs{% endif %}"
+        data-iz-preuves
+        {% unless section.settings.defilement_auto %}data-manuel{% endunless %}
+      >
+
+        {%- if image != blank -%}
+          <div class="iz-preuves__photo">
+            <img
+              src="{{ image | image_url: width: 1200 }}"
+              srcset="{{ image | image_url: width: 600 }} 600w, {{ image | image_url: width: 900 }} 900w, {{ image | image_url: width: 1200 }} 1200w"
+              sizes="(min-width: 900px) 40vw, 100vw"
+              alt="{{ image.alt | default: product.title | escape }}"
+              width="1200" height="1500" loading="lazy"
+            >
+            {%- comment -%}
+              Les actifs posés sur la photo. Masqués sous 900px, où les
+              pastilles du panneau prennent le relais. Six noms au plus :
+              au-delà, une dernière étiquette « +N » mène aux suivants.
+            {%- endcomment -%}
+            {%- if nb > 1 -%}
+              {%- for ligne in lignes limit: 6 -%}
+                {%- assign champs = ligne | split: '@@@' -%}
+                <button type="button" class="iz-preuves__tag" data-iz-aller="{{ forloop.index0 }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+                  <i aria-hidden="true"></i><span>{{ champs[0] | escape }}</span>
+                </button>
+              {%- endfor -%}
+              {%- if nb > 6 -%}
+                {%- assign reste = nb | minus: 6 -%}
+                <button type="button" class="iz-preuves__tag" data-iz-aller="6" data-iz-reste aria-pressed="false" aria-label="Voir {% if reste == 1 %}l'autre étude{% else %}les {{ reste }} autres études{% endif %}">
+                  <i aria-hidden="true"></i><span>+{{ reste }}</span>
+                </button>
+              {%- endif -%}
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+
+        <div class="iz-preuves__panneau">
+
+          <div class="iz-preuves__haut">
+            <span class="iz-preuves__compte">
+              {{ sceau }}
+              {{ nb }}
+              {% if nb > 1 %}{{ section.settings.libelle_etudes }}{% else %}{{ section.settings.libelle_etude }}{% endif %}
+            </span>
+            {%- if nb > 1 -%}
+              <span class="iz-preuves__droite">
+                {%- comment -%}
+                  Un contenu qui défile seul doit pouvoir être arrêté.
+                {%- endcomment -%}
+                <button type="button" class="iz-preuves__pause" data-iz-pause aria-pressed="false" aria-label="Mettre le défilement en pause">
+                  <svg class="iz-preuves__ico-pause" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="5.5" y="4.5" width="3" height="11" rx="1" fill="currentColor"/><rect x="11.5" y="4.5" width="3" height="11" rx="1" fill="currentColor"/></svg>
+                  <svg class="iz-preuves__ico-lecture" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M7 4.6v10.8a.6.6 0 0 0 .92.5l8.3-5.4a.6.6 0 0 0 0-1l-8.3-5.4a.6.6 0 0 0-.92.5z" fill="currentColor"/></svg>
+                </button>
+                <span class="iz-preuves__num" aria-hidden="true"><span data-iz-num>01</span> / {% if nb < 10 %}0{% endif %}{{ nb }}</span>
+              </span>
+            {%- endif -%}
+          </div>
+
+          {%- if nb > 1 -%}
+            <div class="iz-preuves__barres">
+              {%- for ligne in lignes -%}
+                {%- assign champs = ligne | split: '@@@' -%}
+                <button type="button" class="iz-preuves__barre{% if forloop.first %} is-en-cours{% endif %}" data-iz-aller="{{ forloop.index0 }}" aria-label="Voir {{ champs[0] | escape }}">
+                  <span><i></i></span>
+                </button>
+              {%- endfor -%}
+            </div>
+
+            <div class="iz-preuves__puces">
+              {%- for ligne in lignes -%}
+                {%- assign champs = ligne | split: '@@@' -%}
+                <button type="button" class="iz-preuves__puce" data-iz-aller="{{ forloop.index0 }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+                  {{- champs[0] | escape -}}
+                </button>
+              {%- endfor -%}
+            </div>
+          {%- endif -%}
+
+          <div class="iz-preuves__scenes">
+            {%- for ligne in lignes -%}
+              {%- liquid
+                assign champs = ligne | split: '@@@'
+                assign bienfaits = champs[2] | split: '~~'
+              -%}
+              <div class="iz-preuves__scene{% if forloop.first %} is-active{% endif %}" data-iz-scene>
+                <div class="iz-preuves__propos">
+                  <div class="iz-preuves__meta">
+                    <span class="iz-preuves__actif">{{ champs[0] | escape }}</span>
+                    {%- if champs[1] != blank -%}
+                      <span class="iz-preuves__type">{{ sceau }}{{ champs[1] | escape }}</span>
+                    {%- endif -%}
+                  </div>
+                  <p class="iz-preuves__bienfaits">
+                    {%- for bienfait in bienfaits limit: 3 -%}
+                      <span>{{ bienfait | strip | escape }}</span>
+                    {%- endfor -%}
+                  </p>
+                  {%- if champs[3] != blank -%}
+                    <p class="iz-preuves__conditions">{{ champs[3] | escape }}</p>
+                  {%- endif -%}
+                </div>
+                <div class="iz-preuves__bas">
+                  {%- if champs[5] != blank -%}
+                    <a class="iz-preuves__source" href="{{ champs[5] | escape }}" target="_blank" rel="noopener">{{ champs[4] | escape }}&nbsp;↗</a>
+                  {%- else -%}
+                    <span class="iz-preuves__source">{{ champs[4] | escape }}</span>
+                  {%- endif -%}
+                </div>
+              </div>
+            {%- endfor -%}
+          </div>
+
+          {%- if nb > 1 -%}
+            <div class="iz-preuves__nav">
+              <button type="button" class="iz-preuves__fleche" data-iz-pas="-1" aria-label="Actif précédent">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M12 4.5L6.5 10l5.5 5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <button type="button" class="iz-preuves__fleche" data-iz-pas="1" aria-label="Actif suivant">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M8 4.5l5.5 5.5L8 15.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          {%- endif -%}
+
+        </div>
+      </div>
+
+      {%- if tous_prouves and section.settings.bouton_label != blank -%}
+        {%- comment -%}
+          Même libellé que le bouton principal de la fiche, précommande
+          comprise : voir la section `iz-actifs`.
+        {%- endcomment -%}
+        {%- capture precommande -%}
+          {%- if product -%}{%- render 'iz-precommande', variante: product.selected_or_first_available_variant -%}{%- endif -%}
+        {%- endcapture -%}
+        <button type="button" class="iz-btn iz-btn--primary iz-preuves__bouton" data-iz-preuves-achat>
+          {%- if precommande != blank and settings.precommande_libelle != blank -%}
+            {{ settings.precommande_libelle }}
+          {%- else -%}
+            {{ section.settings.bouton_label }}
+          {%- endif -%}
+        </button>
+      {%- endif -%}
+
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      var racine = document.getElementById('iz-preuves-{{ section.id }}');
+      if (!racine) return;
+
+      /* Le bouton déclenche le formulaire du bloc d'achat plutôt que d'en
+         créer un second : quantité et variante ne peuvent pas diverger. */
+      var achat = racine.querySelector('[data-iz-preuves-achat]');
+      if (achat) {
+        achat.addEventListener('click', function () {
+          var principal = document.querySelector('.iz-cta__submit');
+          if (!principal) return;
+          var boite = document.querySelector('.iz-pdp__buybox');
+          if (boite) boite.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          principal.click();
+        });
+      }
+
+      var bloc = racine.querySelector('[data-iz-preuves]');
+      var scenes = bloc.querySelectorAll('[data-iz-scene]');
+      var total = scenes.length;
+
+      /* Sans JavaScript, les preuves restent toutes lisibles, l'une sous
+         l'autre. `is-pret` les superpose et n'en montre qu'une. */
+      bloc.classList.add('is-pret');
+      if (total < 2) return;
+
+      var manuel = bloc.hasAttribute('data-manuel') ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (manuel) bloc.classList.add('is-manuel');
+
+      var puces = bloc.querySelector('.iz-preuves__puces');
+      var numero = bloc.querySelector('[data-iz-num]');
+      var barres = bloc.querySelectorAll('.iz-preuves__barre');
+      var courant = 0;
+
+      function aller(cible) {
+        courant = (cible + total) % total;
+
+        scenes.forEach(function (scene, i) {
+          var active = i === courant;
+          scene.classList.toggle('is-active', active);
+          scene.toggleAttribute('inert', !active);
+          scene.classList.remove('is-entree');
+          if (active) {
+            void scene.offsetWidth;
+            scene.classList.add('is-entree');
+          }
+        });
+
+        bloc.querySelectorAll('.iz-preuves__tag, .iz-preuves__puce').forEach(function (b) {
+          var cible = Number(b.getAttribute('data-iz-aller'));
+          /* L'étiquette « +N » reste allumée pour tous les actifs qu'elle regroupe. */
+          b.setAttribute('aria-pressed', b.hasAttribute('data-iz-reste') ? courant >= cible : cible === courant);
+        });
+
+        /* Retirer puis remettre la classe relance le remplissage de la barre. */
+        barres.forEach(function (barre, i) {
+          barre.classList.remove('is-en-cours');
+          void barre.offsetWidth;
+          barre.classList.toggle('is-passee', i < courant);
+          barre.classList.toggle('is-en-cours', i === courant);
+        });
+
+        if (numero) numero.textContent = (courant < 9 ? '0' : '') + (courant + 1);
+
+        /* On recentre la pastille active dans sa rangée, sans jamais faire
+           défiler la page : scrollIntoView le ferait. */
+        var puce = puces && puces.children[courant];
+        if (puce && puces.scrollWidth > puces.clientWidth) {
+          puces.scrollTo({
+            left: puce.offsetLeft - (puces.clientWidth - puce.offsetWidth) / 2,
+            behavior: 'smooth'
+          });
+        }
+      }
+
+      scenes.forEach(function (scene, i) { scene.toggleAttribute('inert', i !== 0); });
+
+      /* La barre qui finit de se remplir appelle la preuve suivante. */
+      bloc.addEventListener('animationend', function (e) {
+        if (e.animationName === 'iz-preuves-remplir') aller(courant + 1);
+      });
+
+      bloc.addEventListener('click', function (e) {
+        var bouton = e.target.closest('[data-iz-aller], [data-iz-pas]');
+        if (!bouton || !bloc.contains(bouton)) return;
+        if (bouton.hasAttribute('data-iz-pas')) {
+          aller(courant + Number(bouton.getAttribute('data-iz-pas')));
+        } else {
+          aller(Number(bouton.getAttribute('data-iz-aller')));
+        }
+      });
+
+      /* Trois raisons de suspendre le défilement : la souris ou le clavier
+         est sur le bloc, le visiteur a cliqué sur pause, ou le bloc n'est
+         pas à l'écran. */
+      var survol = false;
+      var arret = false;
+      function majPause() { bloc.classList.toggle('is-pause', survol || arret); }
+
+      bloc.addEventListener('pointerenter', function () { survol = true; majPause(); });
+      bloc.addEventListener('pointerleave', function () { survol = false; majPause(); });
+      bloc.addEventListener('focusin', function () { survol = true; majPause(); });
+      bloc.addEventListener('focusout', function (e) {
+        if (!bloc.contains(e.relatedTarget)) { survol = false; majPause(); }
+      });
+
+      var pause = bloc.querySelector('[data-iz-pause]');
+      if (pause) {
+        pause.addEventListener('click', function () {
+          arret = !arret;
+          pause.setAttribute('aria-pressed', arret);
+          pause.setAttribute('aria-label', arret ? 'Reprendre le défilement' : 'Mettre le défilement en pause');
+          majPause();
+        });
+      }
+
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entrees) {
+          bloc.classList.toggle('is-visible', entrees[0].isIntersecting);
+        }, { threshold: 0.35 }).observe(bloc);
+      } else {
+        bloc.classList.add('is-visible');
+      }
+
+      /* Sur écran tactile, un glissement horizontal change de preuve. */
+      var departX = null;
+      var departY = null;
+      var panneau = bloc.querySelector('.iz-preuves__scenes');
+      panneau.addEventListener('touchstart', function (e) {
+        departX = e.touches[0].clientX;
+        departY = e.touches[0].clientY;
+      }, { passive: true });
+      panneau.addEventListener('touchend', function (e) {
+        if (departX === null) return;
+        var dx = e.changedTouches[0].clientX - departX;
+        var dy = e.changedTouches[0].clientY - departY;
+        departX = null;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) aller(courant + (dx < 0 ? 1 : -1));
+      }, { passive: true });
+    })();
+  </script>
+{%- endif -%}
+
+{% stylesheet %}
+  .iz-preuves__inner {
+    max-width: var(--iz-container, 1320px);
+    margin-inline: auto;
+    padding-inline: var(--iz-gutter, 32px);
+    padding-block: var(--izp-marge, 88px);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  .iz-preuves__entete {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .iz-preuves__eyebrow {
+    margin: 0;
+    font-size: var(--izp-eyebrow, 12px);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .iz-preuves__titre {
+    margin: 0;
+    font-size: var(--izp-titre, 40px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .iz-preuves__bouton {
+    align-self: flex-start;
+  }
+
+  /* ---------- Le bloc ---------- */
+  .iz-preuves__bloc {
+    --izp-pad: 48px;
+    --izp-filet: color-mix(in srgb, var(--izp-texte, #fff) 30%, transparent);
+    --izp-contour: color-mix(in srgb, var(--izp-texte, #fff) 60%, transparent);
+    position: relative;
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    min-height: 440px;
+    border-radius: 28px;
+    overflow: hidden;
+    background: var(--izp-bloc, #0c6cd4);
+    color: var(--izp-texte, #fff);
+  }
+
+  .iz-preuves__bloc--sans-photo {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .iz-preuves__bloc *,
+  .iz-preuves__bloc *::before {
+    box-sizing: border-box;
+  }
+
+  /* ---------- Photo et étiquettes ---------- */
+  .iz-preuves__photo {
+    position: relative;
+    min-width: 0;
+    background: var(--iz-surface);
+  }
+
+  .iz-preuves__photo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% var(--izp-cadrage, 60%);
+    display: block;
+  }
+
+  .iz-preuves__tag {
+    position: absolute;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    max-width: 66%;
+    min-height: 40px;
+    padding: 0 16px 0 12px;
+    border: 0;
+    border-radius: var(--iz-radius-pill, 999px);
+    background: #fff;
+    color: var(--iz-ink, #1a1a1a);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgb(8 44 100 / 0.16);
+    transition: background 0.25s ease, color 0.25s ease, scale 0.25s ease;
+    animation: iz-preuves-flotte 7s ease-in-out infinite;
+  }
+
+  /* Les étiquettes n'ont de sens qu'une fois le script prêt : sans lui,
+     elles ne commanderaient rien. */
+  .iz-preuves__bloc.is-pret .iz-preuves__tag {
+    display: inline-flex;
+  }
+
+  .iz-preuves__tag span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .iz-preuves__tag i {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--izp-bloc, #0c6cd4);
+    transition: background 0.25s ease;
+  }
+
+  .iz-preuves__tag[aria-pressed='true'] {
+    background: var(--izp-bloc, #0c6cd4);
+    color: var(--izp-texte, #fff);
+    scale: 1.06;
+  }
+
+  .iz-preuves__tag[aria-pressed='true'] i {
+    background: var(--izp-texte, #fff);
+  }
+
+  /* Six emplacements, loin du centre où se trouve en général le produit.
+     Le septième est réservé à l'étiquette « +N », quand il y a plus de six
+     actifs prouvés (un pack, par exemple). */
+  .iz-preuves__tag:nth-of-type(1) { top: 7%; left: 4%; }
+  .iz-preuves__tag:nth-of-type(2) { top: 31%; right: 5%; animation-delay: -1.8s; }
+  .iz-preuves__tag:nth-of-type(3) { bottom: 8%; left: 5%; animation-delay: -3.5s; }
+  .iz-preuves__tag:nth-of-type(4) { top: 9%; right: 5%; animation-delay: -5.2s; }
+  .iz-preuves__tag:nth-of-type(5) { bottom: 9%; right: 5%; animation-delay: -2.6s; }
+  .iz-preuves__tag:nth-of-type(6) { top: 52%; left: 4%; animation-delay: -4.4s; }
+  .iz-preuves__tag:nth-of-type(7) { top: 54%; right: 5%; animation-delay: -0.9s; }
+  .iz-preuves__photo:has(.iz-preuves__tag:nth-of-type(7)) .iz-preuves__tag:nth-of-type(6) { max-width: 58%; }
+
+  /* La 1re et la 4e étiquette partagent le haut de la photo, la 3e et la 5e
+     le bas. Dès que la paire existe, chacune est limitée à un peu moins de
+     la moitié de la largeur : deux noms longs ne peuvent pas se chevaucher,
+     ils sont tronqués. */
+  .iz-preuves__photo:has(.iz-preuves__tag:nth-of-type(4)) .iz-preuves__tag:nth-of-type(1),
+  .iz-preuves__tag:nth-of-type(4),
+  .iz-preuves__photo:has(.iz-preuves__tag:nth-of-type(5)) .iz-preuves__tag:nth-of-type(3),
+  .iz-preuves__tag:nth-of-type(5) {
+    max-width: 44%;
+  }
+
+  /* Photo étroite : étiquettes plus compactes. */
+  @media (max-width: 1099px) {
+    .iz-preuves__tag {
+      gap: 6px;
+      padding: 0 12px 0 10px;
+      font-size: 12.5px;
+    }
+  }
+
+  @keyframes iz-preuves-flotte {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -6px; }
+  }
+
+  /* ---------- Panneau ---------- */
+  .iz-preuves__panneau {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 36px var(--izp-pad) 32px;
+  }
+
+  .iz-preuves__haut {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 28px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .iz-preuves__compte,
+  .iz-preuves__droite {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .iz-preuves__compte svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+
+  .iz-preuves__num {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* 28px visibles, 44px cliquables grâce au pseudo-élément. */
+  .iz-preuves__pause {
+    position: relative;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .iz-preuves__pause::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+
+  .iz-preuves__bloc.is-pret:not(.is-manuel) .iz-preuves__pause {
+    display: inline-flex;
+  }
+
+  .iz-preuves__pause svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .iz-preuves__pause[aria-pressed='false'] .iz-preuves__ico-lecture,
+  .iz-preuves__pause[aria-pressed='true'] .iz-preuves__ico-pause {
+    display: none;
+  }
+
+  /* ---------- Barres de progression ---------- */
+  .iz-preuves__barres {
+    display: none;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .iz-preuves__bloc.is-pret .iz-preuves__barres {
+    display: flex;
+  }
+
+  .iz-preuves__barre {
+    flex: 1;
+    min-width: 0;
+    height: 20px;
+    padding: 8px 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .iz-preuves__barre span {
+    display: block;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--izp-filet);
+    overflow: hidden;
+  }
+
+  .iz-preuves__barre i {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--izp-texte, #fff);
+  }
+
+  .iz-preuves__barre.is-passee i {
+    width: 100%;
+  }
+
+  .iz-preuves__barre.is-en-cours i {
+    animation: iz-preuves-remplir var(--izp-duree, 7s) linear forwards;
+    animation-play-state: paused;
+  }
+
+  .iz-preuves__bloc.is-visible:not(.is-pause) .iz-preuves__barre.is-en-cours i {
+    animation-play-state: running;
+  }
+
+  .iz-preuves__bloc.is-manuel .iz-preuves__barre.is-en-cours i {
+    animation: none;
+    width: 100%;
+  }
+
+  @keyframes iz-preuves-remplir {
+    from { width: 0; }
+    to { width: 100%; }
+  }
+
+  /* ---------- Pastilles (écrans étroits) ---------- */
+  .iz-preuves__puces {
+    display: none;
+  }
+
+  .iz-preuves__puce {
+    flex: none;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1.5px solid var(--izp-contour);
+    border-radius: var(--iz-radius-pill, 999px);
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    /* Un nom très long ne doit pas occuper toute la rangée. */
+    max-width: 80%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .iz-preuves__puce[aria-pressed='true'] {
+    background: var(--izp-texte, #fff);
+    border-color: var(--izp-texte, #fff);
+    color: var(--izp-bloc, #0c6cd4);
+  }
+
+  /* ---------- Les preuves ---------- */
+  .iz-preuves__scenes {
+    flex: 1;
+    display: grid;
+    min-width: 0;
+  }
+
+  .iz-preuves__scene {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* Sans script : l'une sous l'autre, séparées par un filet. */
+  .iz-preuves__bloc:not(.is-pret) .iz-preuves__scene + .iz-preuves__scene {
+    margin-top: 24px;
+  }
+
+  /* Avec script : toutes dans la même case de grille. Le panneau prend
+     ainsi la hauteur de la plus longue, et la page ne bouge pas quand on
+     passe d'un actif à l'autre. */
+  .iz-preuves__bloc.is-pret .iz-preuves__scene {
+    grid-area: 1 / 1;
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .iz-preuves__bloc.is-pret .iz-preuves__scene.is-active {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  .iz-preuves__propos {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-block: auto;
+    padding-block: 22px;
+  }
+
+  .iz-preuves__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .iz-preuves__actif,
+  .iz-preuves__type {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    border-radius: var(--iz-radius-pill, 999px);
+    font-size: 13.5px;
+    line-height: 1.2;
+  }
+
+  .iz-preuves__actif {
+    padding: 4px 14px;
+    background: var(--izp-texte, #fff);
+    color: var(--izp-bloc, #0c6cd4);
+    font-weight: 700;
+  }
+
+  .iz-preuves__type {
+    gap: 6px;
+    padding: 4px 14px 4px 10px;
+    border: 1.5px solid var(--izp-contour);
+    font-weight: 600;
+  }
+
+  .iz-preuves__type svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+
+  .iz-preuves__bienfaits {
+    margin: 0;
+    font-size: clamp(30px, 3.8vw, 50px);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.04;
+    overflow-wrap: break-word;
+  }
+
+  .iz-preuves__bienfaits span {
+    display: block;
+    text-wrap: balance;
+  }
+
+  .iz-preuves__bienfaits span + span {
+    color: var(--izp-accent, #bfddfb);
+  }
+
+  .iz-preuves__conditions {
+    margin: 0;
+    max-width: 54ch;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  .iz-preuves__scene.is-entree .iz-preuves__propos > * {
+    animation: iz-preuves-entre 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .iz-preuves__scene.is-entree .iz-preuves__propos > :nth-child(2) { animation-delay: 0.06s; }
+  .iz-preuves__scene.is-entree .iz-preuves__propos > :nth-child(3) { animation-delay: 0.12s; }
+
+  @keyframes iz-preuves-entre {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .iz-preuves__bas {
+    display: flex;
+    align-items: center;
+    min-height: 63px;
+    padding-top: 18px;
+    border-top: 1px solid var(--izp-filet);
+  }
+
+  /* La place des flèches, posées par-dessus le bas de chaque preuve. */
+  .iz-preuves__bloc--plusieurs.is-pret .iz-preuves__bas {
+    padding-right: 112px;
+  }
+
+  .iz-preuves__source {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: inherit;
+    text-underline-offset: 4px;
+    overflow-wrap: anywhere;
+  }
+
+  .iz-preuves__nav {
+    position: absolute;
+    right: var(--izp-pad);
+    bottom: 32px;
+    display: none;
+    gap: 8px;
+  }
+
+  .iz-preuves__bloc.is-pret .iz-preuves__nav {
+    display: flex;
+  }
+
+  .iz-preuves__fleche {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1.5px solid var(--izp-contour);
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  .iz-preuves__fleche svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  @media (hover: hover) {
+    .iz-preuves__fleche:hover {
+      background: var(--izp-texte, #fff);
+      color: var(--izp-bloc, #0c6cd4);
+    }
+  }
+
+  .iz-preuves__bloc button:focus-visible,
+  .iz-preuves__bloc a:focus-visible {
+    outline: 2px solid var(--izp-texte, #fff);
+    outline-offset: 3px;
+  }
+
+  .iz-preuves__tag:focus-visible {
+    outline-color: var(--izp-bloc, #0c6cd4);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .iz-preuves__tag,
+    .iz-preuves__scene.is-entree .iz-preuves__propos > * {
+      animation: none;
+    }
+  }
+
+  /* ---------- Sous 900px : photo au-dessus, pastilles à la place des
+     étiquettes et des flèches ---------- */
+  @media (max-width: 899px) {
+    .iz-preuves__bloc {
+      --izp-pad: 32px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .iz-preuves__photo {
+      height: clamp(168px, 36vw, 300px);
+    }
+
+    .iz-preuves__bloc.is-pret .iz-preuves__tag,
+    .iz-preuves__bloc.is-pret .iz-preuves__nav {
+      display: none;
+    }
+
+    .iz-preuves__panneau {
+      padding-block: 24px 20px;
+    }
+
+    .iz-preuves__bloc.is-pret .iz-preuves__puces {
+      display: flex;
+      gap: 8px;
+      margin: 10px calc(var(--izp-pad) * -1) 0;
+      padding-inline: var(--izp-pad);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .iz-preuves__puces::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Le nom de l'actif est déjà dans la pastille sélectionnée. */
+    .iz-preuves__bloc--plusieurs.is-pret .iz-preuves__actif {
+      display: none;
+    }
+
+    .iz-preuves__propos {
+      gap: 12px;
+      margin-block: 0;
+      padding-block: 20px 18px;
+    }
+
+    .iz-preuves__type {
+      min-height: 28px;
+      font-size: 12.5px;
+    }
+
+    .iz-preuves__bienfaits {
+      font-size: clamp(25px, 7.6vw, 40px);
+    }
+
+    .iz-preuves__bas {
+      min-height: 0;
+      margin-top: auto;
+      padding-block: 14px 4px;
+    }
+
+    .iz-preuves__bloc--plusieurs.is-pret .iz-preuves__bas {
+      padding-right: 0;
+    }
+  }
+
+  @media (max-width: 749px) {
+    .iz-preuves__inner {
+      gap: 24px;
+    }
+
+    .iz-preuves__bloc {
+      --izp-pad: 20px;
+      border-radius: 24px;
+    }
+
+    .iz-preuves__panneau {
+      padding-block: 20px 16px;
+    }
+
+    .iz-preuves__haut {
+      font-size: 11px;
+    }
+
+    .iz-preuves__conditions {
+      font-size: 14px;
+    }
+
+    .iz-preuves__source {
+      font-size: 13px;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Fiche — preuves",
+  "tag": "section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Fond et affichage"
+    },
+    {
+      "type": "color",
+      "id": "couleur_fond",
+      "label": "Fond de la section",
+      "info": "Alternez deux tons pour séparer les sections.",
+      "default": "#EBEBEA"
+    },
+    {
+      "type": "checkbox",
+      "id": "masquer_mobile",
+      "label": "Masquer sur mobile",
+      "default": false
+    },
+    {
+      "type": "paragraph",
+      "content": "Alimentée par les champs « preuve » des actifs du produit. Un actif n'apparaît que s'il a au moins un bienfait et une source. Sans actif prouvé, la section ne s'affiche pas."
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Sur-titre",
+      "default": "Formule"
+    },
+    {
+      "type": "text",
+      "id": "titre",
+      "label": "Titre",
+      "default": "Preuves scientifiques"
+    },
+    {
+      "type": "text",
+      "id": "libelle_etude",
+      "label": "Libellé pour une étude",
+      "default": "étude publiée"
+    },
+    {
+      "type": "text",
+      "id": "libelle_etudes",
+      "label": "Libellé pour plusieurs études",
+      "default": "études publiées"
+    },
+    {
+      "type": "text",
+      "id": "bouton_label",
+      "label": "Libellé du bouton",
+      "default": "Ajouter au panier",
+      "info": "Affiché quand tous les actifs du produit ont une preuve. Sinon le bouton reste dans la section Formule."
+    },
+    {
+      "type": "header",
+      "content": "Bloc"
+    },
+    {
+      "type": "color",
+      "id": "couleur_bloc",
+      "label": "Couleur du bloc",
+      "default": "#0C6CD4"
+    },
+    {
+      "type": "color",
+      "id": "couleur_texte",
+      "label": "Texte",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "color",
+      "id": "couleur_accent",
+      "label": "Deuxième bienfait",
+      "default": "#BFDDFB"
+    },
+    {
+      "type": "paragraph",
+      "content": "Photo : metafield preuves_image du produit, sinon sa photo principale."
+    },
+    {
+      "type": "range",
+      "id": "cadrage",
+      "label": "Cadrage vertical de la photo — ordinateur",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 60
+    },
+    {
+      "type": "range",
+      "id": "cadrage_mobile",
+      "label": "Cadrage vertical de la photo — mobile",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 45
+    },
+    {
+      "type": "header",
+      "content": "Défilement"
+    },
+    {
+      "type": "checkbox",
+      "id": "defilement_auto",
+      "label": "Faire défiler les preuves automatiquement",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "duree",
+      "label": "Durée d'affichage d'une preuve",
+      "min": 4,
+      "max": 12,
+      "step": 1,
+      "unit": "s",
+      "default": 7
+    },
+    {
+      "type": "header",
+      "content": "Packs"
+    },
+    {
+      "type": "text",
+      "id": "pack_handles",
+      "label": "Packs concernés",
+      "info": "Identifiants des produits sans actifs propres, séparés par des virgules."
+    },
+    {
+      "type": "text",
+      "id": "pack_composants",
+      "label": "Reprendre les actifs de",
+      "info": "Identifiants des soins qui composent ces packs, séparés par des virgules."
+    },
+    {
+      "type": "header",
+      "content": "Mise en page"
+    },
+    {
+      "type": "range",
+      "id": "marge_verticale",
+      "label": "Marge verticale — ordinateur",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "default": 88
+    },
+    {
+      "type": "range",
+      "id": "marge_verticale_mobile",
+      "label": "Marge verticale — mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 56
+    },
+    {
+      "type": "header",
+      "content": "Typographie"
+    },
+    {
+      "type": "range",
+      "id": "taille_eyebrow",
+      "label": "Sur-titre",
+      "min": 9,
+      "max": 20,
+      "step": 1,
+      "unit": "px",
+      "default": 12
+    },
+    {
+      "type": "range",
+      "id": "taille_titre",
+      "label": "Titre — ordinateur",
+      "min": 20,
+      "max": 64,
+      "step": 1,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "taille_titre_mobile",
+      "label": "Titre — mobile",
+      "min": 18,
+      "max": 44,
+      "step": 1,
+      "unit": "px",
+      "default": 28
+    }
+  ],
+  "presets": [
+    {
+      "name": "Fiche — preuves"
+    }
+  ]
+}
+{% endschema %}

@@ -277,6 +277,16 @@
         "taille_texte": 16
       }
     },
+    "preuves": {
+      "type": "iz-preuves",
+      "settings": {
+        "couleur_fond": "#ebebea",
+        "eyebrow": "Formule",
+        "titre": "Preuves scientifiques",
+        "pack_handles": "la-routine",
+        "pack_composants": "masque-rituel-nila, serum-correcteur-eclat"
+      }
+    },
     "faq": {
       "type": "iz-faq",
       "settings": {
@@ -358,6 +368,7 @@
     "engagements",
     "rituel",
     "marque",
+    "preuves",
     "faq",
     "newsletter_UgMPLK"
   ]
