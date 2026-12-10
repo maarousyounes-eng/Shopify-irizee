@@ -356,7 +356,9 @@
         "couleur_fond": "#ebebea",
         "eyebrow": "Formule",
         "titre": "Preuves scientifiques",
-        "bouton_label": "Ajouter au panier"
+        "bouton_label": "Ajouter au panier",
+        "pack_handles": "la-routine",
+        "pack_composants": "masque-rituel-nila, serum-correcteur-eclat"
       }
     },
     "actifs": {

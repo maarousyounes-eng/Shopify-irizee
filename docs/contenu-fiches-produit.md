@@ -114,7 +114,7 @@ Texture onctueuse, sensation de confort dès la pose
 | **Poudre de nila** | L'indigo des rituels marocains. Il donne sa couleur au masque et participe à son effet purifiant. |
 | **Argile blanche et argile verte** | Kaolin et illite. Elles absorbent l'excès de sébum sans décaper. |
 | **Huile d'argan et beurre de karité** | Ils compensent l'effet asséchant des argiles. La peau ne tiraille pas après le rinçage. |
-| **Panthénol** | Provitamine B5. Apaise et retient l'eau dans l'épiderme. |
+| **Aloe vera et eau de rose** | Juste après l'eau dans la liste des ingrédients. Ils apaisent la peau et apportent une sensation de fraîcheur à l'application. |
 
 ## FAQ
 
@@ -472,7 +472,7 @@ Photo des preuves : `irizee-serum-correcteur-eclat-flacon-pipette-flaque.jpg`.
 | **Poudre de nila** | Riche en polyphénols. / Pouvoir antioxydant. | En laboratoire | Mesuré sur un extrait de feuilles d'Indigofera tinctoria, la plante du nila : il neutralise les radicaux libres en éprouvette. | J. Pharmaceutical Analysis, 2016 | https://pubmed.ncbi.nlm.nih.gov/29403972/ |
 | **Argile blanche et argile verte** — nom court : Argile blanche | Moins de sébum. / Teint plus uniforme. | Essai clinique | Mesuré avec un masque au kaolin, appliqué deux fois par semaine pendant 4 semaines, sur 75 adultes à peau grasse ou mixte. | Skin Research and Technology, 2023 | https://pubmed.ncbi.nlm.nih.gov/38009030/ |
 | **Huile d'argan et beurre de karité** — nom court : Huile d'argan | Peau mieux hydratée. / Barrière renforcée. | Essai clinique | Mesuré avec de l'huile d'argan appliquée chaque jour pendant 60 jours, sur 60 femmes ménopausées. | Menopause Review, 2014 | https://pubmed.ncbi.nlm.nih.gov/26327867/ |
-| **Panthénol** | Moins de perte d'eau. / Barrière préservée. | Essai clinique | Mesuré avec une formule à 1 % de panthénol, appliquée chaque jour pendant 30 jours, face à la même formule sans panthénol. | J. Cosmetic Science, 2011 | https://pubmed.ncbi.nlm.nih.gov/21982351/ |
+| **Aloe vera et eau de rose** — nom court : Aloe vera | Peau plus hydratée. / Dès la première application. | Essai clinique | Mesuré avec des crèmes à 0,25 et 0,5 % d'extrait d'aloe vera, sur 20 femmes, face à la même crème sans aloe vera. | Skin Research and Technology, 2006 | https://pubmed.ncbi.nlm.nih.gov/17026654/ |
 
 Les quatre actifs étant prouvés, la fiche du masque n'affiche que le bloc,
 comme celle du sérum : aucune carte « Formule » en dessous, et le bouton
@@ -486,9 +486,17 @@ Photo des preuves : `irizee-masque-rituel-nila-tube-ouvert-noisette-masque.jpg`.
 
 ## Limites à connaître
 
-- **Masque, argan et panthénol** : les deux études mesurent une application
-  quotidienne laissée sur la peau. Le masque se rince après quelques
-  minutes, une à deux fois par semaine.
+- **Masque, argan et aloe vera** : les deux études mesurent un soin laissé
+  sur la peau. Le masque se rince après quelques minutes, une à deux fois
+  par semaine.
+- **Aloe vera** : l'étude ne couvre que l'aloe vera, pas l'eau de rose, d'où
+  le nom court. L'hydratation augmente dès une application à 0,25 et 0,5 % ;
+  la perte d'eau de la peau, elle, ne change pas.
+- **Panthénol** : il figure dans la liste INCI du masque mais n'a pas de
+  fiche « actif » sur la boutique (le quatrième actif saisi est « Aloe vera
+  et eau de rose », dont l'ancre s'appelle encore `panthenol`). Une preuve
+  existe si on veut un jour l'ajouter : J. Cosmetic Science, 2011,
+  https://pubmed.ncbi.nlm.nih.gov/21982351/.
 - **Argiles** : l'étude porte sur le masque à l'argile d'une autre marque
   (kaolin, bentonite et panthénol), financée par son fabricant, sans groupe
   témoin. Elle a été retenue parce que l'usage est le même que le nôtre
