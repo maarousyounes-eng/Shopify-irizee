@@ -184,6 +184,21 @@ Requêtes relevées dans les suggestions Google (France, décembre 2026).
 | `alpha-arbutine` | alpha arbutine c'est quoi | alpha arbutine bienfaits, danger, grossesse, alpha arbutine et vitamine C, acide tranexamique ou alpha arbutine, alpha arbutine cernes | sérum |
 | `serum-vitamine-c` | vitamine c visage bienfaits | sérum vitamine c matin ou soir, acide hyaluronique et vitamine c compatible, ordre, vitamine c visage effet | sérum |
 | `teint-terne` | teint terne que faire | teint terne et fatigué, teint terne cause, peau terne sans éclat, teint brouillé | routine |
+| `traitement-taches-brunes-visage` | traitement taches brunes visage | laser, azote, peeling, dermatologue, laser ou azote, crème dépigmentante sur ordonnance | routine |
+| `creme-serum-anti-taches-brunes` | crème taches brunes visage | sérum taches brunes visage, anti taches brunes efficace, meilleure crème anti taches brunes, crème ou sérum | sérum |
+| `taches-de-vieillesse-visage` | taches de vieillesse visage | traitement, lentigo solaire visage, lentigo solaire traitement, laser, crème, tache de vieillesse ou mélanome | sérum |
+| `melasma-visage` | mélasma | mélasma traitement, crème, traitement naturel, pharmacie, masque de grossesse, mélasma soleil, mélasma homme | sérum |
+| `routine-anti-taches-brunes` | routine anti taches brunes | routine anti taches visage, matin et soir, ordre des soins, crème solaire taches brunes, peau sensible | routine |
+| `vitamine-c-et-retinol` | vitamine c et rétinol | ensemble, compatible, mélanger, routine, rétinol soir vitamine c matin, vitamine c ou rétinol, vitamine c et niacinamide, et acide glycolique, sérum avant ou après crème hydratante | sérum |
+| `vitamine-c-et-soleil` | vitamine c et soleil | sérum vitamine c et soleil, photosensibilisant, et crème solaire, sans crème solaire, avant soleil, après soleil, coup de soleil, exposition, bronzage | sérum |
+| `serum-vitamine-c-type-de-peau` | sérum vitamine c pour quel type de peau | peau sensible, peau grasse, peau mixte, peau acnéique, peau sèche, peau mature, peau noire | sérum |
+| `serum-vitamine-c-danger` | sérum vitamine c danger | effets secondaires, donne des boutons, boutons, allergie, oxydé, contour des yeux, grossesse, allaitement | sérum |
+| `serum-vitamine-c-taches-brunes` | sérum vitamine c taches brunes | anti taches, pour les taches, la vitamine c enlève les taches brunes, taches acné, taches de rousseur, cernes, avant après, combien de temps | sérum |
+| `tache-marron-visage-qui-grossit` | tache marron visage qui grossit | qui gratte, cancer, relief, qui pèle, qui devient rouge, quand s'inquiéter | aucun (article « consultez d'abord ») |
+| `tache-de-soleil-visage` | tache de soleil visage | tache marron visage soleil, que faire, après soleil, tache de soleil ou tache de rousseur, ou mélasma, crème, remède naturel, sans soleil | routine |
+| `taches-brunes-visage-homme` | tache brune visage homme | tache marron visage homme, cause, homme jeune, anti tache, crème, traitement, après rasage, poil incarné, joue, crâne chauve | sérum |
+| `tache-marron-front-joue-levre` | tache brune au dessus de la lèvre | lèvre supérieure, moustache, après épilation, tache marron front, tache brune front, front musulman, tache marron joue, pommette | sérum |
+| `camoufler-taches-brunes-maquillage` | camoufler taches brunes visage maquillage | cacher tache brune visage, quelle couleur, correcteur orange, fond de teint couvrant, quel fond de teint, maquillage pour cacher mélasma, anticerne | routine |
 
 ## Ce que fait le thème pour le référencement
 
@@ -225,6 +240,14 @@ l'admin, avec le texte alternatif ci-dessous.
 | `alpha-arbutine` | alpha-arbutine.jpg | [Pexels 35899861](https://www.pexels.com/fr-fr/photo/flacon-compte-gouttes-brun-sur-une-surface-en-verre-35899861/) | Flacon compte-gouttes en verre ambré sur fond clair |
 | `serum-vitamine-c` | serum-vitamine-c.jpg | [Unsplash 8ZGgg6rhzxs](https://unsplash.com/photos/8ZGgg6rhzxs) | Deux moitiés d'orange sur fond turquoise, source de vitamine C |
 | `teint-terne` | teint-terne.jpg | [Pexels 2104068](https://www.pexels.com/fr-fr/photo/evier-en-ceramique-blanche-2104068/) | Lavabo baigné de la lumière du matin devant une fenêtre |
+
+Les couvertures typographiques (1600 × 1200, police Work Sans, logo, trois fonds
+bleu / ciel / gris en alternance, décalés d'un cran toutes les trois couvertures
+pour qu'aucune colonne de la page du blog ne soit d'une seule couleur ; la page
+affiche le plus récent en premier, c'est dans cet ordre qu'on vérifie le décalage) sont dans
+`docs/blog/couvertures/`. Pour en
+ajouter une : une ligne dans `couvertures/outil/generer.py`, puis
+`python3 docs/blog/couvertures/outil/generer.py` (régénère aussi `_planche.jpg`).
 
 Des photos maison (produit en situation, textures du sérum et du masque) pourront
 les remplacer plus tard ; garder alors le même texte alternatif ou l'adapter.
