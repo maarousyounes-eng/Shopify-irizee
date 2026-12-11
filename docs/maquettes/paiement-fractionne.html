@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — paiement en 3x / 4x</title>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1a1a1a; --bg:#fbfaf8; --muted:#6b6b6b; --line:#e6e3de; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#ecebe8; font-family:"Work Sans", sans-serif; color:var(--ink); padding:32px 16px 64px; }
+  h1 { font-size:20px; text-align:center; margin:0 0 6px; }
+  .intro { text-align:center; color:var(--muted); font-size:14px; margin:0 0 28px; }
+  .grid { display:flex; flex-wrap:wrap; gap:32px; justify-content:center; }
+  .col { width:375px; }
+  .col h2 { font-size:15px; margin:0 0 4px; }
+  .col .note { font-size:13px; color:var(--muted); margin:0 0 12px; min-height:36px; }
+  .phone { background:var(--bg); border-radius:28px; padding:22px 18px 26px; box-shadow:0 10px 30px rgba(0,0,0,.08); }
+
+  /* --- reprise de la fiche produit --- */
+  .eyebrow { font-size:10px; letter-spacing:.08em; text-transform:uppercase; font-weight:600; color:var(--muted); margin:0 0 8px; }
+  .offer { border:1px solid var(--line); border-radius:14px; padding:12px 14px; display:flex; justify-content:space-between; font-size:13px; margin-bottom:16px; }
+  .offer small { display:block; color:var(--muted); font-size:11px; }
+  .offer s { display:block; color:var(--muted); font-size:11px; text-align:right; }
+  .row { display:flex; gap:10px; }
+  .qty { display:flex; align-items:center; justify-content:space-between; border:1px solid var(--line); border-radius:100px; width:104px; padding:0 14px; font-size:15px; }
+  .btn { flex:1; background:var(--ink); color:var(--bg); border-radius:100px; text-align:center; font-weight:600; font-size:13px; padding:14px 10px; letter-spacing:.02em; }
+  .ship { font-size:12px; margin:12px 0 0; }
+  .ship span { color:var(--muted); }
+  .gauge { font-size:11px; margin-top:14px; }
+  .gauge div { height:3px; background:var(--line); border-radius:3px; margin-top:6px; }
+  .gauge i { display:block; width:40%; height:100%; background:var(--ink); border-radius:3px; }
+
+  /* --- badges --- */
+  .klarna { display:inline-block; background:#ffb3c7; color:#0b051d; font-weight:700; font-size:10.5px; padding:2px 7px; border-radius:5px; line-height:1.35; }
+  .paypal { display:inline-block; background:#fff; border:1px solid #d6dbe3; color:#003087; font-weight:700; font-style:italic; font-size:10.5px; padding:1px 7px; border-radius:5px; line-height:1.35; }
+  .paypal b { color:#0079c1; }
+
+  /* --- Variante A : une ligne discrète --- */
+  .pay-a { margin:10px 0 0; font-size:12px; text-align:center; color:var(--ink); line-height:1.6; }
+  .pay-a .sep { color:var(--muted); margin:0 4px; }
+
+  /* --- Variante B : deux lignes avec montants --- */
+  .pay-b { margin:12px 0 0; border:1px solid var(--line); border-radius:14px; padding:10px 14px; display:grid; gap:7px; }
+  .pay-b p { margin:0; display:flex; align-items:center; justify-content:space-between; font-size:12.5px; }
+  .pay-b strong { font-weight:600; }
+
+  .legal { font-size:10px; color:var(--muted); margin:8px 0 0; text-align:center; }
+  .prix { font-size:12px; color:var(--muted); text-align:center; margin:10px 0 0; }
+</style>
+</head>
+<body>
+  <h1>Paiement en plusieurs fois — maquette</h1>
+  <p class="intro">Fiche produit sur mobile, juste sous le bouton « Précommander ». Deux variantes, sur deux prix.</p>
+
+  <div class="grid">
+
+    <!-- A — Sérum 26,90 € -->
+    <div class="col">
+      <h2>A · Une ligne discrète — Sérum 26,90 €</h2>
+      <p class="note">PayPal 4x ne s'affiche pas : 26,90 € est sous le minimum de 30 €.</p>
+      <div class="phone">
+        <p class="eyebrow">Disponible en routine</p>
+        <div class="offer"><div>Routine Anti-Taches &amp; Éclat<small>Masque + Sérum</small></div><div>45,00 €<s>51,80 €</s></div></div>
+        <div class="row"><div class="qty"><span>−</span><span>1</span><span>+</span></div><div class="btn">PRÉCOMMANDER · 26,90 €</div></div>
+        <p class="pay-a">Ou <strong>3 × 8,97 €</strong> sans frais avec <span class="klarna">Klarna.</span></p>
+        <p class="ship"><strong>Expédition à partir de janvier 2027</strong> <span>Vous êtes prévenu par e-mail dès l'expédition.</span></p>
+        <div class="gauge">Plus que <strong>39 €</strong> pour la livraison offerte<div><i></i></div></div>
+      </div>
+    </div>
+
+    <!-- A — Routine 45 € -->
+    <div class="col">
+      <h2>A · Une ligne discrète — Routine 45 €</h2>
+      <p class="note">Au-dessus de 30 €, les deux options apparaissent sur la même ligne.</p>
+      <div class="phone">
+        <div class="row"><div class="qty"><span>−</span><span>1</span><span>+</span></div><div class="btn">PRÉCOMMANDER · 45,00 €</div></div>
+        <p class="pay-a">Ou <strong>3 × 15,00 €</strong> avec <span class="klarna">Klarna.</span><span class="sep">·</span><strong>4 × 11,25 €</strong> avec <span class="paypal">Pay<b>Pal</b></span></p>
+        <p class="legal">Sans frais, sous réserve d'acceptation.</p>
+        <p class="ship"><strong>Expédition à partir de janvier 2027</strong> <span>Vous êtes prévenu par e-mail dès l'expédition.</span></p>
+      </div>
+    </div>
+
+    <!-- B — Routine 45 € -->
+    <div class="col">
+      <h2>B · Encadré deux lignes — Routine 45 €</h2>
+      <p class="note">Plus visible, prend un peu plus de place.</p>
+      <div class="phone">
+        <div class="row"><div class="qty"><span>−</span><span>1</span><span>+</span></div><div class="btn">PRÉCOMMANDER · 45,00 €</div></div>
+        <div class="pay-b">
+          <p><span>Payez en <strong>3 × 15,00 €</strong> sans frais</span><span class="klarna">Klarna.</span></p>
+          <p><span>Payez en <strong>4 × 11,25 €</strong> sans frais</span><span class="paypal">Pay<b>Pal</b></span></p>
+        </div>
+        <p class="legal">Sous réserve d'acceptation. Choix au moment du paiement.</p>
+        <p class="ship"><strong>Expédition à partir de janvier 2027</strong> <span>Vous êtes prévenu par e-mail dès l'expédition.</span></p>
+      </div>
+    </div>
+
+  </div>
+  <p class="prix">Les montants se calculent tout seuls à partir du prix (et de la quantité choisie).</p>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — page de paiement, phrase sous « Paiement »</title>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1a1a1a; --muted:#707070; --line:#dedede; --accent:#1a1a1a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#ecebe8; font-family:"Work Sans", sans-serif; color:var(--ink); padding:28px 16px 64px; }
+  h1.t { font-size:20px; text-align:center; margin:0 0 6px; }
+  .intro { text-align:center; color:#5c5c5c; font-size:14px; margin:0 auto 28px; max-width:680px; line-height:1.5; }
+  .grid { display:flex; flex-wrap:wrap; gap:28px; justify-content:center; align-items:flex-start; }
+  .col { width:400px; max-width:100%; }
+  .col h2 { font-size:15px; margin:0 0 4px; }
+  .col .note { font-size:13px; color:#5c5c5c; margin:0 0 12px; min-height:36px; }
+
+  /* Reprise de la section « Paiement » du checkout Shopify */
+  .co { background:#fff; border-radius:8px; box-shadow:0 10px 30px rgba(0,0,0,.07); padding:24px 22px 26px; }
+  .co h3 { font-size:21px; font-weight:600; margin:0 0 4px; }
+  .co .phrase { font-size:13.5px; color:var(--muted); margin:0 0 14px; line-height:1.45; }
+  .new { background:#fff2f6; outline:2px dashed #e0457b; outline-offset:3px; border-radius:4px; color:#3a3a3a; }
+  .moyens { border:1px solid var(--line); border-radius:6px; overflow:hidden; font-size:14px; }
+  .moyen { display:flex; align-items:center; gap:10px; padding:14px; border-top:1px solid var(--line); }
+  .moyen:first-child { border-top:0; background:#f6f6f6; border:1px solid var(--accent); border-radius:6px 6px 0 0; }
+  .radio { width:16px; height:16px; border-radius:50%; border:1px solid #bbb; flex-shrink:0; }
+  .moyen:first-child .radio { border:5px solid var(--accent); }
+  .moyen .tag { margin-left:auto; font-size:11px; color:var(--muted); }
+  .bouton { margin-top:18px; background:var(--ink); color:#fff; text-align:center; border-radius:6px; padding:16px; font-weight:600; font-size:15px; }
+</style>
+</head>
+<body>
+  <h1 class="t">Page de paiement — la phrase sous « Paiement »</h1>
+  <p class="intro">Sur le forfait Basic, c'est le seul texte qu'on peut changer à cet endroit. Pas d'icônes ni de pastilles : une phrase grise, sous le titre « Paiement », juste au-dessus des moyens de paiement. Le pointillé rose marque ce qui change.</p>
+
+  <div class="grid">
+
+    <div class="col">
+      <h2>Aujourd'hui</h2>
+      <p class="note">Le texte par défaut de Shopify.</p>
+      <div class="co">
+        <h3>Paiement</h3>
+        <p class="phrase">Toutes les transactions sont sécurisées et chiffrées.</p>
+        <div class="moyens">
+          <div class="moyen"><span class="radio"></span>Carte de crédit<span class="tag">VISA · MC · CB</span></div>
+          <div class="moyen"><span class="radio"></span>PayPal</div>
+          <div class="moyen"><span class="radio"></span>Klarna</div>
+        </div>
+        <div class="bouton">Payer maintenant</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <h2>A · Les 4 infos, séparées par des points</h2>
+      <p class="note">Reprend les 4 pastilles du panier, en une ligne courte.</p>
+      <div class="co">
+        <h3>Paiement</h3>
+        <p class="phrase"><span class="new">Paiement sécurisé · 3x ou 4x sans frais · Livraison offerte dès 39 € · Service client à votre écoute</span></p>
+        <div class="moyens">
+          <div class="moyen"><span class="radio"></span>Carte de crédit<span class="tag">VISA · MC · CB</span></div>
+          <div class="moyen"><span class="radio"></span>PayPal</div>
+          <div class="moyen"><span class="radio"></span>Klarna</div>
+        </div>
+        <div class="bouton">Payer maintenant</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <h2>B · Une phrase sur le paiement en plusieurs fois</h2>
+      <p class="note">Plus ciblé : c'est ici qu'on choisit Klarna ou PayPal.</p>
+      <div class="co">
+        <h3>Paiement</h3>
+        <p class="phrase"><span class="new">Paiement sécurisé. Payez en 3x sans frais avec Klarna ou en 4x avec PayPal.</span></p>
+        <div class="moyens">
+          <div class="moyen"><span class="radio"></span>Carte de crédit<span class="tag">VISA · MC · CB</span></div>
+          <div class="moyen"><span class="radio"></span>PayPal</div>
+          <div class="moyen"><span class="radio"></span>Klarna</div>
+        </div>
+        <div class="bouton">Payer maintenant</div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>
