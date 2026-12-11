@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — tiroir panier, version légère</title>
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1a1a1a; --bg:#fbfaf8; --muted:#5c5c5c; --line:#e2e2df; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#ecebe8; font-family:"Work Sans", sans-serif; color:var(--ink); padding:32px 16px 64px; }
+  h1 { font-size:20px; text-align:center; margin:0 0 6px; }
+  .intro { text-align:center; color:var(--muted); font-size:14px; margin:0 0 28px; }
+  .grid { display:flex; flex-wrap:wrap; gap:32px; justify-content:center; align-items:flex-start; }
+  .col { width:380px; }
+  .col h2 { font-size:15px; margin:0 0 4px; }
+  .col .note { font-size:13px; color:var(--muted); margin:0 0 12px; min-height:36px; }
+
+  /* Seul le bas du tiroir est montré : le reste ne change pas. */
+  .pied { background:var(--bg); padding:16px 20px 18px; border-top:1px solid var(--line); box-shadow:0 10px 30px rgba(0,0,0,.1); border-radius:6px; }
+  .reste { height:60px; background:linear-gradient(var(--bg) 0, var(--bg) 100%); border-radius:6px 6px 0 0; margin-bottom:-6px; display:flex; align-items:flex-end; justify-content:center; font-size:11px; color:#aaa; padding-bottom:10px; }
+  .btn { background:var(--ink); color:var(--bg); border-radius:100px; text-align:center; font-weight:700; font-size:14px; padding:15px; letter-spacing:.06em; }
+  .continuer { text-align:center; text-decoration:underline; font-size:14px; margin-top:12px; }
+
+  .klarna { background:#ffb3c7; color:#0b051d; font-weight:700; font-size:10.5px; padding:1px 6px; border-radius:4px; }
+  .paypal { background:#fff; border:1px solid #d6dbe3; color:#003087; font-weight:700; font-style:italic; font-size:10.5px; padding:0 6px; border-radius:4px; }
+  .paypal b { color:#0079c1; }
+
+  .ligne { margin:10px 0 0; font-size:12.5px; text-align:center; color:var(--muted); display:flex; justify-content:center; align-items:center; gap:6px; }
+  .new { outline:2px dashed #e0457b; outline-offset:4px; border-radius:6px; }
+</style>
+</head>
+<body>
+  <h1>Tiroir panier — version légère</h1>
+  <p class="intro">Seul le bas du tiroir change. Une seule petite ligne sous le bouton, sans montant ni mention. Le pointillé rose marque l'ajout.</p>
+
+  <div class="grid">
+
+    <div class="col">
+      <h2>1 · Texte seul</h2>
+      <p class="note">Le plus sobre : aucun logo.</p>
+      <div class="reste">… articles du panier …</div>
+      <div class="pied">
+        <div class="btn">VALIDER MON PANIER</div>
+        <p class="ligne new">Paiement en 3x ou 4x sans frais</p>
+        <div class="continuer">Poursuivre la navigation</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <h2>2 · Texte + petits logos</h2>
+      <p class="note">On reconnaît tout de suite Klarna et PayPal.</p>
+      <div class="reste">… articles du panier …</div>
+      <div class="pied">
+        <div class="btn">VALIDER MON PANIER</div>
+        <p class="ligne new">Payez en 3x ou 4x sans frais <span class="klarna">Klarna.</span><span class="paypal">Pay<b>Pal</b></span></p>
+        <div class="continuer">Poursuivre la navigation</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <h2>3 · Rien dans le tiroir</h2>
+      <p class="note">Le tiroir reste tel quel : l'info est déjà sur la fiche produit, la page panier et au paiement.</p>
+      <div class="reste">… articles du panier …</div>
+      <div class="pied">
+        <div class="btn">VALIDER MON PANIER</div>
+        <div class="continuer">Poursuivre la navigation</div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>
