@@ -104,8 +104,26 @@
 {%- endif -%}
 
 {%- if request.page_type == 'product' -%}
+  {%- comment -%}
+    Shopify écrit « InStock » dès qu'un produit peut s'acheter, précommande
+    comprise. Google compare cette valeur à ce que dit la fiche (« Expédition
+    à partir de… ») et à ce que reçoit Merchant Center : un écart entre les
+    trois fait refuser le produit dans Google Shopping. En précommande on
+    annonce donc « PreOrder ».
+
+    Le filtre échappe les barres obliques, d'où le `\/` dans la chaîne.
+    La règle porte sur la variante affichée : suffisant tant que chaque soin
+    n'a qu'une variante.
+  {%- endcomment -%}
+  {%- capture donnees_precommande -%}
+    {%- render 'iz-precommande', variante: product.selected_or_first_available_variant -%}
+  {%- endcapture -%}
   <script type="application/ld+json">
+    {%- if donnees_precommande != blank %}
+    {{ product | structured_data | replace: 'schema.org\/InStock', 'schema.org\/PreOrder' }}
+    {%- else %}
     {{ product | structured_data }}
+    {%- endif %}
   </script>
 
   <meta property="og:price:amount" content="{{ product.price | money_without_currency | strip_html }}">
