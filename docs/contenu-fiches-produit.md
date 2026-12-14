@@ -486,6 +486,15 @@ actif doit donc avoir sa preuve.
 
 Photo des preuves : `irizee-masque-rituel-nila-tube-ouvert-noisette-masque.jpg`.
 
+## Routine Anti-Taches & Éclat — les huit preuves du masque et du sérum
+
+La Routine n'a pas d'actifs à elle : son bloc reprend les huit preuves
+ci-dessus. Seule la photo lui est propre.
+
+Photo des preuves : `irizee-routine-masque-nila-serum-eclat-textures.jpg`
+(le tube et le flacon posés à plat, chacun avec sa texture ; faite dans
+Irizée Studio, en ligne depuis le 10 décembre 2026).
+
 ## Limites à connaître
 
 - **Masque, argan et aloe vera** : les deux études mesurent un soin laissé
