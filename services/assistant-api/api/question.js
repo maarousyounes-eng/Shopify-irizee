@@ -24,7 +24,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { CONSIGNE } from '../lib/consigne.js';
 import { UUID } from '../lib/commun.js';
 import { baseActive, lire, ajouter, modifier, f } from '../lib/base.js';
-import { lireTheme, THEME_PAR_DEFAUT } from '../lib/themes.js';
+import { filtreTheme, THEME_PAR_DEFAUT } from '../lib/themes.js';
 
 const MODELE_PAR_DEFAUT = 'claude-haiku-5-5';
 
@@ -94,15 +94,15 @@ async function ouvrirConversation(identifiant, page) {
    événements : c'est ce qui alimente le suivi côté équipe. */
 const MARQUE = /\[\[(carte:([a-z0-9][a-z0-9-]{0,80}):(decouvrir|acheter)|suivi|relais|inconnu)\]\]/g;
 
-async function enregistrer(conversation, question, reponse, refus, theme) {
+async function enregistrer(conversation, question, reponse, refus, theme, sansReponseDit) {
   try {
     // Le thème et « sans réponse » sont portés par la question elle-même :
     // c'est ce que le suivi par thème compte côté équipe.
-    const sansReponse = refus || /\[\[inconnu\]\]/.test(reponse);
+    const sansReponse = refus || sansReponseDit || /\[\[inconnu\]\]/.test(reponse);
     const base = { conversation_id: conversation.id, theme: null, sans_reponse: false };
     await ajouter('messages', [
       { ...base, role: 'client', texte: question.slice(0, 4000), theme: theme || THEME_PAR_DEFAUT, sans_reponse: sansReponse },
-      { ...base, role: 'ia', texte: (reponse || REPLI).slice(0, 4000) },
+      { ...base, role: 'ia', texte: (reponse.trim() || REPLI).slice(0, 4000) },
     ]);
     const maj = { nb_questions: (conversation.nb_questions || 0) + 1, theme: theme || THEME_PAR_DEFAUT };
     if (!conversation.nb_questions) maj.premiere_question = question.slice(0, 600);
@@ -111,10 +111,15 @@ async function enregistrer(conversation, question, reponse, refus, theme) {
     MARQUE.lastIndex = 0;
     while ((m = MARQUE.exec(reponse))) {
       if (m[2]) evenements.push({ type: 'carte_vue', detail: { produit: m[2], mode: m[3] } });
-      else if (m[1] === 'inconnu') evenements.push({ type: 'sans_reponse', detail: { question: question.slice(0, 600) } });
-      else evenements.push({ type: m[1] + '_propose', detail: null });
+      else if (m[1] !== 'inconnu') evenements.push({ type: m[1] + '_propose', detail: null });
     }
-    if (refus) evenements.push({ type: 'sans_reponse', detail: { question: question.slice(0, 600), refus: true } });
+    // Un seul événement par question restée sans réponse, quel que soit le
+    // signal : la ligne de thème en « non », [[inconnu]] ou un refus.
+    if (sansReponse) {
+      const detail = { question: question.slice(0, 600) };
+      if (refus) detail.refus = true;
+      evenements.push({ type: 'sans_reponse', detail });
+    }
     await Promise.all([
       modifier('conversations', 'id=eq.' + f(conversation.id), maj),
       evenements.length
@@ -257,38 +262,25 @@ export default async function handler(req, res) {
     });
     // Le panneau n'affiche pas la mise en forme : un gras écrit malgré la
     // consigne arriverait sous forme d'astérisques, on les retire au passage.
-    // La première ligne porte le thème de la question (lib/themes.js) : rien
-    // ne part vers le navigateur tant qu'elle n'est pas lue et retirée.
-    let tete = '';
-    let enTete = true;
-    let rogner = false;
+    // Une ligne de la réponse porte le thème de la question (lib/themes.js) :
+    // elle est lue et retirée avant de partir vers le navigateur.
+    const filtre = filtreTheme();
     flux.on('text', (texte) => {
-      let net = texte.replace(/\*/g, '');
-      if (enTete) {
-        tete += net;
-        const lu = lireTheme(tete);
-        if (!lu) return;
-        enTete = false;
-        theme = lu.theme;
-        rogner = Boolean(lu.theme);
-        net = lu.reste;
-      }
-      if (rogner) {
-        net = net.replace(/^\s+/, '');
-        if (!net) return;
-        rogner = false;
-      }
+      const net = filtre.passer(texte.replace(/\*/g, ''));
       if (net) ecrire(net);
     });
 
     const final = await flux.finalMessage();
+    const reste = filtre.finir();
+    if (reste) ecrire(reste);
+    theme = filtre.theme;
 
     // Un refus du modèle arrive avec un code 200 et peu ou pas de texte.
     const refus = final.stop_reason === 'refusal' || !commence;
     if (refus) ecrire(commence ? '\n\n' + REPLI : REPLI);
 
     if (conversation) {
-      await enregistrer(conversation, messages[messages.length - 1].content, reponse, refus, theme);
+      await enregistrer(conversation, messages[messages.length - 1].content, reponse, refus, theme, filtre.sansReponse);
     }
 
     // Des nombres seulement, jamais le contenu de l'échange.

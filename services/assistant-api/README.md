@@ -92,10 +92,12 @@ renvoyer vers contact@irizee.com plutôt que d'inventer.
 
 ## Le suivi par thème
 
-L'assistant commence chaque réponse par une ligne `[[theme:identifiant]]`, que
-`api/question.js` lit et retire avant que le premier mot parte vers le
-navigateur. Le thème est enregistré avec la question, ainsi que le fait que
-l'assistant n'a pas su y répondre. L'onglet « Suivi » de la page de l'équipe
+L'assistant écrit dans chaque réponse une ligne `[[theme:identifiant:oui]]`,
+ou `:non` quand les fiches ne contenaient pas la réponse. La consigne la
+demande en première ligne, mais il la range parfois en fin de réponse :
+`api/question.js` la lit et la retire où qu'elle soit, avant qu'elle parte
+vers le navigateur. Le thème est enregistré avec la question, ainsi que le
+fait qu'elle est restée sans réponse. L'onglet « Suivi » de la page de l'équipe
 montre les thèmes du plus demandé au moins demandé, avec pour chacun les
 questions sans réponse, les demandes de relais et les ajouts au panier.
 
