@@ -14,7 +14,7 @@
     "bandeau": {
       "type": "announcement-bar",
       "settings": {
-        "texte": "",
+        "texte": "<strong>Masque + sérum</strong> · 45 € au lieu de 51,80 €",
         "lien": "",
         "couleur_fond": "#1a1a1a",
         "couleur_texte": "#ffffff",
