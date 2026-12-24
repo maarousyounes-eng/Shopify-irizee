@@ -1,0 +1,10 @@
+{
+  "name": "Irizée · Demandes",
+  "short_name": "Demandes",
+  "start_url": "/equipe/",
+  "scope": "/equipe/",
+  "display": "standalone",
+  "background_color": "#FBFAF8",
+  "theme_color": "#1A1A1A",
+  "icons": [{ "src": "icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

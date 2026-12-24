@@ -1,9 +1,16 @@
 # Assistant du site
 
-Une seule fonction pour l'instant, `api/question.js`. Elle répond aux
-questions posées dans le panneau « Une question ? » du thème
-(`sections/iz-assistant.liquid`). Elle existe parce que la clé d'API ne peut
-pas vivre dans le thème Shopify, qui est public.
+Le service derrière le panneau « Une question ? » du thème
+(`sections/iz-assistant.liquid`). Il existe parce que les clés ne peuvent pas
+vivre dans le thème Shopify, qui est public.
+
+| Fonction | Rôle |
+|---|---|
+| `api/question.js` | Répond aux questions à partir des fiches du site, et enregistre la conversation. |
+| `api/commande.js` | Retrouve une commande à partir de son numéro et de l'e-mail de l'achat. |
+| `api/relais.js` | Côté visiteur : demander une personne, lui écrire, recevoir ses réponses. |
+| `api/equipe.js` | Côté équipe : demandes, réponses, interrupteur « Disponible », suivi des questions. |
+| `public/equipe/` | La page interne de l'équipe, à l'adresse `/equipe`. |
 
 C'est un projet Vercel à part, `irizee-assistant`, avec sa propre clé :
 sa dépense se lit et se plafonne seule, et une erreur ici ne touche pas
@@ -11,23 +18,24 @@ l'analyse photo du diagnostic.
 
 ## État
 
-Déployé le 24/12/2026 sur le projet Vercel `irizee-assistant` :
-`https://irizee-assistant.vercel.app/api/question`
-
-`ANTHROPIC_API_KEY` et `ORIGINES_AUTORISEES` sont posées. La clé appartient à
-l'espace de travail `irizee-assistant` de la console Claude, plafonné à
-10 $US par mois.
-
-Ce déploiement vient de la branche `feat/assistant` et a été lancé à la main.
-Tant que le projet Vercel n'est pas relié au dépôt, chaque changement du
-service demande un nouveau déploiement. Le dossier racine du projet Vercel
+Projet Vercel `irizee-assistant` : `https://irizee-assistant.vercel.app`.
+Les déploiements viennent de la branche `feat/assistant` et sont lancés à la
+main : tant que le projet Vercel n'est pas relié au dépôt, chaque changement
+du service demande un nouveau déploiement. Le dossier racine du projet Vercel
 est `services/assistant-api` : sans lui, l'adresse répond 404.
 
-Côté thème, l'assistant reste éteint : l'adresse ci-dessus est à coller dans
-la section « Assistant », puis « Afficher l'assistant » à cocher.
+- Les réponses de l'assistant sont en service depuis le 24/12/2026.
+- La base des conversations est créée (Supabase `irizee-assistant`, Paris).
+- Le relais, la page de l'équipe et le suivi des questions attendent
+  `SUPABASE_SECRET_KEY` et `CODE_EQUIPE` dans Vercel.
+- Le suivi de commande attend `SHOPIFY_JETON`. Il n'a été essayé que contre
+  un faux Shopify : la première vraie commande est à vérifier.
 
-Le suivi de commande (lot 2) et le relais vers une personne en direct (lot 3)
-viendront s'ajouter dans ce dossier.
+Tant qu'une variable manque, la partie concernée répond « indisponible » et
+le panneau renvoie vers la page de contact ; les réponses de l'assistant
+continuent.
+
+Côté thème, l'assistant n'est allumé que sur la branche `preprod`.
 
 ## Mise en service
 
@@ -44,13 +52,18 @@ viendront s'ajouter dans ce dossier.
    | `ANTHROPIC_API_KEY` | la clé |
    | `ORIGINES_AUTORISEES` | `https://irizee.com,https://0nz0p1-61.myshopify.com` |
    | `MODELE` | facultatif, `claude-haiku-5-5` par défaut |
+   | `SUPABASE_URL` | `https://gatpbxzqdcpodfqbwqav.supabase.co` |
+   | `SUPABASE_SECRET_KEY` | la clé secrète du projet Supabase (Settings, API Keys) |
+   | `CODE_EQUIPE` | le code d'accès à la page de l'équipe, 12 caractères au moins |
+   | `SHOPIFY_BOUTIQUE` | `0nz0p1-61.myshopify.com` |
+   | `SHOPIFY_JETON` | jeton d'une app Shopify limitée à la lecture des commandes |
 
 4. Dans l'éditeur du thème, section « Assistant » : coller l'adresse de la
    fonction (`https://…/api/question`) dans « Adresse du service », puis
    cocher « Afficher l'assistant ».
 
-La clé se pose par le propriétaire du compte : elle ne se colle ni dans une
-conversation ni dans un dépôt. Sans `ORIGINES_AUTORISEES`, la fonction refuse
+Les clés, le jeton et le code se posent par le propriétaire du compte : ils ne
+se collent ni dans une conversation ni dans un dépôt. Sans `ORIGINES_AUTORISEES`, la fonction refuse
 tout.
 
 Pour couper l'assistant : décocher « Afficher l'assistant ». L'icône disparaît
@@ -74,15 +87,55 @@ lui-même quand le site le lui demande : compter une à cinq minutes.
 La consigne (`lib/consigne.js`) lui demande de dire qu'il ne sait pas et de
 renvoyer vers contact@irizee.com plutôt que d'inventer.
 
-## Ce que la fonction ne fait pas
+## Le relais vers l'équipe
 
-- Elle n'écrit aucune conversation : ni disque, ni base, ni journal. Les
-  journaux ne reçoivent que des nombres de jetons. Côté navigateur, la
-  conversation vit dans l'onglet et disparaît quand il se ferme.
-- Elle ne lit aucune commande et ne modifie rien dans la boutique.
-- Elle ne donne pas d'avis de santé : grossesse, allergies, maladies de peau
+La page `/equipe` s'ouvre avec `CODE_EQUIPE`, gardé ensuite sur l'appareil.
+Elle peut être ajoutée à l'écran d'accueil du téléphone.
+
+- **En direct** : il faut que l'interrupteur soit sur « Disponible » et que la
+  page soit ouverte. Elle donne signe de vie toutes les dix secondes ; sans
+  signe depuis une minute, le site annonce une réponse par e-mail. Un
+  interrupteur oublié ne promet donc jamais du direct à vide.
+- **Attente** : si personne ne répond dans les trois minutes, le visiteur est
+  prévenu que la réponse arrivera par e-mail.
+- **Alertes** : son et notification du navigateur, seulement tant que la page
+  est ouverte. Il n'y a pas de notification quand elle est fermée.
+- **Visiteur parti** : « Répondre par e-mail » ouvre la messagerie de
+  l'appareil avec son adresse et sa demande déjà remplies. Le service
+  n'envoie lui-même aucun e-mail.
+
+## Le suivi de commande
+
+Le numéro et l'e-mail doivent correspondre tous les deux, et la réponse est
+la même que l'erreur vienne de l'un ou de l'autre. Cinq essais par quart
+d'heure et par adresse. Le navigateur ne reçoit que l'état, la date, les
+articles et le lien du transporteur : ni adresse, ni e-mail, ni montant.
+L'assistant ne modifie rien : changer une adresse ou annuler passe par
+l'équipe.
+
+## Ce qui est conservé
+
+Dans la base (`supabase/schema.sql`), lisible par ce service seulement :
+
+- les questions et les réponses de chaque conversation ;
+- l'e-mail du visiteur, uniquement s'il demande une personne ou retrouve une
+  commande ;
+- le numéro de la commande retrouvée et son état ;
+- des compteurs : cartes affichées, clics, ajouts au panier, questions sans
+  réponse.
+
+Tout est effacé 90 jours après le dernier message, chaque nuit. Côté
+navigateur, la conversation vit dans l'onglet et disparaît quand il se ferme.
+Ces traitements sont à décrire dans la politique de confidentialité avant la
+mise en ligne.
+
+## Ce que le service ne fait pas
+
+- Il ne modifie rien dans la boutique : ni commande, ni client, ni panier.
+- Il n'envoie aucun e-mail.
+- Il ne donne pas d'avis de santé : grossesse, allergies, maladies de peau
   et réactions renvoient au médecin ou au pharmacien.
-- Elle ne promet aucun résultat.
+- Il ne promet aucun résultat.
 
 ## Garde-fous de dépense
 
