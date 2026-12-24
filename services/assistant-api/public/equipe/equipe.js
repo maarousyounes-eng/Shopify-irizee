@@ -5,9 +5,12 @@
   Tout texte venu d'un client est posé avec textContent : rien n'est
   interprété comme du HTML.
 
-  Tant que la page est ouverte et visible, elle interroge le service toutes
-  les dix secondes. C'est ce signe de vie, avec l'interrupteur « Disponible »,
-  qui fait dire au site qu'une personne peut répondre en direct.
+  Tant que la page est ouverte, même dans un onglet en arrière-plan, elle
+  interroge le service toutes les dix secondes (le navigateur espace ces
+  appels quand l'onglet n'est pas affiché). C'est ce signe de vie, avec
+  l'interrupteur « Disponible », qui fait dire au site qu'une personne peut
+  répondre en direct, et c'est lui qui déclenche le son et la notification
+  quand une demande arrive pendant que l'on regarde autre chose.
 */
 (function () {
   'use strict';
@@ -294,7 +297,7 @@
     var bandeau = $('bandeau');
     bandeau.className = 'bandeau' + (d.disponible ? ' est-dispo' : '');
     bandeau.textContent = d.disponible
-      ? 'Les clients voient : « Une personne vous répond ici. » Gardez cette page ouverte : fermée plus d\'une minute, ils sont orientés vers l\'e-mail.'
+      ? 'Les clients voient : « Une personne vous répond ici. » Gardez cette page ouverte, même dans un autre onglet : fermée plus de deux minutes, ils sont orientés vers l\'e-mail.'
       : 'Les clients voient : « L\'équipe vous répond par e-mail sous 48 heures ouvrées. »';
 
     var attente = parRang.a_repondre.length;
@@ -660,7 +663,9 @@
   function arreter() { clearInterval(minuteries.liste); clearInterval(minuteries.conv); }
   function demarrer() {
     arreter();
-    minuteries.liste = setInterval(function () { if (!document.hidden) chargerListe(); }, 10000);
+    // Sans condition sur l'affichage : un onglet en arrière-plan doit
+    // continuer à donner signe de vie et à sonner quand une demande arrive.
+    minuteries.liste = setInterval(chargerListe, 10000);
   }
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && !$('appli').hidden) { chargerListe(); rafraichirConversation(false); }

@@ -115,9 +115,12 @@ connexion de l'équipe » plus bas). Elle peut être ajoutée à l'écran d'accu
 du téléphone.
 
 - **En direct** : il faut que l'interrupteur soit sur « Disponible » et que la
-  page soit ouverte. Elle donne signe de vie toutes les dix secondes ; sans
-  signe depuis une minute, le site annonce une réponse par e-mail. Un
-  interrupteur oublié ne promet donc jamais du direct à vide.
+  page soit ouverte, au premier plan ou dans un autre onglet. Elle donne
+  signe de vie toutes les dix secondes (environ une fois par minute quand
+  l'onglet est en arrière-plan) ; sans signe depuis deux minutes et demie, le
+  site annonce une réponse par e-mail. Un interrupteur oublié ne promet donc
+  jamais du direct à vide. Sur téléphone, une page mise en arrière-plan ou un
+  écran verrouillé arrêtent ce signe de vie.
 - **Attente** : si personne ne répond dans les trois minutes, le visiteur est
   prévenu que la réponse arrivera par e-mail.
 - **Alertes** : son et notification du navigateur, seulement tant que la page

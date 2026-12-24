@@ -65,9 +65,11 @@ export async function noterEvenement(type, conversation, detail) {
 }
 
 /* L'équipe est dite en ligne quand l'interrupteur « Disponible » est allumé
-   et que sa page interne a donné signe de vie depuis moins d'une minute.
-   Sans ce second test, un interrupteur oublié promettrait du direct à vide. */
-export const EQUIPE_EN_LIGNE_MS = 60 * 1000;
+   et que sa page interne a donné signe de vie depuis moins de deux minutes
+   et demie. Sans ce second test, un interrupteur oublié promettrait du
+   direct à vide. Le délai couvre un onglet laissé en arrière-plan : le
+   navigateur n'y laisse passer qu'un appel par minute environ. */
+export const EQUIPE_EN_LIGNE_MS = 150 * 1000;
 
 export async function equipeEnLigne() {
   const [ligne] = await lire('reglages', 'cle=eq.equipe&select=valeur');
