@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1A1A1A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Demandes">
+<title>Demandes · Irizée</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="equipe.css">
+</head>
+<body>
+
+<main class="ecran" id="ecran-code" hidden>
+  <form class="code" id="form-code" autocomplete="off">
+    <p class="marque">IRIZÉE</p>
+    <h1>Demandes des clients</h1>
+    <p class="aide">Saisissez le code de l'équipe. Il reste enregistré sur cet appareil.</p>
+    <label class="etiquette" for="champ-code">Code de l'équipe</label>
+    <input class="champ" id="champ-code" type="password" autocomplete="current-password" required>
+    <p class="erreur" id="erreur-code" role="alert" hidden></p>
+    <button class="bouton" type="submit">Ouvrir</button>
+  </form>
+</main>
+
+<div class="appli" id="appli" hidden>
+
+  <main class="ecran" id="ecran-demandes">
+    <header class="tete">
+      <h1>Demandes</h1>
+      <button class="dispo" id="dispo" type="button" role="switch" aria-checked="false">
+        <span class="dispo__libelle" id="dispo-libelle">Indisponible</span>
+        <span class="dispo__piste" aria-hidden="true"><i></i></span>
+      </button>
+    </header>
+    <p class="bandeau" id="bandeau"></p>
+    <p class="erreur" id="erreur-liste" role="alert" hidden></p>
+    <div class="onglets" role="tablist">
+      <button class="onglet" type="button" role="tab" data-onglet="a_repondre" aria-selected="true">À répondre</button>
+      <button class="onglet" type="button" role="tab" data-onglet="en_cours" aria-selected="false">En cours</button>
+      <button class="onglet" type="button" role="tab" data-onglet="closes" aria-selected="false">Closes</button>
+    </div>
+    <ul class="liste" id="liste"></ul>
+    <p class="vide" id="vide" hidden></p>
+    <button class="lien" id="alertes" type="button" hidden>Activer les alertes sur cet appareil</button>
+  </main>
+
+  <main class="ecran" id="ecran-conversation" hidden>
+    <header class="tete tete--retour">
+      <button class="retour" id="retour" type="button" aria-label="Retour aux demandes">←</button>
+      <div class="tete__qui">
+        <p class="tete__email" id="conv-email"></p>
+        <p class="tete__etat" id="conv-presence"></p>
+      </div>
+    </header>
+    <div class="fil" id="conv-corps">
+      <section class="bloc" id="conv-commande" hidden></section>
+      <section class="bloc" id="conv-demande" hidden></section>
+      <details class="bloc bloc--echange" id="conv-avant" hidden>
+        <summary>Voir l'échange avec l'assistant</summary>
+        <div class="messages" id="conv-avant-fil"></div>
+      </details>
+      <div class="messages" id="conv-fil"></div>
+    </div>
+    <footer class="pied" id="conv-pied">
+      <p class="erreur" id="erreur-conv" role="alert" hidden></p>
+      <form class="reponse" id="form-reponse">
+        <label class="visuellement-cache" for="champ-reponse">Votre réponse</label>
+        <textarea class="champ champ--texte" id="champ-reponse" rows="2" maxlength="2000" placeholder="Répondre…" required></textarea>
+        <button class="bouton bouton--envoi" type="submit">Envoyer</button>
+      </form>
+      <div class="actions">
+        <a class="lien" id="conv-mail" href="#" hidden>Répondre par e-mail</a>
+        <button class="lien" id="conv-clore" type="button">Clore la demande</button>
+      </div>
+    </footer>
+  </main>
+
+  <main class="ecran" id="ecran-suivi" hidden>
+    <header class="tete"><h1>Suivi</h1></header>
+    <p class="erreur" id="erreur-suivi" role="alert" hidden></p>
+    <div class="onglets" role="tablist">
+      <button class="onglet" type="button" role="tab" data-periode="0" aria-selected="true">7 jours</button>
+      <button class="onglet" type="button" role="tab" data-periode="1" aria-selected="false">30 jours</button>
+    </div>
+    <dl class="chiffres" id="chiffres"></dl>
+    <h2 class="titre">Questions restées sans réponse</h2>
+    <ul class="liste" id="sans-reponse"></ul>
+    <h2 class="titre">Dernières conversations</h2>
+    <ul class="liste" id="recentes"></ul>
+  </main>
+
+  <nav class="barre" aria-label="Sections">
+    <button class="barre__lien" type="button" data-vue="demandes" aria-current="page">Demandes<span class="pastille" id="pastille" hidden></span></button>
+    <button class="barre__lien" type="button" data-vue="suivi">Suivi</button>
+  </nav>
+</div>
+
+<script src="equipe.js" defer></script>
+</body>
+</html>

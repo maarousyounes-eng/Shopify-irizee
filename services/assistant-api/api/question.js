@@ -5,9 +5,12 @@
  * thème, qui est public. Le thème envoie la conversation ici, la fonction
  * interroge le modèle et renvoie la réponse au fil de l'eau.
  *
+ * Ce qu'elle fait de la conversation : quand la base est branchée
+ * (lib/base.js), la question et la réponse y sont enregistrées, pour le
+ * relais vers l'équipe et le suivi des questions posées. Les journaux, eux,
+ * ne reçoivent que des nombres de jetons. Sans base, rien n'est gardé.
+ *
  * Ce qu'elle ne fait pas, volontairement :
- *   - elle n'écrit aucune conversation, ni disque ni base ni journal : seuls
- *     des nombres de jetons partent dans les journaux ;
  *   - elle ne lit aucune commande et ne modifie rien dans la boutique ;
  *   - elle ne répond qu'aux sites listés dans ORIGINES_AUTORISEES.
  *
@@ -15,9 +18,12 @@
  *   ANTHROPIC_API_KEY     la clé, posée dans Vercel, jamais dans le dépôt
  *   ORIGINES_AUTORISEES   domaines séparés par des virgules
  *   MODELE                facultatif, par défaut claude-haiku-5-5
+ *   SUPABASE_URL, SUPABASE_SECRET_KEY   facultatives, voir lib/base.js
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { CONSIGNE } from '../lib/consigne.js';
+import { UUID } from '../lib/commun.js';
+import { baseActive, lire, ajouter, modifier, f } from '../lib/base.js';
 
 const MODELE_PAR_DEFAUT = 'claude-haiku-5-5';
 
@@ -56,8 +62,63 @@ function definirCors(req, res, origines) {
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Expose-Headers', 'X-Conversation');
   res.setHeader('Access-Control-Max-Age', '86400');
   return origine;
+}
+
+/* Retrouve la conversation annoncée par le navigateur, ou en ouvre une.
+   Une panne de la base ne doit pas empêcher de répondre : on rend alors
+   null et la question est traitée sans être enregistrée. */
+async function ouvrirConversation(identifiant, page) {
+  if (!baseActive()) return null;
+  try {
+    if (typeof identifiant === 'string' && UUID.test(identifiant)) {
+      const [trouvee] = await lire('conversations', 'id=eq.' + f(identifiant) + '&select=id,etat,nb_questions');
+      if (trouvee) return trouvee;
+    }
+    const type = page && typeof page.type === 'string' && TYPES_DE_PAGE[page.type] ? page.type : null;
+    const chemin =
+      page && typeof page.chemin === 'string' && /^\/[a-z0-9\-_/]{0,150}$/i.test(page.chemin) ? page.chemin : null;
+    const [creee] = await ajouter('conversations', [{ page_type: type, page_chemin: chemin }]);
+    return creee ? { id: creee.id, etat: creee.etat, nb_questions: 0 } : null;
+  } catch (e) {
+    console.error('Conversation non ouverte', e && e.message);
+    return null;
+  }
+}
+
+/* Les lignes [[...]] que la consigne fait écrire au modèle (carte d'un soin,
+   suivi de commande, relais, question sans réponse) deviennent des
+   événements : c'est ce qui alimente le suivi côté équipe. */
+const MARQUE = /\[\[(carte:([a-z0-9][a-z0-9-]{0,80}):(decouvrir|acheter)|suivi|relais|inconnu)\]\]/g;
+
+async function enregistrer(conversation, question, reponse, refus) {
+  try {
+    await ajouter('messages', [
+      { conversation_id: conversation.id, role: 'client', texte: question.slice(0, 4000) },
+      { conversation_id: conversation.id, role: 'ia', texte: (reponse || REPLI).slice(0, 4000) },
+    ]);
+    const maj = { nb_questions: (conversation.nb_questions || 0) + 1 };
+    if (!conversation.nb_questions) maj.premiere_question = question.slice(0, 600);
+    const evenements = [];
+    let m;
+    MARQUE.lastIndex = 0;
+    while ((m = MARQUE.exec(reponse))) {
+      if (m[2]) evenements.push({ type: 'carte_vue', detail: { produit: m[2], mode: m[3] } });
+      else if (m[1] === 'inconnu') evenements.push({ type: 'sans_reponse', detail: { question: question.slice(0, 600) } });
+      else evenements.push({ type: m[1] + '_propose', detail: null });
+    }
+    if (refus) evenements.push({ type: 'sans_reponse', detail: { question: question.slice(0, 600), refus: true } });
+    await Promise.all([
+      modifier('conversations', 'id=eq.' + f(conversation.id), maj),
+      evenements.length
+        ? ajouter('evenements', evenements.map((e) => ({ ...e, conversation_id: conversation.id })))
+        : null,
+    ]);
+  } catch (e) {
+    console.error('Échange non enregistré', e && e.message);
+  }
 }
 
 function tropDeDemandes(adresse) {
@@ -145,6 +206,14 @@ export default async function handler(req, res) {
   // La consigne et les faits ne changent pas d'un appel à l'autre : ils sont
   // mis en cache. La page consultée vient après le repère de cache, sinon
   // chaque page visitée referait payer la consigne entière.
+  // Quand une personne de l'équipe a pris la conversation, l'assistant se
+  // tait : le panneau passe par api/relais.js.
+  const conversation = await ouvrirConversation(corps.conversation, corps.page);
+  if (conversation && (conversation.etat === 'attente' || conversation.etat === 'direct')) {
+    res.setHeader('X-Conversation', conversation.id);
+    return res.status(409).json({ erreur: 'relais', etat: conversation.etat });
+  }
+
   const systeme = [{ type: 'text', text: CONSIGNE, cache_control: { type: 'ephemeral' } }];
   const page = lirePage(corps.page);
   if (page) systeme.push({ type: 'text', text: page });
@@ -152,15 +221,19 @@ export default async function handler(req, res) {
   // L'en-tête 200 n'est envoyé qu'au premier mot : tant que rien n'est parti,
   // une panne peut encore être signalée par un vrai code d'erreur.
   let commence = false;
+  let reponse = '';
   const ecrire = (texte) => {
     if (!commence) {
       commence = true;
-      res.writeHead(200, {
+      const entetes = {
         'Content-Type': 'text/plain; charset=utf-8',
         'Cache-Control': 'no-store',
         'X-Accel-Buffering': 'no',
-      });
+      };
+      if (conversation) entetes['X-Conversation'] = conversation.id;
+      res.writeHead(200, entetes);
     }
+    reponse += texte;
     res.write(texte);
   };
 
@@ -186,7 +259,12 @@ export default async function handler(req, res) {
     const final = await flux.finalMessage();
 
     // Un refus du modèle arrive avec un code 200 et peu ou pas de texte.
-    if (final.stop_reason === 'refusal' || !commence) ecrire(commence ? '\n\n' + REPLI : REPLI);
+    const refus = final.stop_reason === 'refusal' || !commence;
+    if (refus) ecrire(commence ? '\n\n' + REPLI : REPLI);
+
+    if (conversation) {
+      await enregistrer(conversation, messages[messages.length - 1].content, reponse, refus);
+    }
 
     // Des nombres seulement, jamais le contenu de l'échange.
     console.log(

@@ -57,6 +57,7 @@
     data-carte-ajoute="{{ section.settings.carte_ajoute | escape }}"
     data-carte-panier="{{ section.settings.carte_panier | escape }}"
     data-carte-erreur="{{ section.settings.carte_erreur | escape }}"
+    data-contact="{{ section.settings.chemin_contact | strip | escape }}"
     hidden
   >
     <div class="iza__voile" data-iza-fermer></div>
@@ -110,13 +111,76 @@
           </button>
         </div>
         <p class="iza__mention">
-          {{ section.settings.mention }}
-          {%- if section.settings.libelle_contact != blank and section.settings.chemin_contact != blank -%}
-            &nbsp;· <a href="{{ section.settings.chemin_contact | strip | escape }}">{{ section.settings.libelle_contact }}</a>
+          <span data-iza-mention>{{ section.settings.mention }}</span>
+          {%- if section.settings.libelle_personne != blank -%}
+            <span data-iza-personne-zone>&nbsp;· <button type="button" class="iza__personne" data-iza-personne>{{ section.settings.libelle_personne }}</button></span>
           {%- endif -%}
         </p>
       </form>
     </aside>
+
+    {%- comment -%}
+      Textes du suivi de commande et de la mise en relation, lus par
+      assets/iz-assistant.js. {heure}, {email}, {nom} et {date} sont remplacés
+      par le script.
+    {%- endcomment -%}
+    {%- liquid
+      assign mention_precommande = ''
+      if settings.precommande_active
+        assign mention_precommande = settings.precommande_mention
+      endif
+    -%}
+    <script type="application/json" data-iza-textes>
+      {
+        "suivi_intro": {{ section.settings.suivi_intro | json }},
+        "suivi_numero": "Numéro de commande",
+        "suivi_email": "E-mail de la commande",
+        "suivi_bouton": {{ section.settings.suivi_bouton | json }},
+        "suivi_aide": {{ section.settings.suivi_aide | json }},
+        "suivi_introuvable": {{ section.settings.suivi_introuvable | json }},
+        "suivi_trop": "Trop d'essais. Réessayez dans un quart d'heure.",
+        "suivi_panne": {{ section.settings.erreur | json }},
+        "suivi_titre": {{ section.settings.suivi_titre | json }},
+        "suivi_passee": {{ section.settings.suivi_passee | json }},
+        "suivi_precommande": {{ mention_precommande | json }},
+        "suivi_lien": {{ section.settings.suivi_lien | json }},
+        "suivi_modifier": {{ section.settings.suivi_modifier | json }},
+        "suivi_equipe": {{ section.settings.suivi_equipe | json }},
+        "etape_recue": "Commande reçue",
+        "etape_preparation": "En préparation",
+        "etape_expediee": "Expédiée",
+        "etape_livree": "Livrée",
+        "etape_annulee": "Annulée",
+        "message_recue": {{ section.settings.message_recue | json }},
+        "message_preparation": {{ section.settings.message_preparation | json }},
+        "message_expediee": {{ section.settings.message_expediee | json }},
+        "message_livree": {{ section.settings.message_livree | json }},
+        "message_annulee": {{ section.settings.message_annulee | json }},
+        "relais_en_ligne": {{ section.settings.relais_en_ligne | json }},
+        "relais_hors_ligne": {{ section.settings.relais_hors_ligne | json }},
+        "relais_email": "Votre e-mail",
+        "relais_precision": {{ section.settings.relais_precision | json }},
+        "relais_bouton": {{ section.settings.relais_bouton | json }},
+        "relais_note": {{ section.settings.relais_note | json }},
+        "relais_email_invalide": "Cette adresse e-mail ne semble pas complète.",
+        "relais_attente": {{ section.settings.relais_attente | json }},
+        "relais_email_ok": {{ section.settings.relais_email_ok | json }},
+        "relais_rejoint": {{ section.settings.relais_rejoint | json }},
+        "relais_bascule": {{ section.settings.relais_bascule | json }},
+        "relais_close": {{ section.settings.relais_close | json }},
+        "relais_badge": {{ section.settings.relais_badge | json }},
+        "relais_panne": {{ section.settings.erreur | json }},
+        "relais_indisponible": {{ section.settings.relais_indisponible | json }},
+        "relais_contact": {{ section.settings.libelle_contact | json }},
+        "equipe_titre": {{ section.settings.equipe_titre | json }},
+        "equipe_sous": {{ section.settings.equipe_sous | json }},
+        "equipe_nom": {{ section.settings.equipe_titre | json }},
+        "saisie_equipe": {{ section.settings.saisie_equipe | json }},
+        "saisie_attente": {{ section.settings.saisie_attente | json }},
+        "mention_equipe": {{ section.settings.mention_equipe | json }},
+        "mention_attente": {{ section.settings.mention_attente | json }}
+      }
+    </script>
   </div>
 
   {% style %}
@@ -308,6 +372,67 @@
     .iza__envoi:disabled { opacity: 0.4; cursor: default; }
     .iza__mention { margin: 9px 0 0; font-size: 11.5px; text-align: center; color: var(--iz-muted); }
     .iza__mention a { color: var(--iz-ink); font-weight: 600; text-decoration: underline; }
+    .iza__personne {
+      padding: 0; border: 0; background: none; cursor: pointer; font: inherit;
+      color: var(--iz-ink); font-weight: 600; text-decoration: underline;
+    }
+
+    /* Suivi de commande et mise en relation : des blocs dans le fil. */
+    .iza-bloc {
+      align-self: flex-start; width: 92%; margin: 0; padding: 12px; border-radius: 16px;
+      background: var(--iz-card); border: 1px solid var(--iz-line);
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .iza-bloc:empty { display: none; }
+    .iza-bloc__intro { margin: 0; font-size: 14px; line-height: 1.45; }
+    .iza-bloc__champ { display: flex; flex-direction: column; gap: 4px; }
+    .iza-bloc__champ span {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--iz-muted);
+    }
+    .iza-bloc__champ input, .iza-bloc__champ textarea {
+      width: 100%; padding: 11px 12px; border: 1px solid var(--iz-line); border-radius: 10px;
+      background: var(--iz-bg, #fff); color: inherit; font: inherit; font-size: 16px; resize: none;
+    }
+    .iza-bloc__champ input:focus, .iza-bloc__champ textarea:focus { outline: none; border-color: var(--iz-ink); }
+    .iza-bloc .iza-carte__btn { margin-top: 2px; }
+    .iza-bloc__aide { margin: 0; font-size: 12px; line-height: 1.4; text-align: center; color: var(--iz-muted); }
+    .iza-bloc__etat { margin: 0; font-size: 13px; line-height: 1.4; color: #b3261e; }
+    .iza-bloc__lien { margin: 0; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: 13px; }
+    .iza-commande__nom { margin: 0; font-size: 15px; font-weight: 700; }
+    .iza-commande__etat {
+      display: inline-block; margin-left: 4px; padding: 2px 9px; border-radius: 999px; vertical-align: 1px;
+      background: var(--iz-surface, #ebebea); font-size: 11.5px; font-weight: 600;
+    }
+    .iza-commande__detail { margin: 0; font-size: 13px; color: var(--iz-text-2); }
+    .iza-commande__mention { margin: 0; font-size: 13px; font-weight: 600; }
+    .iza-etapes { list-style: none; margin: 4px 0; padding: 0; display: flex; gap: 4px; }
+    .iza-etapes li {
+      flex: 1; padding-top: 8px; border-top: 3px solid var(--iz-line);
+      font-size: 10.5px; line-height: 1.25; color: var(--iz-muted);
+    }
+    .iza-etapes li.is-faite { border-top-color: var(--iz-ink); color: var(--iz-ink); font-weight: 600; }
+
+    /* L'équipe : une autre couleur et un nom, pour qu'on sache à qui l'on parle. */
+    .iza__msg--equipe {
+      align-self: flex-start; border-bottom-left-radius: 4px;
+      background: #e6f2ea; border: 1px solid #c5e0cf;
+    }
+    .iza__msg-nom { display: block; margin-bottom: 2px; font-size: 11.5px; font-weight: 700; color: #1f5a38; }
+    .iza__note {
+      align-self: center; max-width: 92%; margin: 2px 0; font-size: 12.5px; line-height: 1.45;
+      text-align: center; color: var(--iz-text-2);
+    }
+    .iza.is-equipe .iza__sous { color: #1f5a38; font-weight: 600; }
+    .iza.is-equipe .iza__sous::before {
+      content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px;
+      border-radius: 50%; background: #2e7d4f; vertical-align: 1px;
+    }
+    .iza-acces.a-reponse .iza-bulle { overflow: visible; }
+    .iza-pastille {
+      position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px;
+      border-radius: 999px; background: #b3261e; color: #fff;
+      font-size: 12px; font-weight: 700; line-height: 20px; text-align: center;
+    }
 
     body.iza-bloque { overflow: hidden; }
 
@@ -393,7 +518,10 @@
       var SEUIL = 80;
       var dernierY = window.scrollY;
       var enAttente = false;
-      function ranger(oui) { acces.classList.toggle('is-rangee', oui && telephone.matches); }
+      /* Une réponse de l'équipe en attente garde l'icône entière. */
+      function ranger(oui) {
+        acces.classList.toggle('is-rangee', oui && telephone.matches && !acces.classList.contains('a-reponse'));
+      }
       function auDefilement() {
         var y = window.scrollY;
         if (y > dernierY && y > SEUIL) { ranger(true); taire(); }
@@ -487,7 +615,12 @@
       racine.addEventListener('click', function (e) {
         if (e.target.closest('[data-iza-fermer]')) { fermer(); return; }
         var puce = e.target.closest('[data-iza-question]');
-        if (puce) poser(puce.textContent);
+        if (puce) { poser(puce.textContent); return; }
+        if (e.target.closest('[data-iza-personne]')) {
+          charger().then(function () {
+            if (window.izAssistantFil) window.izAssistantFil.personne();
+          }).catch(function () {});
+        }
       });
       racine.querySelector('[data-iza-form]').addEventListener('submit', function (e) {
         e.preventDefault();
@@ -496,6 +629,13 @@
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && !racine.hidden) fermer();
       });
+
+      /* Un relais vers l'équipe est en cours dans cet onglet : le script est
+         chargé sans attendre, pour que sa réponse soit signalée sur l'icône
+         même panneau fermé. */
+      try {
+        if (sessionStorage.getItem('iza-relais')) charger().catch(function () {});
+      } catch (e) {}
 
       window.izAssistant = { ouvrir: ouvrir, fermer: fermer };
     })();
@@ -545,6 +685,41 @@
     { "type": "text", "id": "carte_ajoute", "label": "Confirmation de l'ajout", "default": "Ajouté à votre panier" },
     { "type": "text", "id": "carte_panier", "label": "Bouton après l'ajout", "default": "Voir mon panier" },
     { "type": "text", "id": "carte_erreur", "label": "Ajout impossible", "default": "L'ajout au panier n'a pas abouti. Réessayez depuis la fiche." },
+    { "type": "header", "content": "Suivi de commande" },
+    { "type": "textarea", "id": "suivi_intro", "label": "Introduction", "default": "Pour retrouver votre commande, il me faut son numéro et l'e-mail utilisé à l'achat." },
+    { "type": "text", "id": "suivi_bouton", "label": "Bouton", "default": "Retrouver ma commande" },
+    { "type": "text", "id": "suivi_aide", "label": "Aide sous le bouton", "default": "Le numéro figure dans votre e-mail de confirmation." },
+    { "type": "textarea", "id": "suivi_introuvable", "label": "Commande introuvable", "default": "Je ne retrouve pas de commande avec ce numéro et cet e-mail. Vérifiez les deux, ou demandez à une personne de l'équipe." },
+    { "type": "text", "id": "suivi_titre", "label": "Titre de la commande", "info": "{nom} est remplacé par le numéro.", "default": "Commande {nom}" },
+    { "type": "text", "id": "suivi_passee", "label": "Date de la commande", "info": "{date} est remplacé par la date.", "default": "Passée le {date}" },
+    { "type": "text", "id": "suivi_lien", "label": "Lien du transporteur", "default": "Suivre mon colis" },
+    { "type": "text", "id": "suivi_modifier", "label": "Question sous la commande", "default": "Besoin de la modifier ou de l'annuler ?" },
+    { "type": "text", "id": "suivi_equipe", "label": "Lien vers l'équipe", "default": "Demander à l'équipe" },
+    { "type": "textarea", "id": "message_recue", "label": "Message : commande reçue", "default": "Votre commande est bien enregistrée. Vous recevrez le lien de suivi par e-mail dès son expédition." },
+    { "type": "textarea", "id": "message_preparation", "label": "Message : en préparation", "default": "Votre commande est en préparation. Vous recevrez le lien de suivi par e-mail dès son expédition." },
+    { "type": "textarea", "id": "message_expediee", "label": "Message : expédiée", "default": "Votre commande est partie." },
+    { "type": "textarea", "id": "message_livree", "label": "Message : livrée", "default": "Votre commande a été livrée." },
+    { "type": "textarea", "id": "message_annulee", "label": "Message : annulée", "default": "Cette commande a été annulée." },
+    { "type": "header", "content": "Parler à une personne" },
+    { "type": "text", "id": "libelle_personne", "label": "Lien sous le champ", "default": "Parler à une personne" },
+    { "type": "textarea", "id": "relais_en_ligne", "label": "Équipe en ligne", "default": "Une personne de l'équipe peut vous répondre ici. Laissez votre e-mail : si vous quittez le site avant sa réponse, elle vous écrira." },
+    { "type": "textarea", "id": "relais_hors_ligne", "label": "Équipe hors ligne", "default": "L'équipe n'est pas en ligne pour l'instant. Laissez votre e-mail : elle vous répond sous 48 heures ouvrées, avec notre échange sous les yeux." },
+    { "type": "text", "id": "relais_precision", "label": "Champ précision", "default": "Votre demande en quelques mots (facultatif)" },
+    { "type": "text", "id": "relais_bouton", "label": "Bouton", "default": "Envoyer ma demande" },
+    { "type": "text", "id": "relais_note", "label": "Note sous le bouton", "default": "Votre e-mail ne sert qu'à vous répondre." },
+    { "type": "textarea", "id": "relais_attente", "label": "Équipe prévenue", "info": "{heure} et {email} sont remplacés.", "default": "Équipe prévenue à {heure}. Une personne vous répond ici. Si vous quittez le site avant, la réponse arrivera à {email}." },
+    { "type": "textarea", "id": "relais_email_ok", "label": "Demande envoyée par e-mail", "info": "{email} est remplacé.", "default": "Votre demande est envoyée. L'équipe vous répond à {email} sous 48 heures ouvrées." },
+    { "type": "text", "id": "relais_rejoint", "label": "L'équipe arrive", "default": "L'équipe Irizée a rejoint la conversation" },
+    { "type": "textarea", "id": "relais_bascule", "label": "Personne n'a pu répondre", "info": "{email} est remplacé.", "default": "Personne n'a pu répondre tout de suite. L'équipe vous écrit à {email} sous 48 heures ouvrées." },
+    { "type": "text", "id": "relais_close", "label": "Demande close", "default": "L'équipe a clos la demande. L'assistant reprend la suite." },
+    { "type": "text", "id": "relais_badge", "label": "Mot sur l'icône", "default": "L'équipe vous a répondu" },
+    { "type": "textarea", "id": "relais_indisponible", "label": "Mise en relation indisponible", "default": "La mise en relation n'est pas disponible pour le moment. Vous pouvez écrire à l'équipe, elle répond sous 48 heures ouvrées." },
+    { "type": "text", "id": "equipe_titre", "label": "Nom de l'équipe", "default": "Équipe Irizée" },
+    { "type": "text", "id": "equipe_sous", "label": "Sous-titre en direct", "default": "En ligne, une vraie personne" },
+    { "type": "text", "id": "saisie_equipe", "label": "Champ de saisie en direct", "default": "Écrire à l'équipe…" },
+    { "type": "text", "id": "saisie_attente", "label": "Champ de saisie en attente", "default": "Ajouter une précision…" },
+    { "type": "text", "id": "mention_equipe", "label": "Mention en direct", "default": "Vous échangez avec une personne de l'équipe." },
+    { "type": "text", "id": "mention_attente", "label": "Mention en attente", "default": "Vous pouvez fermer et continuer votre visite." },
     { "type": "header", "content": "Messages d'erreur" },
     { "type": "textarea", "id": "erreur", "label": "Service indisponible", "default": "Je n'arrive pas à répondre pour le moment. Vous pouvez nous écrire à contact@irizee.com." },
     { "type": "textarea", "id": "erreur_debit", "label": "Trop de questions", "default": "Vous avez posé beaucoup de questions d'affilée. Réessayez dans quelques minutes." }
