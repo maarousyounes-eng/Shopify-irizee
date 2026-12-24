@@ -11,8 +11,22 @@ l'analyse photo du diagnostic.
 
 ## État
 
-Lot 1 écrit, pas encore déployé. Le suivi de commande (lot 2) et le relais
-vers une personne en direct (lot 3) viendront s'ajouter dans ce dossier.
+Déployé le 24/12/2026 sur le projet Vercel `irizee-assistant` :
+`https://irizee-assistant.vercel.app/api/question`
+
+`ANTHROPIC_API_KEY` et `ORIGINES_AUTORISEES` sont posées. La clé appartient à
+l'espace de travail `irizee-assistant` de la console Claude, plafonné à
+10 $US par mois.
+
+Ce déploiement vient de la branche `feat/assistant` et a été lancé à la main.
+Tant que le projet Vercel n'est pas relié au dépôt, chaque changement du
+service demande un nouveau déploiement.
+
+Côté thème, l'assistant reste éteint : l'adresse ci-dessus est à coller dans
+la section « Assistant », puis « Afficher l'assistant » à cocher.
+
+Le suivi de commande (lot 2) et le relais vers une personne en direct (lot 3)
+viendront s'ajouter dans ce dossier.
 
 ## Mise en service
 
@@ -82,10 +96,10 @@ renvoyer vers contact@irizee.com plutôt que d'inventer.
 
 ## Coût
 
-Estimation, à confirmer sur les premiers jours de préprod : la consigne et les
-faits pèsent environ 26 000 caractères, relus depuis le cache à chaque
-question. Avec `claude-haiku-5-5`, une question coûte de l'ordre d'un dixième
-de centime ou moins, donc moins d'un euro pour un millier de questions.
+Mesuré le 24/12/2026 sur douze questions : la consigne et les faits pèsent
+11 478 jetons, relus depuis le cache dès la deuxième question, et une réponse
+en produit 75 à 580. Avec `claude-haiku-5-5`, cela fait environ 0,25 $US pour
+mille questions.
 
 Les journaux Vercel donnent pour chaque réponse `entree`, `cache_lu`,
 `cache_ecrit` et `sortie`. Si `cache_lu` reste à 0 d'une question à l'autre,
