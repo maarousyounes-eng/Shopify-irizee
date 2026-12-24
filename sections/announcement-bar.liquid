@@ -19,7 +19,7 @@
 
 {%- if texte != blank or annonce_precommande -%}
   <div
-    class="iz-bandeau full-width"
+    class="iz-bandeau full-width{% if section.settings.lien != blank %} iz-bandeau--lien{% endif %}"
     role="region"
     aria-label="{{ section.settings.libelle_accessible | escape }}"
     style="--iz-bandeau-fond: {{ section.settings.couleur_fond }}; --iz-bandeau-texte: {{ section.settings.couleur_texte }};"
@@ -69,8 +69,32 @@
     text-decoration: none;
   }
 
+  /* Bandeau cliquable : les marges passent du bandeau au lien, pour que
+     toute la surface réponde au clic et pas seulement la ligne de texte
+     (17 px de haut sur mobile). La hauteur du bandeau ne change pas. */
+  .iz-bandeau--lien {
+    padding: 0;
+  }
+
+  .iz-bandeau--lien .iz-bandeau__lien {
+    padding: 1rem var(--page-margin);
+  }
+
+  .iz-bandeau__lien:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
+  }
+
   @media (max-width: 749px) {
     .iz-bandeau {
+      padding-block: 0.9rem;
+    }
+
+    .iz-bandeau--lien {
+      padding-block: 0;
+    }
+
+    .iz-bandeau--lien .iz-bandeau__lien {
       padding-block: 0.9rem;
     }
 

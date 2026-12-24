@@ -1306,4 +1306,10 @@ remise au niveau de prod avant d'y poser le bandeau. Aperçu du brouillon :
 `?preview_theme_id=200082948480`. L'assistant y est aussi, envoyé depuis
 une autre branche : il ne fait pas partie de cette mise en ligne.
 
-**État de l'envoi** : PR vers `prod` ouverte ce jour.
+**État de l'envoi** : fusionné dans `prod` le 24/12 (PR #40), vérifié en
+ligne sur six pages à 1440 px et 390 px.
+
+**Bandeau cliquable** (même jour) : le bandeau mène à la fiche de la
+Routine. Quand le réglage « Lien » est rempli, les marges passent du
+bandeau au lien (`iz-bandeau--lien`) : toute la surface répond au clic, et
+non la seule ligne de texte, qui ne faisait que 17 px de haut sur mobile.
