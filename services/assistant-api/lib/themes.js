@@ -4,6 +4,7 @@
 export const THEMES = [
   ['choix', 'Choix du soin'],
   ['taches', 'Taches et résultats'],
+  ['imperfections', 'Boutons et imperfections'],
   ['utilisation', 'Utilisation des soins'],
   ['ingredients', 'Ingrédients et tolérance'],
   ['livraison', 'Livraison et précommande'],
