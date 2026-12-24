@@ -71,8 +71,8 @@
     </div>
     <ul class="liste" id="liste"></ul>
     <p class="vide" id="vide" hidden></p>
-    <button class="lien" id="alertes" type="button" hidden>Activer les alertes sur cet appareil</button>
-    <button class="lien lien--discret" id="sortir" type="button">Se déconnecter</button>
+    <button class="lien" id="alertes" type="button" hidden><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></svg>Activer les alertes sur cet appareil</button>
+    <button class="lien lien--discret" id="sortir" type="button"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9"/></svg>Se déconnecter</button>
   </main>
 
   <main class="ecran" id="ecran-conversation" hidden>
@@ -92,6 +92,7 @@
       </details>
       <div class="messages" id="conv-fil"></div>
     </div>
+    <p class="vide" id="conv-vide" hidden>Choisissez une demande pour la lire et y répondre.</p>
     <footer class="pied" id="conv-pied">
       <p class="erreur" id="erreur-conv" role="alert" hidden></p>
       <form class="reponse" id="form-reponse">
@@ -113,16 +114,22 @@
       <button class="onglet" type="button" role="tab" data-periode="0" aria-selected="true">7 jours</button>
       <button class="onglet" type="button" role="tab" data-periode="1" aria-selected="false">30 jours</button>
     </div>
+    <div class="colonnes">
+    <div>
     <section class="alerte" id="a-completer" hidden>
       <h2>À compléter sur le site</h2>
       <div id="a-completer-lignes"></div>
     </section>
     <h2 class="titre" id="titre-themes">Thèmes des questions</h2>
     <ul class="liste" id="themes"></ul>
+    </div>
+    <div>
     <h2 class="titre">Chiffres</h2>
     <dl class="chiffres" id="chiffres"></dl>
     <h2 class="titre">Dernières conversations</h2>
     <ul class="liste" id="recentes"></ul>
+    </div>
+    </div>
   </main>
 
   <main class="ecran" id="ecran-theme" hidden>
@@ -143,8 +150,15 @@
   </main>
 
   <nav class="barre" aria-label="Sections">
-    <button class="barre__lien" type="button" data-vue="demandes" aria-current="page">Demandes<span class="pastille" id="pastille" hidden></span></button>
-    <button class="barre__lien" type="button" data-vue="suivi">Suivi</button>
+    <p class="marque barre__marque">IRIZÉE</p>
+    <button class="barre__lien" type="button" data-vue="demandes" aria-current="page"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Demandes<span class="pastille" id="pastille" hidden></span></button>
+    <button class="barre__lien" type="button" data-vue="suivi"><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Suivi</button>
+    <!-- Sur grand écran, le script range ici la disponibilité, les alertes
+         et la déconnexion ; sur téléphone ce bloc reste vide et caché. -->
+    <div class="barre__pied" id="barre-pied">
+      <div class="barre__etat" id="barre-etat"></div>
+      <p class="barre__info" id="alertes-etat" hidden><svg class="icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></svg>Alertes activées</p>
+    </div>
   </nav>
 </div>
 

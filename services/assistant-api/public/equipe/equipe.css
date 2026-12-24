@@ -1,7 +1,9 @@
-/* Page interne de l'équipe : pensée pour un téléphone tenu d'une main. */
+/* Page interne de l'équipe : pensée d'abord pour un téléphone tenu d'une
+   main ; la mise en page sur grand écran est en fin de fichier. */
 :root {
   --encre: #1a1a1a; --fond: #fbfaf8; --carte: #fff; --ligne: #e2e2df;
   --texte2: #3d3d3d; --discret: #5c5c5c; --surface: #ebebea;
+  --menu: #f3f2ef;
   --vert: #2e7d4f; --vert-fond: #e6f2ea; --orange: #a35a00; --orange-fond: #fbeedc; --rouge: #b3261e;
 }
 * { box-sizing: border-box; }
@@ -141,3 +143,75 @@ p { margin: 0; }
 .barre__lien { flex: 1; height: 58px; border: 0; background: none; font-size: 14px; font-weight: 600; color: var(--discret); }
 .barre__lien[aria-current="page"] { color: var(--encre); box-shadow: inset 0 2px 0 var(--encre); }
 .pastille { display: inline-block; min-width: 20px; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: var(--rouge); color: #fff; font-size: 12px; }
+
+/* ---------- Grand écran ----------
+   Menu à gauche, liste des demandes au centre, conversation à droite. Le
+   script déplace la disponibilité, les alertes, la déconnexion et « Clore
+   la demande » (voir placer() dans equipe.js) ; le reste est ici. */
+.icone { display: none; }
+.barre__marque, .barre__pied { display: none; }
+.demande.est-ouverte { background: var(--menu); border-color: var(--encre); box-shadow: none; }
+
+@media (min-width: 960px) {
+  .appli {
+    display: grid; grid-template-columns: 232px 380px minmax(0, 1fr);
+    height: 100vh; height: 100dvh; min-height: 0; overflow: hidden;
+  }
+  .appli .ecran { grid-row: 1; max-width: none; min-height: 0; margin: 0; padding: 24px 20px 28px; overflow-y: auto; }
+  .appli h1 { font-size: 20px; }
+  .icone { display: inline-block; flex: none; width: 18px; height: 18px; }
+
+  .barre {
+    position: static; grid-column: 1; grid-row: 1; flex-direction: column; gap: 4px; min-height: 0;
+    padding: 24px 12px 14px; overflow-y: auto; border-top: 0; border-right: 1px solid var(--ligne); background: var(--menu);
+  }
+  .barre__marque { display: block; margin: 0 10px 20px; }
+  .barre__lien {
+    flex: none; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px;
+    border-radius: 10px; font-size: 14.5px; text-align: left;
+  }
+  .barre__lien:hover, .barre__pied .lien:hover { background: rgba(26, 26, 26, 0.05); }
+  .barre__lien[aria-current="page"] { background: rgba(26, 26, 26, 0.08); box-shadow: none; }
+  .barre__lien .pastille { margin-left: auto; }
+  .barre__pied { display: flex; flex-direction: column; gap: 2px; margin-top: auto; padding-top: 16px; }
+  .barre__etat { margin-bottom: 8px; padding: 12px; border-radius: 12px; background: var(--surface); }
+  .barre__etat.est-dispo { background: var(--vert-fond); }
+  .barre__etat .dispo { width: 100%; justify-content: space-between; padding: 0; }
+  .barre__etat.est-dispo .dispo__libelle { color: #1f5a38; }
+  .barre__etat .bandeau { margin: 8px 0 0; padding: 0; background: none; font-size: 12.5px; line-height: 1.4; }
+  .barre__pied .lien, .barre__info {
+    display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 10px; border-radius: 10px;
+    font-size: 13.5px; font-weight: 500; text-align: left; text-decoration: none; color: var(--discret);
+  }
+  .barre__pied #alertes { font-weight: 600; color: var(--encre); }
+
+  #ecran-demandes { grid-column: 2; border-right: 1px solid var(--ligne); }
+  #ecran-conversation, #ecran-suivi, #ecran-theme { grid-column: 2 / 4; }
+  .appli[data-duo] #ecran-conversation { grid-column: 3; }
+  .demande:hover { border-color: #b4b4b0; }
+  .demande.est-ouverte:hover { border-color: var(--encre); }
+  .demande__texte { font-size: 14.5px; }
+
+  .appli #ecran-conversation { display: flex; flex-direction: column; padding: 0; overflow: hidden; background: var(--carte); }
+  #ecran-conversation .tete { margin: 0; padding: 14px 20px; border-bottom: 1px solid var(--ligne); }
+  #ecran-conversation .tete__qui { flex: 1; min-width: 0; }
+  .appli[data-duo] #retour { display: none; }
+  .tete #conv-clore {
+    flex: none; padding: 8px 14px; border: 1px solid var(--ligne); border-radius: 999px;
+    background: var(--carte); font-size: 13px; text-decoration: none;
+  }
+  .tete #conv-clore:hover { border-color: var(--encre); }
+  .fil { flex: 1; min-height: 0; padding: 18px 20px; overflow-y: auto; }
+  .fil > *, .pied > * { max-width: 760px; margin-left: auto; margin-right: auto; }
+  .msg { max-width: min(86%, 560px); }
+  .pied { position: static; padding: 12px 20px 10px; background: var(--carte); }
+  #ecran-conversation.est-vide > :not(#conv-vide) { display: none; }
+  #conv-vide { margin: auto; }
+
+  .appli #ecran-suivi, .appli #ecran-theme { padding: 24px 32px 32px; }
+  #ecran-suivi > * { max-width: 1080px; }
+  #ecran-theme > * { max-width: 760px; }
+  .colonnes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 32px; align-items: start; }
+  .colonnes > div > .titre:first-child, .colonnes #a-completer[hidden] + .titre { margin-top: 0; }
+  .chiffres { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+}
