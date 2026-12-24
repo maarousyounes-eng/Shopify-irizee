@@ -152,12 +152,6 @@ export default async function handler(req, res) {
       typeof commande.email === 'string' &&
       memeTexte(commande.email.trim().toLowerCase(), email);
 
-    // Numéro exact mais e-mail absent de la réponse : Shopify ne laisse pas
-    // l'appli lire les données client, et aucun suivi ne peut aboutir.
-    if (commande && commande.name.replace(/[^0-9]/g, '') === numero && typeof commande.email !== 'string') {
-      console.warn('Suivi de commande : e-mail absent de la réponse Shopify pour un numéro existant');
-    }
-
     if (!trouve) {
       await noterEvenement('suivi_commande', conversation, { trouve: false });
       return res.status(404).json({ erreur: 'introuvable' });
