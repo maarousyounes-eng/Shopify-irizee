@@ -11,7 +11,8 @@ vivre dans le thème Shopify, qui est public.
 | `api/relais.js` | Côté visiteur : demander une personne, lui écrire, recevoir ses réponses. |
 | `api/equipe.js` | Côté équipe : demandes, réponses, interrupteur « Disponible », suivi des questions. |
 | `public/equipe/` | La page interne de l'équipe, à l'adresse `/equipe`. |
-| `lib/themes.js` | La liste fixe des thèmes dans lesquels l'assistant range chaque question. |
+| `lib/themes.js` | La liste fixe des thèmes des questions. |
+| `lib/classer.js` | Range chaque question dans un thème, une fois la réponse partie. |
 
 C'est un projet Vercel à part, `irizee-assistant`, avec sa propre clé :
 sa dépense se lit et se plafonne seule, et une erreur ici ne touche pas
@@ -92,18 +93,19 @@ renvoyer vers contact@irizee.com plutôt que d'inventer.
 
 ## Le suivi par thème
 
-L'assistant écrit dans chaque réponse une ligne `[[theme:identifiant:oui]]`,
-ou `:non` quand les fiches ne contenaient pas la réponse. La consigne la
-demande en première ligne, mais il la range parfois en fin de réponse :
-`api/question.js` la lit et la retire où qu'elle soit, avant qu'elle parte
-vers le navigateur. Le thème est enregistré avec la question, ainsi que le
-fait qu'elle est restée sans réponse. L'onglet « Suivi » de la page de l'équipe
-montre les thèmes du plus demandé au moins demandé, avec pour chacun les
-questions sans réponse, les demandes de relais et les ajouts au panier.
+Une fois la réponse partie vers le navigateur, `lib/classer.js` fait un petit
+appel à part qui range la question dans un thème et dit si l'assistant y a
+répondu. La sortie est tenue par un schéma, donc c'est toujours un thème de
+la liste. Le thème est enregistré avec la question, ainsi que le fait qu'elle
+est restée sans réponse. L'onglet « Suivi » de la page de l'équipe montre les
+thèmes du plus demandé au moins demandé, avec pour chacun les questions sans
+réponse, les demandes de relais et les ajouts au panier.
 
-- La liste des thèmes est dans `lib/themes.js`, et leur définition dans la
-  consigne (`lib/consigne.js`). Changer l'une sans l'autre fausse le suivi.
-- Une ligne oubliée ou un identifiant inconnu range la question dans « Autre ».
+- La liste des thèmes est dans `lib/themes.js`, leur définition dans
+  `lib/classer.js`. Changer l'une sans l'autre fausse le suivi.
+- Le classement se fait après l'envoi (`waitUntil`) : le visiteur n'attend pas.
+- S'il échoue, la question est rangée dans « Autre » et la réponse n'est pas
+  touchée.
 - Les messages que le visiteur écrit à l'équipe pendant un relais ne portent
   pas de thème et ne comptent pas comme des questions.
 

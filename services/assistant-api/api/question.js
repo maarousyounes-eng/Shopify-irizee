@@ -24,7 +24,9 @@ import Anthropic from '@anthropic-ai/sdk';
 import { CONSIGNE } from '../lib/consigne.js';
 import { UUID } from '../lib/commun.js';
 import { baseActive, lire, ajouter, modifier, f } from '../lib/base.js';
-import { filtreTheme, THEME_PAR_DEFAUT } from '../lib/themes.js';
+import { waitUntil } from '@vercel/functions';
+import { classer } from '../lib/classer.js';
+import { THEME_PAR_DEFAUT } from '../lib/themes.js';
 
 const MODELE_PAR_DEFAUT = 'claude-haiku-5-5';
 
@@ -94,12 +96,21 @@ async function ouvrirConversation(identifiant, page) {
    événements : c'est ce qui alimente le suivi côté équipe. */
 const MARQUE = /\[\[(carte:([a-z0-9][a-z0-9-]{0,80}):(decouvrir|acheter)|suivi|relais|inconnu)\]\]/g;
 
-// Rappel que le service ajoute au dernier message avant de l'envoyer au
-// modèle : sur une réponse longue, il lui arrive d'oublier la ligne de thème.
-// Le visiteur ne le voit pas et il n'est pas enregistré avec sa question.
-const RAPPEL_THEME =
-  '\n\n(Note du site, invisible pour le visiteur et dont tu ne parles pas : commence ta réponse par la ligne ' +
-  '[[theme:identifiant:oui]] ou [[theme:identifiant:non]].)';
+// Fait après l'envoi de la réponse, pour ne pas faire attendre le visiteur :
+// la question est classée par thème, puis l'échange est enregistré.
+async function classerPuisEnregistrer(conversation, messages, reponse, refus) {
+  const classement = await classer(messages, reponse);
+  // Un nom de thème seulement, jamais le contenu de l'échange.
+  console.log('classement theme=' + (classement ? classement.theme : 'absent'));
+  await enregistrer(
+    conversation,
+    messages[messages.length - 1].content,
+    reponse,
+    refus,
+    classement && classement.theme,
+    Boolean(classement && classement.sansReponse)
+  );
+}
 
 async function enregistrer(conversation, question, reponse, refus, theme, sansReponseDit) {
   try {
@@ -239,7 +250,6 @@ export default async function handler(req, res) {
   // une panne peut encore être signalée par un vrai code d'erreur.
   let commence = false;
   let reponse = '';
-  let theme = null;
   const ecrire = (texte) => {
     if (!commence) {
       commence = true;
@@ -265,30 +275,21 @@ export default async function handler(req, res) {
       max_tokens: MAX_JETONS,
       output_config: { effort: 'medium' },
       system: systeme,
-      messages: messages.map((m, i) => (i === messages.length - 1 ? { ...m, content: m.content + RAPPEL_THEME } : m)),
+      messages,
     });
     // Le panneau n'affiche pas la mise en forme : un gras écrit malgré la
     // consigne arriverait sous forme d'astérisques, on les retire au passage.
-    // Une ligne de la réponse porte le thème de la question (lib/themes.js) :
-    // elle est lue et retirée avant de partir vers le navigateur.
-    const filtre = filtreTheme();
     flux.on('text', (texte) => {
-      const net = filtre.passer(texte.replace(/\*/g, ''));
+      const net = texte.replace(/\*/g, '');
       if (net) ecrire(net);
     });
 
     const final = await flux.finalMessage();
-    const reste = filtre.finir();
-    if (reste) ecrire(reste);
-    theme = filtre.theme;
 
     // Un refus du modèle arrive avec un code 200 et peu ou pas de texte.
     const refus = final.stop_reason === 'refusal' || !commence;
     if (refus) ecrire(commence ? '\n\n' + REPLI : REPLI);
 
-    if (conversation) {
-      await enregistrer(conversation, messages[messages.length - 1].content, reponse, refus, theme, filtre.sansReponse);
-    }
 
     // Des nombres seulement, jamais le contenu de l'échange.
     console.log(
@@ -296,10 +297,17 @@ export default async function handler(req, res) {
       ' entree=' + final.usage.input_tokens +
       ' cache_lu=' + final.usage.cache_read_input_tokens +
       ' cache_ecrit=' + final.usage.cache_creation_input_tokens +
-      ' sortie=' + final.usage.output_tokens +
-      ' theme=' + (theme || 'absent')
+      ' sortie=' + final.usage.output_tokens
     );
-    return res.end();
+    // La réponse est complète : le panneau l'a dès maintenant. Le classement
+    // et l'enregistrement se font ensuite, la fonction restant en vie pour eux.
+    res.end();
+    if (conversation) {
+      const suite = classerPuisEnregistrer(conversation, messages, reponse, refus);
+      waitUntil(suite);
+      await suite;
+    }
+    return undefined;
   } catch (e) {
     // Le détail reste dans les journaux : il pourrait parler de la clé ou du
     // compte, et n'a rien à faire dans le navigateur.
