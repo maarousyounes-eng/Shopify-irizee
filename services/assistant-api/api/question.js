@@ -26,7 +26,7 @@ const MODELE_PAR_DEFAUT = 'claude-haiku-5-5';
 const MAX_MESSAGES = 21; // dix échanges, plus la question en cours
 const MAX_QUESTION = 600; // caractères
 const MAX_REPONSE = 3000; // une réponse passée, renvoyée par le navigateur
-const MAX_JETONS = 2000; // réflexion comprise ; la consigne fixe la longueur
+const MAX_JETONS = 3000; // réflexion comprise ; la consigne fixe la longueur
 
 /* Frein par adresse. Il vit dans la mémoire d'une instance : il arrête
    l'emballement d'un navigateur, pas une attaque répartie. Le vrai plafond
@@ -172,11 +172,16 @@ export default async function handler(req, res) {
     const flux = client.messages.stream({
       model: process.env.MODELE || MODELE_PAR_DEFAUT,
       max_tokens: MAX_JETONS,
-      output_config: { effort: 'low' },
+      output_config: { effort: 'medium' },
       system: systeme,
       messages,
     });
-    flux.on('text', ecrire);
+    // Le panneau n'affiche pas la mise en forme : un gras écrit malgré la
+    // consigne arriverait sous forme d'astérisques, on les retire au passage.
+    flux.on('text', (texte) => {
+      const net = texte.replace(/\*/g, '');
+      if (net) ecrire(net);
+    });
 
     const final = await flux.finalMessage();
 

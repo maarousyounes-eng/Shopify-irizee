@@ -20,7 +20,8 @@ l'espace de travail `irizee-assistant` de la console Claude, plafonné à
 
 Ce déploiement vient de la branche `feat/assistant` et a été lancé à la main.
 Tant que le projet Vercel n'est pas relié au dépôt, chaque changement du
-service demande un nouveau déploiement.
+service demande un nouveau déploiement. Le dossier racine du projet Vercel
+est `services/assistant-api` : sans lui, l'adresse répond 404.
 
 Côté thème, l'assistant reste éteint : l'adresse ci-dessus est à coller dans
 la section « Assistant », puis « Afficher l'assistant » à cocher.
@@ -96,10 +97,11 @@ renvoyer vers contact@irizee.com plutôt que d'inventer.
 
 ## Coût
 
-Mesuré le 24/12/2026 sur douze questions : la consigne et les faits pèsent
-11 478 jetons, relus depuis le cache dès la deuxième question, et une réponse
-en produit 75 à 580. Avec `claude-haiku-5-5`, cela fait environ 0,25 $US pour
-mille questions.
+Mesuré le 24/12/2026 après le passage aux réponses développées (effort
+moyen) : la consigne et les faits pèsent 12 810 jetons, relus depuis le cache
+dès la deuxième question, et une réponse en produit 200 à 1 800, réflexion
+comprise. Avec `claude-haiku-5-5`, cela fait environ 0,50 $US pour mille
+questions.
 
 Les journaux Vercel donnent pour chaque réponse `entree`, `cache_lu`,
 `cache_ecrit` et `sortie`. Si `cache_lu` reste à 0 d'une question à l'autre,
