@@ -60,7 +60,29 @@
     endif
   endcapture
 
-  assign lignes = brut | strip | split: '###'
+  comment
+    Deux soins d'un pack peuvent porter le même actif (l'extrait de réglisse
+    est dans le masque et dans le sérum) : sans ce tri, il sortait deux fois,
+    avec la même étude, et le compteur d'études gonflait d'autant. Le nom
+    affiché sert de clé, c'est lui qu'on lit en double. La première ligne
+    gagne, et l'actif écarté sort aussi du total, sinon le bloc croirait
+    qu'il reste un actif sans preuve et rendrait son bouton d'achat.
+  endcomment
+  assign lignes_brutes = brut | strip | split: '###'
+  assign noms_vus = '|'
+  assign gardees = ''
+  for ligne in lignes_brutes
+    assign nom_ligne = ligne | split: '@@@' | first | strip | downcase
+    assign cle = '|' | append: nom_ligne | append: '|'
+    if noms_vus contains cle
+      assign nb_actifs = nb_actifs | minus: 1
+      continue
+    endif
+    assign noms_vus = noms_vus | append: nom_ligne | append: '|'
+    assign gardees = gardees | append: ligne | append: '###'
+  endfor
+
+  assign lignes = gardees | split: '###'
   assign nb = lignes.size
 
   comment
