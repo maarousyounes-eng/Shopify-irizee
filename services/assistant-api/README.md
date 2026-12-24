@@ -28,7 +28,8 @@ est `services/assistant-api` : sans lui, l'adresse répond 404.
 - La base des conversations est créée (Supabase `irizee-assistant`, Paris).
 - Le relais, la page de l'équipe et le suivi des questions attendent
   `SUPABASE_SECRET_KEY` et `CODE_EQUIPE` dans Vercel.
-- Le suivi de commande attend `SHOPIFY_JETON`. Il n'a été essayé que contre
+- Le suivi de commande attend `SHOPIFY_CLIENT_ID` et `SHOPIFY_CLIENT_SECRET`,
+  et l'installation de l'appli sur la boutique. Il n'a été essayé que contre
   un faux Shopify : la première vraie commande est à vérifier.
 
 Tant qu'une variable manque, la partie concernée répond « indisponible » et
@@ -56,7 +57,8 @@ Côté thème, l'assistant n'est allumé que sur la branche `preprod`.
    | `SUPABASE_SECRET_KEY` | la clé secrète du projet Supabase (Settings, API Keys) |
    | `CODE_EQUIPE` | le code d'accès à la page de l'équipe, 12 caractères au moins |
    | `SHOPIFY_BOUTIQUE` | `0nz0p1-61.myshopify.com` |
-   | `SHOPIFY_JETON` | jeton d'une app Shopify limitée à la lecture des commandes |
+   | `SHOPIFY_CLIENT_ID` | « ID client » de l'appli Irizée Assistant (Dev Dashboard Shopify) |
+   | `SHOPIFY_CLIENT_SECRET` | son « Secret client » |
 
 4. Dans l'éditeur du thème, section « Assistant » : coller l'adresse de la
    fonction (`https://…/api/question`) dans « Adresse du service », puis
@@ -105,6 +107,14 @@ Elle peut être ajoutée à l'écran d'accueil du téléphone.
   n'envoie lui-même aucun e-mail.
 
 ## Le suivi de commande
+
+L'accès passe par l'appli « Irizée Assistant » du Dev Dashboard Shopify
+(`dev.shopify.com`), installée sur la boutique avec la seule portée
+`read_orders`. Shopify ne remet plus de jeton fixe : le service échange
+l'identifiant et le secret de l'appli contre un jeton de 24 heures. Avec
+cette portée, Shopify ne rend que les commandes des 60 derniers jours ; les
+plus anciennes demandent `read_all_orders`, que Shopify n'accorde que sur
+demande.
 
 Le numéro et l'e-mail doivent correspondre tous les deux, et la réponse est
 la même que l'erreur vienne de l'un ou de l'autre. Cinq essais par quart
