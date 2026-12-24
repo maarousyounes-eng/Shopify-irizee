@@ -1,30 +1,125 @@
-<div class="announcement-bar">
-  <p>{{ section.settings.text }}</p>
-</div>
+{%- comment -%}
+  Bandeau d'annonce, posé au-dessus du menu sur toutes les pages.
+
+  Sans texte saisi, il annonce la précommande avec les réglages du thème
+  (« Précommande » et la date d'expédition) : la date n'est écrite qu'à un
+  endroit, et le bandeau disparaît de lui-même le jour où la précommande est
+  désactivée. Un texte saisi ici prend le pas et s'affiche dans tous les cas.
+
+  Sur l'accueil, le menu est superposé à la photo : `header.liquid` le cale
+  sous ce bandeau tant qu'il est à l'écran (classe `iz-bandeau`).
+{%- endcomment -%}
+{%- liquid
+  assign texte = section.settings.texte
+  assign annonce_precommande = false
+  if texte == blank and settings.precommande_active and settings.precommande_mention != blank
+    assign annonce_precommande = true
+  endif
+-%}
+
+{%- if texte != blank or annonce_precommande -%}
+  <div
+    class="iz-bandeau full-width"
+    role="region"
+    aria-label="{{ section.settings.libelle_accessible | escape }}"
+    style="--iz-bandeau-fond: {{ section.settings.couleur_fond }}; --iz-bandeau-texte: {{ section.settings.couleur_texte }};"
+  >
+    {%- if section.settings.lien != blank -%}
+      <a class="iz-bandeau__lien" href="{{ section.settings.lien }}">
+    {%- endif -%}
+    <p class="iz-bandeau__texte">
+      {%- if annonce_precommande -%}
+        {%- if settings.precommande_badge != blank -%}
+          <strong>{{ settings.precommande_badge }}</strong> ·
+        {%- endif %}
+        {{ settings.precommande_mention }}
+      {%- else -%}
+        {{ texte }}
+      {%- endif -%}
+    </p>
+    {%- if section.settings.lien != blank -%}
+      </a>
+    {%- endif -%}
+  </div>
+{%- endif -%}
 
 {% stylesheet %}
-  .announcement-bar {
-    background: var(--announcement-bg, #EFEDE8);
+  .iz-bandeau {
+    background: var(--iz-bandeau-fond, #1a1a1a);
+    color: var(--iz-bandeau-texte, #fff);
     padding: 1rem var(--page-margin);
     text-align: center;
   }
-  .announcement-bar p {
-    font-size: 1.2rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    font-weight: 700;
+
+  .iz-bandeau__texte {
+    margin: 0;
+    font-size: 1.3rem;
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+    font-weight: 500;
+  }
+
+  .iz-bandeau__texte strong {
+    font-weight: 600;
+  }
+
+  .iz-bandeau__lien {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  @media (max-width: 749px) {
+    .iz-bandeau {
+      padding-block: 0.9rem;
+    }
+
+    .iz-bandeau__texte {
+      font-size: 1.2rem;
+    }
   }
 {% endstylesheet %}
 
 {% schema %}
 {
-  "name": "Announcement bar",
+  "name": "Bandeau d'annonce",
+  "enabled_on": {
+    "groups": ["header"]
+  },
   "settings": [
     {
+      "type": "inline_richtext",
+      "id": "texte",
+      "label": "Texte",
+      "info": "Laissé vide, le bandeau annonce la précommande avec la date d'expédition des réglages du thème, et disparaît quand la précommande est désactivée."
+    },
+    {
+      "type": "url",
+      "id": "lien",
+      "label": "Lien"
+    },
+    {
+      "type": "color",
+      "id": "couleur_fond",
+      "label": "Fond",
+      "default": "#1a1a1a"
+    },
+    {
+      "type": "color",
+      "id": "couleur_texte",
+      "label": "Texte",
+      "default": "#ffffff"
+    },
+    {
       "type": "text",
-      "id": "text",
-      "label": "Text",
-      "default": "Livraison offerte dès 45€ d'achat"
+      "id": "libelle_accessible",
+      "label": "Nom lu par les lecteurs d'écran",
+      "default": "Annonce"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Bandeau d'annonce"
     }
   ]
 }

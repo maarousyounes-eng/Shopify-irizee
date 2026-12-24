@@ -388,9 +388,18 @@
     var hideOnScrollDown = {{ section.settings.hide_on_scroll | json }};
     var lastScrollY = window.scrollY;
     var ticking = false;
+    var bandeau = document.querySelector('.iz-bandeau');
 
     function updateHeader() {
       var currentScrollY = window.scrollY;
+
+      /* Accueil : tant que le bandeau d'annonce est à l'écran, le menu
+         superposé reste posé juste dessous et part avec la page. Une fois le
+         bandeau sorti, il redevient fixe en haut de l'écran. La bascule se
+         fait pile quand le menu touche le haut : aucun saut. */
+      if (bandeau) {
+        header.classList.toggle('header--bandeau-passe', currentScrollY >= bandeau.offsetHeight);
+      }
 
       if (currentScrollY > threshold) {
         header.classList.add('header--scrolled');
@@ -467,6 +476,17 @@
     left: 0;
     right: 0;
     background: transparent;
+  }
+
+  /* Avec un bandeau d'annonce au-dessus, le menu superposé ne peut pas
+     rester fixé en haut de l'écran : il recouvrirait le bandeau. Tant que
+     celui-ci est visible, le menu est donc en `absolute`, sans `top` : il
+     garde sa place dans la page, juste sous le bandeau, et défile avec lui.
+     Le script retire cet état (`header--bandeau-passe`) quand le bandeau a
+     quitté l'écran. Sans script, le menu défile simplement avec la page. */
+  body:has(.iz-bandeau) .header--overlay:not(.header--bandeau-passe) {
+    position: absolute;
+    top: auto;
   }
 
   .header--overlay-white {
