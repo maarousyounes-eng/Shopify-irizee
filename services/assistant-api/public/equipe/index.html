@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Demandes">
 <title>Demandes · Irizée</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icone.svg" type="image/svg+xml">
-<link rel="stylesheet" href="equipe.css">
+<link rel="manifest" href="/equipe/manifest.webmanifest">
+<link rel="icon" href="/equipe/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/equipe/equipe.css">
 </head>
 <body>
 
@@ -86,11 +86,33 @@
       <button class="onglet" type="button" role="tab" data-periode="0" aria-selected="true">7 jours</button>
       <button class="onglet" type="button" role="tab" data-periode="1" aria-selected="false">30 jours</button>
     </div>
+    <section class="alerte" id="a-completer" hidden>
+      <h2>À compléter sur le site</h2>
+      <div id="a-completer-lignes"></div>
+    </section>
+    <h2 class="titre" id="titre-themes">Thèmes des questions</h2>
+    <ul class="liste" id="themes"></ul>
+    <h2 class="titre">Chiffres</h2>
     <dl class="chiffres" id="chiffres"></dl>
-    <h2 class="titre">Questions restées sans réponse</h2>
-    <ul class="liste" id="sans-reponse"></ul>
     <h2 class="titre">Dernières conversations</h2>
     <ul class="liste" id="recentes"></ul>
+  </main>
+
+  <main class="ecran" id="ecran-theme" hidden>
+    <header class="tete tete--retour">
+      <button class="retour" id="retour-theme" type="button" aria-label="Retour au suivi">←</button>
+      <div class="tete__qui">
+        <p class="tete__email" id="theme-nom"></p>
+        <p class="tete__etat" id="theme-periode"></p>
+      </div>
+    </header>
+    <p class="erreur" id="erreur-theme" role="alert" hidden></p>
+    <dl class="chiffres" id="theme-chiffres"></dl>
+    <h2 class="titre" id="theme-titre-sans" hidden></h2>
+    <ul class="liste" id="theme-sans"></ul>
+    <h2 class="titre" id="theme-titre-avec" hidden></h2>
+    <ul class="liste" id="theme-avec"></ul>
+    <button class="lien" id="theme-plus" type="button" hidden></button>
   </main>
 
   <nav class="barre" aria-label="Sections">
@@ -99,6 +121,6 @@
   </nav>
 </div>
 
-<script src="equipe.js" defer></script>
+<script src="/equipe/equipe.js" defer></script>
 </body>
 </html>

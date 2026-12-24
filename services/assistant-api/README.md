@@ -11,6 +11,7 @@ vivre dans le thème Shopify, qui est public.
 | `api/relais.js` | Côté visiteur : demander une personne, lui écrire, recevoir ses réponses. |
 | `api/equipe.js` | Côté équipe : demandes, réponses, interrupteur « Disponible », suivi des questions. |
 | `public/equipe/` | La page interne de l'équipe, à l'adresse `/equipe`. |
+| `lib/themes.js` | La liste fixe des thèmes dans lesquels l'assistant range chaque question. |
 
 C'est un projet Vercel à part, `irizee-assistant`, avec sa propre clé :
 sa dépense se lit et se plafonne seule, et une erreur ici ne touche pas
@@ -88,6 +89,21 @@ lui-même quand le site le lui demande : compter une à cinq minutes.
 
 La consigne (`lib/consigne.js`) lui demande de dire qu'il ne sait pas et de
 renvoyer vers contact@irizee.com plutôt que d'inventer.
+
+## Le suivi par thème
+
+L'assistant commence chaque réponse par une ligne `[[theme:identifiant]]`, que
+`api/question.js` lit et retire avant que le premier mot parte vers le
+navigateur. Le thème est enregistré avec la question, ainsi que le fait que
+l'assistant n'a pas su y répondre. L'onglet « Suivi » de la page de l'équipe
+montre les thèmes du plus demandé au moins demandé, avec pour chacun les
+questions sans réponse, les demandes de relais et les ajouts au panier.
+
+- La liste des thèmes est dans `lib/themes.js`, et leur définition dans la
+  consigne (`lib/consigne.js`). Changer l'une sans l'autre fausse le suivi.
+- Une ligne oubliée ou un identifiant inconnu range la question dans « Autre ».
+- Les messages que le visiteur écrit à l'équipe pendant un relais ne portent
+  pas de thème et ne comptent pas comme des questions.
 
 ## Le relais vers l'équipe
 

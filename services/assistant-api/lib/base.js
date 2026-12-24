@@ -49,6 +49,11 @@ export async function compter(table, filtre) {
   return Number(total) || 0;
 }
 
+/* Appelle une fonction SQL de la base (voir supabase/schema.sql). */
+export async function fonction(nom, parametres) {
+  return (await appel('POST', 'rpc/' + nom, { corps: parametres || {} })).json();
+}
+
 /* Un événement de suivi ne doit jamais faire échouer la demande en cours. */
 export async function noterEvenement(type, conversation, detail) {
   if (!baseActive()) return;

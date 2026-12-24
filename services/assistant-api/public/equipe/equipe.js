@@ -15,7 +15,10 @@
   var code = '';
   try { code = localStorage.getItem(CLE) || ''; } catch (e) {}
 
-  var etat = { vue: 'demandes', onglet: 'a_repondre', periode: 0, liste: null, suivi: null, ouverte: null, dernier: 0, connus: null };
+  var etat = {
+    vue: 'demandes', origine: 'demandes', onglet: 'a_repondre', periode: 0, liste: null, suivi: null,
+    theme: null, themeNom: '', themeTout: false, questions: null, ouverte: null, dernier: 0, connus: null,
+  };
   var minuteries = { liste: null, conv: null };
 
   /* ---------- Outils ---------- */
@@ -97,8 +100,11 @@
     $('ecran-demandes').hidden = vue !== 'demandes';
     $('ecran-conversation').hidden = vue !== 'conversation';
     $('ecran-suivi').hidden = vue !== 'suivi';
+    $('ecran-theme').hidden = vue !== 'theme';
+    // Une conversation garde allumée la section d'où elle a été ouverte.
+    var section = vue === 'conversation' ? (etat.origine === 'demandes' ? 'demandes' : 'suivi') : vue === 'theme' ? 'suivi' : vue;
     document.querySelectorAll('.barre__lien').forEach(function (b) {
-      var actif = b.dataset.vue === (vue === 'conversation' ? 'demandes' : vue);
+      var actif = b.dataset.vue === section;
       if (actif) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     if (vue !== 'conversation') { etat.ouverte = null; clearInterval(minuteries.conv); }
@@ -110,7 +116,13 @@
       if (b.dataset.vue === 'suivi') chargerSuivi(); else chargerListe();
     });
   });
-  $('retour').addEventListener('click', function () { montrer('demandes'); chargerListe(); });
+  // Le retour ramène là d'où la conversation a été ouverte : les demandes,
+  // le suivi ou un thème.
+  $('retour').addEventListener('click', function () {
+    var vers = etat.origine || 'demandes';
+    montrer(vers);
+    if (vers === 'demandes') chargerListe();
+  });
 
   /* ---------- Demandes ---------- */
   function rangDe(c) { return c.etat === 'direct' ? 'en_cours' : c.etat === 'close' ? 'closes' : 'a_repondre'; }
@@ -305,6 +317,7 @@
   }
 
   function ouvrir(id) {
+    if (etat.vue !== 'conversation') etat.origine = etat.vue;
     etat.ouverte = id;
     etat.dernier = 0;
     montrer('conversation');
@@ -334,13 +347,57 @@
       .catch(function (e) { signaler('erreur-conv', messageDe(e)); });
   });
 
-  /* ---------- Suivi des questions ---------- */
+  /* ---------- Suivi des questions, par thème ---------- */
   var CHIFFRES = [
     ['conversations', 'Conversations'], ['questions', 'Questions posées'],
     ['sans_reponse', 'Sans réponse'], ['relais', 'Demandes de relais'],
     ['cartes', 'Cartes de soin affichées'], ['clics', 'Clics sur une carte'],
     ['paniers', 'Ajouts au panier'], ['commandes', 'Suivis de commande'],
   ];
+  var CHIFFRES_THEME = [
+    ['questions', 'Questions'], ['sans_reponse', 'Sans réponse'],
+    ['relais', 'Demandes de relais'], ['paniers', 'Ajouts au panier'],
+  ];
+  var JOURS = [7, 30];
+  var AVEC_REPONSE_VISIBLES = 3;
+
+  function quand(iso) {
+    var d = new Date(iso);
+    var h = d.toLocaleTimeString('fr-FR', { hour: 'numeric', minute: '2-digit' }).replace(':', ' h ');
+    return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + h;
+  }
+  function lieu(chemin) {
+    if (!chemin) return '';
+    if (chemin === '/') return 'accueil';
+    var m = chemin.match(/^\/(products|pages|blogs)\/(.+)$/);
+    if (!m) return chemin;
+    return (m[1] === 'products' ? 'fiche ' : m[1] === 'pages' ? 'page ' : 'article ') + m[2].split('/').pop();
+  }
+  function badge(texte, sorte) { return el('span', 'badge' + (sorte ? ' badge--' + sorte : ''), texte); }
+  function poserChiffres(cible, liste, valeurs) {
+    vider(cible);
+    liste.forEach(function (c) {
+      var bloc = el('div', 'chiffre');
+      bloc.appendChild(el('dt', null, c[1]));
+      bloc.appendChild(el('dd', null, String(valeurs[c[0]] || 0)));
+      cible.appendChild(bloc);
+    });
+  }
+  /* Une question ou une conversation : au toucher, la conversation s'ouvre. */
+  function ligneQuestion(texte, sous, badges, conversation) {
+    var b = el('button', 'demande');
+    b.type = 'button';
+    b.appendChild(el('span', 'demande__texte', texte));
+    b.appendChild(el('span', 'demande__haut', sous));
+    var bas = el('span', 'demande__bas');
+    badges.forEach(function (x) { bas.appendChild(x); });
+    b.appendChild(bas);
+    if (conversation) b.addEventListener('click', function () { ouvrir(conversation); }); else b.disabled = true;
+    var li = el('li');
+    li.appendChild(b);
+    return li;
+  }
+
   function dessinerSuivi() {
     var d = etat.suivi;
     if (!d) return;
@@ -348,48 +405,135 @@
       o.setAttribute('aria-selected', String(Number(o.dataset.periode) === etat.periode));
     });
     var p = d.periodes[etat.periode];
-    var chiffres = $('chiffres');
-    vider(chiffres);
-    CHIFFRES.forEach(function (c) {
-      var bloc = el('div', 'chiffre');
-      bloc.appendChild(el('dt', null, c[1]));
-      bloc.appendChild(el('dd', null, String(p[c[0]])));
-      chiffres.appendChild(bloc);
-    });
-    function ligne(texte, sous, id) {
-      var b = el('button', 'demande');
+    var themes = p.themes || [];
+
+    // D'abord ce qui demande une action : les thèmes où des questions sont
+    // restées sans réponse.
+    var manques = themes.filter(function (t) { return t.sans_reponse > 0; })
+      .sort(function (a, b) { return b.sans_reponse - a.sans_reponse; });
+    var lignes = $('a-completer-lignes');
+    vider(lignes);
+    $('a-completer').hidden = !manques.length;
+    manques.forEach(function (t) {
+      var b = el('button', 'alerte__ligne');
       b.type = 'button';
-      b.appendChild(el('span', 'demande__texte', texte));
-      b.appendChild(el('span', 'demande__haut', sous));
-      if (id) b.addEventListener('click', function () { ouvrir(id); }); else b.disabled = true;
+      b.appendChild(el('b', null, t.nom));
+      b.appendChild(el('span', null, t.sans_reponse + ' sans réponse sur ' + t.questions));
+      b.addEventListener('click', function () { ouvrirTheme(t.id); });
+      lignes.appendChild(b);
+    });
+
+    $('titre-themes').textContent = 'Thèmes des questions · ' + p.questions;
+    var liste = $('themes');
+    vider(liste);
+    if (!themes.length) liste.appendChild(el('li', 'vide', 'Aucune question sur cette période.'));
+    var max = themes.reduce(function (m, t) { return Math.max(m, t.questions); }, 1);
+    themes.forEach(function (t) {
+      var b = el('button', 'theme');
+      b.type = 'button';
+      var haut = el('span', 'theme__haut');
+      haut.appendChild(el('span', 'theme__nom', t.nom));
+      haut.appendChild(el('span', 'theme__nb', String(t.questions)));
+      b.appendChild(haut);
+      var barre = el('span', 'theme__barre');
+      var trait = el('i');
+      trait.style.width = (t.questions ? Math.max(4, Math.round((t.questions / max) * 100)) : 0) + '%';
+      barre.appendChild(trait);
+      b.appendChild(barre);
+      var bas = el('span', 'theme__bas');
+      if (t.sans_reponse) bas.appendChild(badge(t.sans_reponse + ' sans réponse', 'orange'));
+      if (t.relais) bas.appendChild(badge(t.relais + ' relais'));
+      if (t.paniers) bas.appendChild(badge(t.paniers + (t.paniers > 1 ? ' ajouts au panier' : ' ajout au panier'), 'vert'));
+      b.appendChild(bas);
+      b.addEventListener('click', function () { ouvrirTheme(t.id); });
       var li = el('li');
       li.appendChild(b);
-      return li;
-    }
-    var sans = $('sans-reponse');
-    vider(sans);
-    if (!d.sans_reponse.length) sans.appendChild(el('li', 'vide', 'Aucune sur les 30 derniers jours.'));
-    d.sans_reponse.forEach(function (e) {
-      sans.appendChild(ligne((e.detail && e.detail.question) || 'Question', heure(e.cree_le), e.conversation_id));
+      liste.appendChild(li);
     });
+
+    poserChiffres($('chiffres'), CHIFFRES, p);
+
     var recentes = $('recentes');
     vider(recentes);
     if (!d.recentes.length) recentes.appendChild(el('li', 'vide', 'Aucune conversation enregistrée pour le moment.'));
     d.recentes.forEach(function (c) {
-      var sous = heure(c.cree_le) + ' · ' + c.nb_questions + (c.nb_questions > 1 ? ' questions' : ' question') + (c.page_chemin ? ' · ' + c.page_chemin : '');
-      recentes.appendChild(ligne(c.premiere_question || 'Conversation', sous, c.id));
+      var sous = quand(c.cree_le) + ' · ' + c.nb_questions + (c.nb_questions > 1 ? ' questions' : ' question') +
+        (c.page_chemin ? ' · ' + lieu(c.page_chemin) : '');
+      var badges = [badge(c.theme)];
+      if (c.panier) badges.push(badge('Ajout au panier', 'vert'));
+      if (c.relais) badges.push(badge('Relais'));
+      recentes.appendChild(ligneQuestion(c.premiere_question || 'Conversation', sous, badges, c.id));
     });
   }
   function chargerSuivi() {
-    return appeler('suivi').then(function (d) { signaler('erreur-suivi', ''); etat.suivi = d; dessinerSuivi(); })
-      .catch(function (e) {
-        if (e.statut === 401 || e.statut === 429) return demanderCode(messageDe(e));
-        signaler('erreur-suivi', messageDe(e));
-      });
+    return appeler('suivi').then(function (d) {
+      signaler('erreur-suivi', '');
+      etat.suivi = d;
+      dessinerSuivi();
+      if (etat.vue === 'theme') dessinerTheme();
+    }).catch(function (e) {
+      if (e.statut === 401 || e.statut === 429) return demanderCode(messageDe(e));
+      signaler('erreur-suivi', messageDe(e));
+    });
   }
   document.querySelectorAll('[data-periode]').forEach(function (o) {
     o.addEventListener('click', function () { etat.periode = Number(o.dataset.periode); dessinerSuivi(); });
   });
+
+  /* Un thème ouvert : ses chiffres, puis ses questions, celles restées sans
+     réponse en premier. */
+  function dessinerTheme() {
+    if (!etat.suivi || !etat.theme) return;
+    var p = etat.suivi.periodes[etat.periode];
+    var t = (p.themes || []).filter(function (x) { return x.id === etat.theme; })[0] || { nom: etat.themeNom || '' };
+    etat.themeNom = t.nom;
+    $('theme-nom').textContent = t.nom;
+    $('theme-periode').textContent = JOURS[etat.periode] + ' derniers jours';
+    poserChiffres($('theme-chiffres'), CHIFFRES_THEME, t);
+
+    var sans = $('theme-sans');
+    var avec = $('theme-avec');
+    var plus = $('theme-plus');
+    vider(sans);
+    vider(avec);
+    var questions = etat.questions || [];
+    var sansReponse = questions.filter(function (q) { return q.sans_reponse; });
+    var avecReponse = questions.filter(function (q) { return !q.sans_reponse; });
+    function poser(cible, q) {
+      var sous = quand(q.cree_le) + (q.page_chemin ? ' · ' + lieu(q.page_chemin) : '');
+      cible.appendChild(ligneQuestion(q.texte, sous, q.relais ? [badge('Relais')] : [], q.conversation));
+    }
+    $('theme-titre-sans').hidden = !sansReponse.length;
+    $('theme-titre-sans').textContent = 'Sans réponse · ' + sansReponse.length;
+    sansReponse.forEach(function (q) { poser(sans, q); });
+    $('theme-titre-avec').hidden = !avecReponse.length;
+    $('theme-titre-avec').textContent = 'Avec réponse · ' + avecReponse.length;
+    var visibles = etat.themeTout ? avecReponse : avecReponse.slice(0, AVEC_REPONSE_VISIBLES);
+    visibles.forEach(function (q) { poser(avec, q); });
+    var restent = avecReponse.length - visibles.length;
+    plus.hidden = restent <= 0;
+    plus.textContent = restent > 1 ? 'Voir les ' + restent + ' autres' : "Voir l'autre";
+    if (etat.questions && !questions.length) avec.appendChild(el('li', 'vide', 'Aucune question sur cette période.'));
+  }
+  function ouvrirTheme(id) {
+    etat.theme = id;
+    etat.themeNom = '';
+    etat.themeTout = false;
+    etat.questions = null;
+    montrer('theme');
+    dessinerTheme();
+    appeler('theme', { theme: id, jours: JOURS[etat.periode] }).then(function (d) {
+      if (etat.theme !== id) return;
+      signaler('erreur-theme', '');
+      etat.questions = d.questions;
+      dessinerTheme();
+    }).catch(function (e) {
+      if (e.statut === 401 || e.statut === 429) return demanderCode(messageDe(e));
+      signaler('erreur-theme', messageDe(e));
+    });
+  }
+  $('theme-plus').addEventListener('click', function () { etat.themeTout = true; dessinerTheme(); });
+  $('retour-theme').addEventListener('click', function () { montrer('suivi'); });
 
   /* ---------- Cycle de vie ---------- */
   function arreter() { clearInterval(minuteries.liste); clearInterval(minuteries.conv); }

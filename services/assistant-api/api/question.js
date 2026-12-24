@@ -24,6 +24,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { CONSIGNE } from '../lib/consigne.js';
 import { UUID } from '../lib/commun.js';
 import { baseActive, lire, ajouter, modifier, f } from '../lib/base.js';
+import { lireTheme, THEME_PAR_DEFAUT } from '../lib/themes.js';
 
 const MODELE_PAR_DEFAUT = 'claude-haiku-5-5';
 
@@ -93,13 +94,17 @@ async function ouvrirConversation(identifiant, page) {
    événements : c'est ce qui alimente le suivi côté équipe. */
 const MARQUE = /\[\[(carte:([a-z0-9][a-z0-9-]{0,80}):(decouvrir|acheter)|suivi|relais|inconnu)\]\]/g;
 
-async function enregistrer(conversation, question, reponse, refus) {
+async function enregistrer(conversation, question, reponse, refus, theme) {
   try {
+    // Le thème et « sans réponse » sont portés par la question elle-même :
+    // c'est ce que le suivi par thème compte côté équipe.
+    const sansReponse = refus || /\[\[inconnu\]\]/.test(reponse);
+    const base = { conversation_id: conversation.id, theme: null, sans_reponse: false };
     await ajouter('messages', [
-      { conversation_id: conversation.id, role: 'client', texte: question.slice(0, 4000) },
-      { conversation_id: conversation.id, role: 'ia', texte: (reponse || REPLI).slice(0, 4000) },
+      { ...base, role: 'client', texte: question.slice(0, 4000), theme: theme || THEME_PAR_DEFAUT, sans_reponse: sansReponse },
+      { ...base, role: 'ia', texte: (reponse || REPLI).slice(0, 4000) },
     ]);
-    const maj = { nb_questions: (conversation.nb_questions || 0) + 1 };
+    const maj = { nb_questions: (conversation.nb_questions || 0) + 1, theme: theme || THEME_PAR_DEFAUT };
     if (!conversation.nb_questions) maj.premiere_question = question.slice(0, 600);
     const evenements = [];
     let m;
@@ -222,6 +227,7 @@ export default async function handler(req, res) {
   // une panne peut encore être signalée par un vrai code d'erreur.
   let commence = false;
   let reponse = '';
+  let theme = null;
   const ecrire = (texte) => {
     if (!commence) {
       commence = true;
@@ -251,8 +257,27 @@ export default async function handler(req, res) {
     });
     // Le panneau n'affiche pas la mise en forme : un gras écrit malgré la
     // consigne arriverait sous forme d'astérisques, on les retire au passage.
+    // La première ligne porte le thème de la question (lib/themes.js) : rien
+    // ne part vers le navigateur tant qu'elle n'est pas lue et retirée.
+    let tete = '';
+    let enTete = true;
+    let rogner = false;
     flux.on('text', (texte) => {
-      const net = texte.replace(/\*/g, '');
+      let net = texte.replace(/\*/g, '');
+      if (enTete) {
+        tete += net;
+        const lu = lireTheme(tete);
+        if (!lu) return;
+        enTete = false;
+        theme = lu.theme;
+        rogner = Boolean(lu.theme);
+        net = lu.reste;
+      }
+      if (rogner) {
+        net = net.replace(/^\s+/, '');
+        if (!net) return;
+        rogner = false;
+      }
       if (net) ecrire(net);
     });
 
@@ -263,7 +288,7 @@ export default async function handler(req, res) {
     if (refus) ecrire(commence ? '\n\n' + REPLI : REPLI);
 
     if (conversation) {
-      await enregistrer(conversation, messages[messages.length - 1].content, reponse, refus);
+      await enregistrer(conversation, messages[messages.length - 1].content, reponse, refus, theme);
     }
 
     // Des nombres seulement, jamais le contenu de l'échange.
@@ -272,7 +297,8 @@ export default async function handler(req, res) {
       ' entree=' + final.usage.input_tokens +
       ' cache_lu=' + final.usage.cache_read_input_tokens +
       ' cache_ecrit=' + final.usage.cache_creation_input_tokens +
-      ' sortie=' + final.usage.output_tokens
+      ' sortie=' + final.usage.output_tokens +
+      ' theme=' + (theme || 'absent')
     );
     return res.end();
   } catch (e) {
