@@ -1,0 +1,504 @@
+{%- comment -%}
+  Assistant du site : une icône qui reste en bas à droite de toutes les pages
+  et ouvre un panneau de discussion, calqué sur le tiroir panier.
+
+  Trois règles tiennent l'icône à l'écart des boutons d'achat :
+    - elle se place au-dessus des barres fixes du bas (fiche produit,
+      diagnostic) au lieu de les recouvrir ;
+    - sur téléphone, elle se range dans la marge dès que le visiteur fait
+      défiler vers le bas, et revient quand il remonte, comme le menu ;
+    - elle attend que le bandeau cookies soit fermé pour apparaître.
+
+  Ce fichier ne porte que l'icône et l'ouverture du panneau. La conversation
+  est dans `assets/iz-assistant.js`, chargé à la première ouverture : un
+  visiteur qui n'ouvre jamais l'assistant ne télécharge pas ce script.
+
+  Les réponses viennent du service `services/assistant-api`, dont l'adresse
+  se règle ci-dessous. Sans adresse ou décoché, rien n'est rendu.
+
+  Ouverture depuis un autre script : `window.izAssistant.ouvrir()`.
+{%- endcomment -%}
+
+{%- if section.settings.actif and section.settings.adresse != blank -%}
+  {%- liquid
+    assign titre_page = ''
+    case request.page_type
+      when 'product'
+        assign titre_page = product.title
+      when 'article'
+        assign titre_page = article.title
+      when 'collection'
+        assign titre_page = collection.title
+      when 'page'
+        assign titre_page = page.title
+    endcase
+  -%}
+
+  <div class="iza-acces" data-iz-assistant-acces hidden>
+    <span class="iza-mot" data-iza-mot hidden>{{ section.settings.accroche }}</span>
+    <button type="button" class="iza-bulle" data-iza-ouvrir aria-haspopup="dialog" aria-label="{{ section.settings.libelle_ouvrir | escape }}">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10.5H10.5L6 19.5V16H4V5.5z" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+
+  <div
+    class="iza"
+    data-iz-assistant
+    data-adresse="{{ section.settings.adresse | strip | escape }}"
+    data-script="{{ 'iz-assistant.js' | asset_url }}"
+    data-page-type="{{ request.page_type }}"
+    data-page-titre="{{ titre_page | escape }}"
+    data-page-chemin="{{ request.path | escape }}"
+    data-erreur="{{ section.settings.erreur | escape }}"
+    data-erreur-debit="{{ section.settings.erreur_debit | escape }}"
+    hidden
+  >
+    <div class="iza__voile" data-iza-fermer></div>
+
+    <aside class="iza__panneau" role="dialog" aria-modal="true" aria-labelledby="iza-titre" tabindex="-1">
+      <header class="iza__entete">
+        <div>
+          <h2 class="iza__titre" id="iza-titre">{{ section.settings.titre }}</h2>
+          <p class="iza__sous">{{ section.settings.sous_titre }}</p>
+        </div>
+        <button type="button" class="iza__fermer" data-iza-fermer aria-label="{{ section.settings.libelle_fermer | escape }}">
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+
+      <div class="iza__corps" data-iza-corps>
+        <div class="iza__accueil" data-iza-accueil>
+          <p class="iza__bonjour">{{ section.settings.bonjour }}</p>
+          <p class="iza__intro">{{ section.settings.intro }}</p>
+          <p class="iza__sur" data-iza-sur hidden></p>
+          <div class="iza__puces" data-iza-puces>
+            {%- if section.settings.question_1 != blank -%}
+              <button type="button" class="iza__puce" data-iza-question>{{ section.settings.question_1 }}</button>
+            {%- endif -%}
+            {%- if section.settings.question_2 != blank -%}
+              <button type="button" class="iza__puce" data-iza-question>{{ section.settings.question_2 }}</button>
+            {%- endif -%}
+            {%- if section.settings.question_3 != blank -%}
+              <button type="button" class="iza__puce" data-iza-question>{{ section.settings.question_3 }}</button>
+            {%- endif -%}
+          </div>
+        </div>
+        <div class="iza__fil" data-iza-fil aria-live="polite"></div>
+      </div>
+
+      <form class="iza__pied" data-iza-form>
+        <div class="iza__saisie">
+          <input
+            class="iza__champ"
+            type="text"
+            name="question"
+            maxlength="600"
+            autocomplete="off"
+            enterkeyhint="send"
+            placeholder="{{ section.settings.saisie | escape }}"
+            aria-label="{{ section.settings.saisie | escape }}"
+            data-iza-champ
+          >
+          <button type="submit" class="iza__envoi" data-iza-envoi aria-label="{{ section.settings.libelle_envoyer | escape }}">
+            <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <p class="iza__mention">
+          {{ section.settings.mention }}
+          {%- if section.settings.libelle_contact != blank and section.settings.chemin_contact != blank -%}
+            &nbsp;· <a href="{{ section.settings.chemin_contact | strip | escape }}">{{ section.settings.libelle_contact }}</a>
+          {%- endif -%}
+        </p>
+      </form>
+    </aside>
+  </div>
+
+  {% style %}
+    .iza-acces[hidden], .iza-mot[hidden], .iza[hidden] { display: none; }
+
+    /* ---------- L'icône ---------- */
+    /* Au-dessus des barres d'achat (20) et du diagnostic (30), sous le menu
+       ouvert (40) et sous les tiroirs (1000), qui la recouvrent. */
+    .iza-acces {
+      --iza-bas: max(env(safe-area-inset-bottom, 0px), var(--iza-decalage, 0px));
+      position: fixed; z-index: 35; right: 0; bottom: 0;
+      opacity: 0; transition: opacity 0.3s ease;
+      /* Le conteneur n'a pas de surface : seuls ses enfants se touchent. */
+      pointer-events: none;
+    }
+    .iza-acces.is-visible { opacity: 1; }
+
+    .iza-bulle {
+      position: fixed; right: 14px; bottom: calc(16px + var(--iza-bas));
+      width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%;
+      background: var(--iz-ink); color: var(--iz-bg, #fff);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; pointer-events: auto; overflow: hidden;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+      transition: right 0.25s ease, width 0.25s ease, border-radius 0.25s ease, bottom 0.2s ease;
+    }
+    .iza-bulle svg { flex: none; transition: opacity 0.15s ease; }
+    .iza-bulle:focus-visible { outline: 2px solid var(--iz-ink); outline-offset: 3px; }
+
+    /* Rangée : une languette de 14 px, dans la marge de 16 px de la page. Elle
+       ne passe donc sur aucun bouton. */
+    .iza-acces.is-rangee .iza-bulle {
+      right: 0; width: 14px; border-radius: 10px 0 0 10px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+    .iza-acces.is-rangee .iza-bulle svg { opacity: 0; }
+
+    .iza-mot {
+      position: fixed; right: 76px; bottom: calc(25px + var(--iza-bas));
+      padding: 8px 13px; border-radius: var(--iz-radius-pill);
+      background: var(--iz-card); border: 1px solid var(--iz-line); color: var(--iz-ink);
+      font-size: 13px; font-weight: 600; line-height: 1.2; white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+    }
+
+    @media (min-width: 750px) {
+      .iza-bulle { right: 24px; bottom: calc(24px + var(--iza-bas)); }
+      .iza-mot { right: 86px; bottom: calc(33px + var(--iza-bas)); }
+    }
+
+    /* ---------- Le panneau ---------- */
+    .iza { position: fixed; inset: 0; z-index: 1000; }
+    .iza__voile {
+      position: absolute; inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      opacity: 0; transition: opacity 0.3s ease;
+    }
+    /* Téléphone : une feuille qui monte du bas. `--iza-vv` et `--iza-clavier`
+       suivent la hauteur réellement visible, clavier ouvert compris. */
+    .iza__panneau {
+      position: absolute; left: 0; right: 0; bottom: var(--iza-clavier, 0px);
+      height: 91vh;
+      height: calc(var(--iza-vv, 100dvh) * 0.91);
+      display: flex; flex-direction: column;
+      background: var(--iz-bg, #fff); color: var(--iz-ink);
+      border-radius: 16px 16px 0 0;
+      transform: translateY(100%);
+      transition: transform 0.3s ease;
+      outline: none;
+    }
+    .iza.is-ouvert .iza__voile { opacity: 1; }
+    .iza.is-ouvert .iza__panneau { transform: none; }
+
+    @media (min-width: 750px) {
+      .iza__panneau {
+        left: auto; top: 0; bottom: 0; height: auto;
+        width: min(420px, 100%);
+        border-radius: 0;
+        transform: translateX(100%);
+      }
+    }
+
+    .iza__entete {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+      padding: 16px 16px 12px;
+      border-bottom: 1px solid var(--iz-line);
+    }
+    .iza__titre { margin: 0; font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+    .iza__sous { margin: 3px 0 0; font-size: 12px; color: var(--iz-muted); }
+    .iza__fermer { background: none; border: 0; padding: 4px; cursor: pointer; color: inherit; }
+
+    .iza__corps {
+      flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+      padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .iza__accueil { display: flex; flex-direction: column; gap: 10px; }
+    .iza__accueil[hidden], .iza__sur[hidden] { display: none; }
+    .iza__bonjour { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+    .iza__intro { margin: -6px 0 0; font-size: 14px; line-height: 1.5; color: var(--iz-text-2); }
+    .iza__sur {
+      margin: 6px 0 0; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase; color: var(--iz-muted);
+    }
+    .iza__puces { display: flex; flex-wrap: wrap; gap: 8px; }
+    .iza__puce {
+      border: 1px solid var(--iz-ink); border-radius: 18px; background: transparent; color: inherit;
+      padding: 8px 13px; font: inherit; font-size: 13px; line-height: 1.25; text-align: left; cursor: pointer;
+    }
+
+    .iza__fil { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+    .iza__fil:empty { display: none; }
+    .iza__msg {
+      max-width: 88%; margin: 0; padding: 10px 13px; border-radius: 16px;
+      font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .iza__msg--client {
+      align-self: flex-end; border-bottom-right-radius: 4px;
+      background: var(--iz-ink); color: var(--iz-bg, #fff);
+    }
+    .iza__msg--ia {
+      align-self: flex-start; border-bottom-left-radius: 4px;
+      background: var(--iz-card); border: 1px solid var(--iz-line);
+    }
+    .iza__msg a { color: inherit; font-weight: 600; text-decoration: underline; }
+    .iza__msg.is-attente { display: inline-flex; gap: 4px; padding: 15px 14px; }
+    .iza__msg.is-attente i {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--iz-ink);
+      animation: iza-point 1.2s infinite ease-in-out;
+    }
+    .iza__msg.is-attente i:nth-child(2) { animation-delay: 0.15s; }
+    .iza__msg.is-attente i:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes iza-point { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+    .iza__erreur { margin: 0; font-size: 13px; line-height: 1.45; color: var(--iz-text-2); }
+
+    .iza__pied {
+      margin: 0; padding: 10px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--iz-line);
+    }
+    .iza__saisie { display: flex; align-items: center; gap: 8px; }
+    /* 16 px : en dessous, Safari sur iPhone zoome dans la page au focus. */
+    .iza__champ {
+      flex: 1; min-width: 0; padding: 11px 16px;
+      border: 1px solid var(--iz-line); border-radius: var(--iz-radius-pill);
+      background: var(--iz-card); color: var(--iz-ink);
+      font: inherit; font-size: 16px; line-height: 1.25;
+    }
+    .iza__champ:focus { outline: none; border-color: var(--iz-ink); }
+    .iza__envoi {
+      flex: 0 0 42px; height: 42px; padding: 0; border: 0; border-radius: 50%;
+      background: var(--iz-ink); color: var(--iz-bg, #fff);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .iza__envoi:disabled { opacity: 0.4; cursor: default; }
+    .iza__mention { margin: 9px 0 0; font-size: 11.5px; text-align: center; color: var(--iz-muted); }
+    .iza__mention a { color: var(--iz-ink); font-weight: 600; text-decoration: underline; }
+
+    body.iza-bloque { overflow: hidden; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .iza-acces, .iza-bulle, .iza-bulle svg, .iza__voile, .iza__panneau { transition: none; }
+      .iza__msg.is-attente i { animation: none; opacity: 0.6; }
+    }
+  {% endstyle %}
+
+  <script>
+    (function () {
+      var acces = document.querySelector('[data-iz-assistant-acces]');
+      var racine = document.querySelector('[data-iz-assistant]');
+      if (!acces || !racine || window.izAssistant) return;
+
+      var bulle = acces.querySelector('[data-iza-ouvrir]');
+      var mot = acces.querySelector('[data-iza-mot]');
+      var panneau = racine.querySelector('.iza__panneau');
+      var champ = racine.querySelector('[data-iza-champ]');
+      var telephone = window.matchMedia('(max-width: 749px)');
+
+      /* ---------- Apparition ---------- */
+      /* Le bandeau cookies occupe le bas de l'écran : l'icône attend qu'il
+         soit fermé. Il s'affiche lui-même avec un léger retard, d'où le
+         délai avant la première apparition. On ne le cherche qu'à ce
+         moment-là : sa section peut être rendue après celle-ci. */
+      var pret = false;
+      var cookies = null;
+      function montrer() {
+        var libre = pret && (!cookies || cookies.hidden) && racine.hidden;
+        var etaitCachee = acces.hidden;
+        acces.hidden = !libre;
+        if (!libre) { acces.classList.remove('is-visible'); return; }
+        requestAnimationFrame(function () { acces.classList.add('is-visible'); });
+        if (etaitCachee) accrocher();
+      }
+      setTimeout(function () {
+        pret = true;
+        cookies = document.querySelector('[data-iz-cookies]');
+        if (cookies && window.MutationObserver) {
+          new MutationObserver(montrer).observe(cookies, { attributes: true, attributeFilter: ['hidden'] });
+        }
+        montrer();
+      }, 1200);
+
+      /* Le mot d'accroche : quatre secondes, une seule fois par visite. */
+      function accrocher() {
+        if (!mot || acces.hidden || !mot.textContent.trim()) return;
+        try {
+          if (sessionStorage.getItem('iza-mot')) return;
+          sessionStorage.setItem('iza-mot', '1');
+        } catch (e) { return; }
+        mot.hidden = false;
+        setTimeout(taire, 4000);
+      }
+      function taire() { if (mot) mot.hidden = true; }
+
+      /* ---------- Au-dessus des barres fixes ---------- */
+      /* La hauteur vient de la mise en page, pas de la position à l'écran :
+         la barre du diagnostic glisse en transition, et sa position mesurée
+         en cours de route serait fausse. */
+      var BARRES = '.iz-sticky, .izd__barre';
+      function decaler() {
+        var hauteur = 0;
+        document.querySelectorAll(BARRES).forEach(function (el) {
+          if (el.classList.contains('izd__barre--efface')) return;
+          var style = getComputedStyle(el);
+          if (style.display === 'none' || style.position !== 'fixed') return;
+          hauteur = Math.max(hauteur, el.offsetHeight);
+        });
+        acces.style.setProperty('--iza-decalage', hauteur + 'px');
+      }
+      if (window.MutationObserver) {
+        var veille = new MutationObserver(decaler);
+        document.querySelectorAll(BARRES).forEach(function (el) {
+          veille.observe(el, { attributes: true, attributeFilter: ['hidden', 'class'] });
+        });
+      }
+
+      /* ---------- Se ranger au défilement ---------- */
+      /* Même règle que le menu : on se range en descendant, on revient en
+         remontant. Sur ordinateur la place ne manque pas, l'icône reste. */
+      var SEUIL = 80;
+      var dernierY = window.scrollY;
+      var enAttente = false;
+      function ranger(oui) { acces.classList.toggle('is-rangee', oui && telephone.matches); }
+      function auDefilement() {
+        var y = window.scrollY;
+        if (y > dernierY && y > SEUIL) { ranger(true); taire(); }
+        else if (y < dernierY) ranger(false);
+        dernierY = y;
+        enAttente = false;
+      }
+      window.addEventListener('scroll', function () {
+        if (enAttente) return;
+        enAttente = true;
+        requestAnimationFrame(auDefilement);
+      }, { passive: true });
+      window.addEventListener('resize', function () { ranger(false); decaler(); });
+      decaler();
+
+      /* ---------- Le panneau ---------- */
+      var dernierFocus = null;
+      var minuteur;
+
+      /* Le script de conversation n'est téléchargé qu'à la première ouverture. */
+      var chargement = null;
+      function charger() {
+        if (!chargement) {
+          chargement = new Promise(function (ok, echec) {
+            var s = document.createElement('script');
+            s.src = racine.dataset.script;
+            s.onload = ok;
+            s.onerror = function () { chargement = null; echec(); };
+            document.head.appendChild(s);
+          });
+        }
+        return chargement;
+      }
+
+      /* Clavier du téléphone : le panneau se cale sur la hauteur visible. */
+      function caler() {
+        var vv = window.visualViewport;
+        if (!vv) return;
+        racine.style.setProperty('--iza-vv', vv.height + 'px');
+        var clavier = telephone.matches ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+        racine.style.setProperty('--iza-clavier', clavier + 'px');
+      }
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', caler);
+        window.visualViewport.addEventListener('scroll', caler);
+      }
+
+      function ouvrir() {
+        if (!racine.hidden) return;
+        dernierFocus = document.activeElement;
+        clearTimeout(minuteur);
+        taire();
+        racine.hidden = false;
+        montrer();
+        caler();
+        document.body.classList.add('iza-bloque');
+        charger().catch(function () {});
+        requestAnimationFrame(function () {
+          racine.classList.add('is-ouvert');
+          /* Sur téléphone, viser le champ ouvrirait le clavier par-dessus
+             les questions proposées. */
+          (telephone.matches ? panneau : champ).focus();
+        });
+      }
+
+      function fermer() {
+        if (racine.hidden) return;
+        racine.classList.remove('is-ouvert');
+        document.body.classList.remove('iza-bloque');
+        minuteur = setTimeout(function () {
+          racine.hidden = true;
+          ranger(false);
+          montrer();
+          if (dernierFocus && dernierFocus.focus) dernierFocus.focus();
+        }, 300);
+      }
+
+      function poser(question) {
+        charger().then(function () {
+          if (window.izAssistantFil) window.izAssistantFil.envoyer(question);
+        }).catch(function () {});
+      }
+
+      bulle.addEventListener('click', function () {
+        /* Rangée, un premier appui la ressort ; le suivant ouvre. */
+        if (acces.classList.contains('is-rangee')) { ranger(false); return; }
+        ouvrir();
+      });
+      bulle.addEventListener('focus', function () { ranger(false); });
+
+      racine.addEventListener('click', function (e) {
+        if (e.target.closest('[data-iza-fermer]')) { fermer(); return; }
+        var puce = e.target.closest('[data-iza-question]');
+        if (puce) poser(puce.textContent);
+      });
+      racine.querySelector('[data-iza-form]').addEventListener('submit', function (e) {
+        e.preventDefault();
+        poser(champ.value);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !racine.hidden) fermer();
+      });
+
+      window.izAssistant = { ouvrir: ouvrir, fermer: fermer };
+    })();
+  </script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Assistant",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "actif",
+      "label": "Afficher l'assistant",
+      "info": "Décoché, l'icône disparaît de tout le site.",
+      "default": false
+    },
+    {
+      "type": "text",
+      "id": "adresse",
+      "label": "Adresse du service",
+      "info": "L'adresse de la fonction « question » du projet Vercel de l'assistant. Vide, l'assistant ne s'affiche pas."
+    },
+    { "type": "header", "content": "Icône" },
+    { "type": "text", "id": "accroche", "label": "Mot d'accroche", "info": "Affiché quatre secondes, une fois par visite. Vide pour ne rien afficher.", "default": "Une question ?" },
+    { "type": "text", "id": "libelle_ouvrir", "label": "Nom de l'icône pour les lecteurs d'écran", "default": "Poser une question" },
+    { "type": "header", "content": "Panneau" },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "Une question ?" },
+    { "type": "text", "id": "sous_titre", "label": "Sous-titre", "default": "Assistant automatique Irizée" },
+    { "type": "text", "id": "bonjour", "label": "Accueil — titre", "default": "Bonjour." },
+    { "type": "textarea", "id": "intro", "label": "Accueil — texte", "default": "Je réponds à vos questions sur nos soins, la livraison et les retours." },
+    { "type": "text", "id": "saisie", "label": "Champ de saisie", "default": "Écrire votre question…" },
+    { "type": "text", "id": "mention", "label": "Mention sous le champ", "default": "Réponses générées par une IA." },
+    { "type": "text", "id": "libelle_contact", "label": "Lien de contact — texte", "default": "Nous écrire" },
+    { "type": "text", "id": "chemin_contact", "label": "Lien de contact — page", "default": "/pages/contact" },
+    { "type": "text", "id": "libelle_fermer", "label": "Bouton fermer", "default": "Fermer" },
+    { "type": "text", "id": "libelle_envoyer", "label": "Bouton envoyer", "default": "Envoyer" },
+    { "type": "header", "content": "Questions proposées", "info": "Sur une fiche produit, les questions de la FAQ de la fiche les remplacent." },
+    { "type": "text", "id": "question_1", "label": "Question 1", "default": "Quel soin me convient ?" },
+    { "type": "text", "id": "question_2", "label": "Question 2", "default": "Quels sont les délais de livraison ?" },
+    { "type": "text", "id": "question_3", "label": "Question 3", "default": "Puis-je retourner un produit ?" },
+    { "type": "header", "content": "Messages d'erreur" },
+    { "type": "textarea", "id": "erreur", "label": "Service indisponible", "default": "Je n'arrive pas à répondre pour le moment. Vous pouvez nous écrire à contact@irizee.com." },
+    { "type": "textarea", "id": "erreur_debit", "label": "Trop de questions", "default": "Vous avez posé beaucoup de questions d'affilée. Réessayez dans quelques minutes." }
+  ]
+}
+{% endschema %}
