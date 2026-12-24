@@ -7,7 +7,8 @@
   soins et le diagnostic plutôt qu'un écran vide.
 {% endcomment %}
 
-<section class="izrech iz-section">
+{%- capture url_catalogue -%}{%- render 'iz-url-catalogue' -%}{%- endcapture -%}
+<section class="izrech iz-section full-width">
   <div class="iz-container">
     <header class="izrech__entete">
       <p class="iz-eyebrow">{{ 'search.title' | t }}</p>
@@ -107,7 +108,7 @@
           <p class="iz-text">Un soin, un ingrédient, une question sur votre peau&nbsp;: tapez un mot ci-dessus.</p>
         {%- endif -%}
         <div class="izrech__actions">
-          <a href="{{ routes.all_products_collection_url }}" class="iz-btn iz-btn--secondary">Voir nos soins</a>
+          <a href="{{ url_catalogue }}" class="iz-btn iz-btn--secondary">Voir nos soins</a>
           <a href="/pages/diagnostic" class="iz-btn iz-btn--secondary">Faire le diagnostic</a>
         </div>
       </div>

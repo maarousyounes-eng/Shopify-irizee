@@ -1,0 +1,35 @@
+{% doc %}
+  Sort la preuve scientifique d'un actif sous forme d'une ligne de texte, ou
+  rien si l'actif n'en a pas.
+
+  C'est ce snippet, et lui seul, qui décide si un actif « a une preuve » :
+  il faut au moins un bienfait ET une source. Les sections `iz-preuves`
+  (qui affiche ces actifs) et `iz-actifs` (qui peut les écarter) passent
+  toutes deux par lui, pour ne jamais être en désaccord.
+
+  Un bienfait sans source ne sort pas : même règle que les résultats
+  chiffrés, une affirmation sans référence est une allégation non étayée.
+
+  Format de sortie, à découper côté appelant :
+
+      nom@@@type@@@bienfait~~bienfait@@@conditions@@@source@@@lien###
+
+  Les champs facultatifs (type, conditions, lien) peuvent être vides.
+
+  @param {metaobject} actif - Un metaobjet `actif`
+{% enddoc %}
+
+{%- liquid
+  assign bienfaits = actif.preuve_bienfaits.value
+  assign source = actif.preuve_source.value | strip
+
+  if bienfaits != blank and source != blank
+    assign nom = actif.preuve_nom.value | default: actif.nom.value | default: actif.nom | strip
+    assign type = actif.preuve_type.value | strip
+    assign conditions = actif.preuve_conditions.value | newline_to_br | replace: '<br />', ' ' | replace: '<br>', ' ' | strip_newlines | strip
+    assign lien = actif.preuve_lien.value | strip
+    assign liste = bienfaits | join: '~~'
+
+    echo nom | append: '@@@' | append: type | append: '@@@' | append: liste | append: '@@@' | append: conditions | append: '@@@' | append: source | append: '@@@' | append: lien | append: '###'
+  endif
+-%}

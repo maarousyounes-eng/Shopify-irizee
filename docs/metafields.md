@@ -160,6 +160,58 @@ Puis sur Produits :
 
 ---
 
+## Étape 4 — Preuves scientifiques
+
+La section « Preuves scientifiques » d'une fiche ne montre que les actifs
+**de ce produit** qui portent une preuve. Les champs se remplissent donc sur
+chaque actif, une seule fois : un actif partagé par deux produits apporte sa
+preuve aux deux fiches.
+
+### Sur le metaobjet `actif` — six champs à ajouter
+
+**Où** : Paramètres → Données personnalisées → Metaobjets → `actif` → Ajouter
+un champ.
+
+| Champ | Clé | Type | Rôle |
+|---|---|---|---|
+| Preuve — bienfaits | `preuve_bienfaits` | Texte · Une ligne · **liste** | Ce que l'étude mesure, en gros dans le bloc. Deux lignes, trois au plus. |
+| Preuve — source | `preuve_source` | Texte · Une ligne | La revue et l'année. |
+| Preuve — lien | `preuve_lien` | URL | La page de l'étude. Facultatif. |
+| Preuve — type | `preuve_type` | Texte · Une ligne | « Essai clinique » ou « En laboratoire ». Facultatif. |
+| Preuve — conditions | `preuve_conditions` | Texte · Multiligne | Une phrase : avec quoi, combien de temps, sur qui. Facultatif. |
+| Preuve — nom court | `preuve_nom` | Texte · Une ligne | Seulement si la preuve ne couvre qu'une partie de l'actif (« Huile d'argan » pour « Huile d'argan et beurre de karité »). |
+
+> **Un actif n'apparaît dans le bloc que s'il a au moins un bienfait ET une
+> source.** Sans source, rien ne sort : même règle que les résultats
+> chiffrés.
+
+Pour retirer une preuve, il suffit de vider `preuve_bienfaits` : l'actif
+retourne dans les cartes « Formule ».
+
+### Sur Produits — un champ
+
+| Nom à afficher | Clé | Type |
+|---|---|---|
+| Photo des preuves | `preuves_image` | Fichier · Image |
+
+Sans ce champ, le bloc prend la photo principale du produit. Mieux vaut une
+photo du produit seul sur fond clair : les noms des actifs sont posés dessus.
+
+### Ce que chaque fiche affiche
+
+- Tous les actifs du produit ont une preuve : le bloc seul, avec le bouton
+  d'achat. Les cartes « Formule » disparaissent.
+- Une partie seulement : le bloc, puis les cartes « Formule » pour les
+  actifs restants, avec le bouton.
+- Aucune preuve : rien ne change, la fiche garde ses cartes « Formule ».
+- La Routine n'a pas d'actifs à elle : elle reprend les preuves du Masque
+  et du Sérum (réglages « Packs » de la section).
+
+Les textes à saisir sont dans `contenu-fiches-produit.md`, section « Preuves
+scientifiques ».
+
+---
+
 ## Vérifier que ça marche
 
 Après l'étape 1, ouvre la fiche du Masque sur la préprod. Tu dois voir

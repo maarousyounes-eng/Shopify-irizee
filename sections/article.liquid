@@ -95,7 +95,7 @@
   {%- endif -%}
 {%- endcapture -%}
 
-<article class="iz-article">
+<article class="iz-article full-width">
   <header class="iz-article__entete iz-container">
     <nav class="iz-article__ariane" aria-label="Fil d'Ariane">
       <a href="{{ routes.root_url }}">Accueil</a>
@@ -141,7 +141,7 @@
           alt: alt_image,
           fetchpriority: 'high',
           widths: '600, 900, 1200, 1600',
-          sizes: '(min-width: 1320px) 1256px, calc(100vw - 32px)'
+          sizes: '(min-width: 1040px) 960px, calc(100vw - 32px)'
       -}}
     </div>
   {%- endif -%}
@@ -158,8 +158,12 @@
             {%- endif -%}
           </aside>
         {%- endif -%}
-        {%- comment -%} Le contenu a été coupé sur les titres h2 : on remet le début de balise devant chaque morceau sauf le premier. Écrit en filtre pour que l'analyseur Liquid ne voie pas une balise HTML ouverte au milieu d'un if. {%- endcomment -%}
-        {%- if forloop.first -%}{{ partie }}{%- else -%}{{ '<h2' | append: partie }}{%- endif -%}
+        {%- comment -%}
+          Chaque partie après la première a perdu son début de balise h2 au découpage.
+          On le réécrit en chaîne Liquid plutôt qu'en balise ouverte : le rendu
+          est identique, et le linter Shopify ne voit plus de HTML incomplet.
+        {%- endcomment -%}
+        {%- unless forloop.first -%}{{ '<h2' }}{%- endunless -%}{{ partie }}
       {%- endfor -%}
     </div>
   </div>
@@ -211,7 +215,7 @@
 -%}
 
 {%- if suite.size > 0 -%}
-  <section class="iz-article__suite iz-container" aria-labelledby="suite-{{ section.id }}">
+  <section class="iz-article__suite iz-container full-width" aria-labelledby="suite-{{ section.id }}">
     <h2 class="iz-article__suite-titre" id="suite-{{ section.id }}">À lire aussi</h2>
     <ul class="iz-journal__grille" role="list">
       {%- for h in suite limit: 3 -%}
@@ -391,12 +395,16 @@
     color: var(--iz-muted);
   }
 
+  /* Les couvertures portent du texte : l'image est montrée entière (jamais
+     recadrée), plus large que le texte (960 px) pour occuper la page. */
+  .iz-article__image {
+    max-width: calc(960px + var(--iz-gutter) * 2);
+  }
+
   .iz-article__image img {
     display: block;
     width: 100%;
     height: auto;
-    max-height: 640px;
-    object-fit: cover;
     border-radius: var(--iz-radius);
   }
 

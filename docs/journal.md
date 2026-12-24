@@ -1097,145 +1097,181 @@ obligatoires.
 
 ---
 
-## 10/11/2026 — Pop-up de bienvenue −10 % (Klaviyo)
+## 10/12/2026 — Preuves scientifiques : un bloc par produit, pas un bloc commun
 
-Tout vit dans Klaviyo, rien dans le thème : le script Klaviyo est déjà
-chargé sur chaque page (intégration « Klaviyo Onsite Javascript »).
+Nouvelle section `iz-preuves` sur les fiches : photo du produit, bienfaits
+mesurés par une étude publiée, un actif à la fois, défilement automatique.
+Maquette validée : `docs/maquettes/etudes-actifs.html`.
 
-- **Code** `BIENVENUE10` (Codes de réduction) : unique par personne, préfixe
-  `BIENVENUE-`, −10 % sur toute la commande, expire 30 jours après l'envoi,
-  non cumulable. Klaviyo le crée dans Shopify au premier envoi.
-- **Deux formulaires**, parce que Klaviyo règle l'appareil pour tout le
-  formulaire :
-  - « Pop-up bienvenue -10 % » : ordinateur uniquement. Volant en bas à
-    droite, 450 px, après 12 s ou à l'intention de sortie ; réaffiché 30 jours
-    après une fermeture, jamais après inscription.
-  - « Pop-up bienvenue -10 % (mobile) » : mobile uniquement. Aucun
-    déclenchement automatique : seul le bandeau « −10 % sur votre 1re
-    commande » en bas de l'écran ouvre le formulaire.
-  - Les deux : jamais aux profils déjà connus de Klaviyo, ni sur `/cart`,
-    `/checkouts`, `/pages/diagnostic`, `/account`. Inscription dans
-    « Email List ». L'écran de réussite affiche le code et mène à
-    `/collections/les-soins`.
-- **Police** : Work Sans importée dans Klaviyo depuis `irizee.com/cdn/fonts`
-  (et non Google Fonts, pour ne pas transmettre l'IP des visiteuses à Google).
-  L'éditeur Klaviyo affiche le titre en graisse normale ; sur le site il est
-  bien gras. Se fier à l'aperçu sur site, pas au canevas.
-- **E-mail** : flux « Bienvenue — code -10 % », déclenché à l'ajout à
-  « Email List », sans réintégration. Modèle `docs/emails/bienvenue-1.html`,
-  importé tel quel. Le bouton passe par `/discount/<code>?redirect=` pour que
-  Shopify applique le code au panier.
-- **Piège** : Klaviyo interprète ses balises même dans un commentaire HTML.
-  Ne jamais citer `{% … %}` dans un commentaire d'un modèle.
-- **Adresse de l'organisation Klaviyo** (pied de tous les e-mails, relances
-  de panier comprises) : c'était le domicile du président. Passée au siège.
-- **Piège (publié puis corrigé le jour même)** : le formulaire ordinateur
-  avait hérité d'un teaser « afficher avant le formulaire » limité au mobile.
-  Sur ordinateur, Klaviyo montait l'encart à opacité 0 en attendant un clic
-  sur un teaser jamais affiché : rien de visible. Teaser supprimé du
-  formulaire ordinateur ; seul le formulaire mobile en a un.
-- **Pour tester** : un navigateur déjà connu de Klaviyo (diagnostic, panier
-  de test) ne voit pas le pop-up, c'est voulu. Tester en navigation privée.
+- **La preuve est portée par l'actif**, pas par la section : six champs
+  `preuve_*` sur le metaobjet `actif`. Chaque fiche n'affiche que les
+  preuves de ses propres actifs, sans rien régler dans le thème. Deux fiches
+  ne peuvent pas montrer le même bloc sans partager les mêmes actifs.
+- **Une seule définition de « prouvé »** : le snippet `iz-preuve-ligne`
+  (au moins un bienfait et une source). `iz-preuves` s'en sert pour
+  afficher, `iz-actifs` pour écarter : un actif n'est jamais montré deux
+  fois, ni oublié.
+- **Le bouton d'achat suit** : dans le bloc quand tous les actifs sont
+  prouvés (les cartes « Formule » disparaissent), dans « Formule » sinon.
+- **La Routine** reprend les preuves du Masque et du Sérum par les réglages
+  « Packs », comme `iz-actifs` le faisait déjà.
+- Sans donnée, rien ne s'affiche et « Formule » reste telle quelle : la
+  section peut être en ligne avant que les champs soient remplis.
+- **Toutes les fiches montrent le même bloc, sans cartes dessous** : les
+  huit actifs ont une preuve (nila et argiles compris, voir
+  `contenu-fiches-produit.md`). Les cartes « Formule » ne reviennent que si
+  un actif n'a pas de preuve saisie.
+- **Au-delà de six actifs** (la Routine en a huit), la photo porte six noms
+  et une étiquette « +N » qui mène aux suivants.
 
----
+Vérifié hors boutique, en rendant les sections avec LiquidJS sur six jeux
+d'actifs (sérum, masque, routine, un seul actif, sept actifs aux textes très
+longs, produit sans photo) de 320 à 1920 px : pas de débordement, hauteur
+du bloc identique d'un actif à l'autre, pas de chevauchement.
 
-## 10/11/2026 — Relance « ajout au panier » (Klaviyo)
+**Pas encore vérifié sur la boutique** : les champs n'existent pas encore
+côté Shopify. À contrôler sur la préprod une fois remplis.
 
-**Constat** : un panier laissé sans passer au paiement n'apparaît jamais dans
-Shopify → Paniers abandonnés. Shopify ne crée un paiement abandonné que si la
-cliente ouvre le paiement **et saisit son e-mail**. Ce n'est pas une panne.
-
-**Ajout** : flux « Ajout au panier — relance », pour les profils déjà connus
-de Klaviyo (pop-up −10 %, diagnostic, newsletter), qui ajoutent un soin sans
-aller au paiement.
-
-- Déclencheur : événement « Ajout au Panier » (Added to Cart), remonté par le
-  suivi comportemental de l'intégration Shopify. Soumis au consentement
-  cookies : une visiteuse qui refuse le bandeau n'émet pas l'événement.
-- Filtres de profil : « Commande Débutée » zéro fois depuis le début du flux
-  (sinon la relance de paiement prend le relais), « Commande Passée » zéro
-  fois depuis le début du flux.
-- Réintégration : au plus une fois tous les 7 jours.
-- Délai 4 h, puis un e-mail : modèle `docs/emails/ajout-panier-1.html`.
-- Champs utilisés : `AddedItemProductName`, `AddedItemImageURL`,
-  `AddedItemPrice`, `AddedItemURL`, `CheckoutURL`, chacun avec une valeur de
-  repli. **Non vérifiés sur un vrai événement** (aucun « Ajout au Panier »
-  enregistré à ce jour) : regarder le premier e-mail parti, et corriger les
-  noms de champs si l'un sort vide.
+**À retenir : `:has()` pour deux sections qui se suivent.** Une section
+Liquid ne sait pas ce qui la précède. Pour supprimer la double marge entre
+`iz-preuves` et `iz-actifs`, c'est le CSS qui regarde :
+`.shopify-section:has(> .iz-preuves) + .shopify-section > .iz-actifs`.
 
 ---
 
-## 17/11/2026 — Le code −10 % aussi pour les inscrites du diagnostic
+## 10/12/2026 — Preuves : champs créés et remplis, et la Routine oubliée
 
-**Constat** : une inscrite du 13/11 (diagnostic, mobile, depuis Instagram)
-avait bien reçu son résultat (« Routine ») côté Klaviyo, jamais ouvert, et
-aucun code : le −10 % ne partait qu'aux inscrites du pop-up (« Email List »).
+Les six champs `preuve_*` existent sur le metaobjet `actif`, le champ
+produit `custom.preuves_image` aussi, et les huit actifs ont leur preuve.
+Photo des preuves posée sur le Sérum et le Masque ; la Routine garde sa
+photo par défaut.
 
-- **Nouveau flux** « Diagnostic — code -10 % » : déclenché à l'ajout à
-  « Diagnostic de peau — inscrits », sans réintégration ; filtre de profil
-  « n'est pas dans Email List » (pas de code en double avec le pop-up) ;
-  délai 1 h après le résultat ; e-mail « Votre code −10 % pour commencer
-  votre routine » (modèle de bienvenue, phrase d'accueil adaptée).
-- **Smart Sending désactivé sur cet e-mail** : sinon Klaviyo le saute, le
-  résultat du diagnostic étant parti moins de 16 h avant.
-- **Limites Klaviyo apprises** :
-  - « Ajouter des profils antérieurs » est refusé pour un flux à codes
-    uniques : les inscrites d'avant l'activation ne reçoivent rien.
-  - Ajouter un profil à une liste à la main **ne déclenche pas** les flux.
-- **Délivrabilité** : les e-mails partent du domaine d'envoi partagé de
-  Klaviyo ; Gmail les classe volontiers en Promotions ou indésirables. Un
-  domaine d'envoi dédié demande des NS que la zone DNS Shopify refuse :
-  il faudrait gérer le DNS d'irizee.com ailleurs (Cloudflare, par exemple).
-- Le modèle « Bienvenue — code -10 % » de la bibliothèque Klaviyo contient
-  encore une balise dans son commentaire ; corrigée dans chaque e-mail qui
-  l'utilise, pas dans le modèle lui-même.
+**Vérifié en ligne** : `serum-correcteur-eclat` et `masque-rituel-nila`
+affichent le bloc, quatre études chacun, sans carte « Formule » dessous,
+bouton d'achat dans le bloc.
+
+**Deux écarts trouvés en saisissant :**
+
+- **Le quatrième actif du Masque n'est pas le panthénol.** La boutique porte
+  « Aloe vera et eau de rose » (ancre `panthenol`, héritée). La preuve du
+  panthénol préparée dans la documentation ne correspondait donc à rien :
+  remplacée par une étude sur l'aloe vera (Skin Research and Technology,
+  2006), vérifiée sur PubMed avant saisie.
+- **La Routine n'affichait pas le bloc.** Les réglages « Packs » avaient été
+  posés dans `product.routine.json`, alors que le produit utilise toujours
+  le gabarit standard (voir l'entrée du 30/10/2026). Ils sont maintenant
+  aussi dans la section `preuves` de `templates/product.json`.
+
+**À retenir : avant de régler un gabarit, regarder lequel la page utilise
+vraiment.** L'identifiant des sections dans le HTML le dit
+(`template--…__actifs` n'existe que dans le gabarit standard).
 
 ---
 
-## 17/11/2026 — Rattrapage d'une inscrite du diagnostic : code + rappel du résultat
+## 10/12/2026 — Fiche produit : l'ordre suit l'entonnoir
 
-**Constat** : résultat « Routine » livré le 13/11 à 13:47 (Gmail), jamais
-ouvert ; aucun code reçu (inscrite avant le flux « Diagnostic — code -10 % »).
+Les preuves étaient à environ 3 650 px du haut, après la marque. Nouvel
+ordre, validé sur maquette (`docs/maquettes/fiche-produit-nouvel-ordre.jpg`) :
 
-- **E-mail** `docs/emails/diagnostic-rappel-code.html` : code en tête (carte
-  noire), photo, rappel des deux besoins et de la routine matin/soir, fiche
-  Routine à 40,50 € avec le code. DA calquée sur irizee.com.
-  `docs/emails/diagnostic-code-1.html` : la variante du flux diagnostic.
-- **Code** `DIAGNOSTIC10` (Klaviyo → Shopify) : mêmes réglages que
-  BIENVENUE10 (−10 % sur la commande, sans minimum, non cumulable), mais
-  **expiration fixe au 17/12/2026**. Klaviyo refuse en campagne les codes
-  qui expirent « N jours après attribution ». 5 codes demandés.
-- **Campagne** « Code -10 % diagnostic - envoi ponctuel Nadia », segment
-  d'une seule personne (une campagne ne peut viser qu'une liste ou un
-  segment), Smart Sending désactivé. À supprimer, avec le segment, après
-  l'envoi.
-- **Envoyée le 17/11 à 15:03** (statut « Envoyée »). Segment gardé à la
-  demande, pour pouvoir lui réécrire.
-- **Flux « Diagnostic — code -10 % » passé au nouveau design** (code en tête
-  dans la carte noire, photo, rangée « Nos soins » façon grille du site) :
-  `docs/emails/diagnostic-code-1.html`. Code BIENVENUE10, valable 30 jours,
-  accepté en flux. Le rappel détaillé du résultat n'y est pas : il part une
-  heure plus tôt.
-- **Flux « Bienvenue — code -10 % » (pop-up) au même design** :
-  `docs/emails/bienvenue-1.html`. Carte noire « Bienvenue chez Irizée » avec
-  le code, photo, rangée « Nos soins », puis un encart « Vous hésitez ? »
-  qui renvoie au diagnostic. Code BIENVENUE10 inchangé (le même que celui
-  affiché par le pop-up). Smart Sending laissé tel quel sur cet e-mail.
+1. Achat
+2. Réassurance
+3. Preuves scientifiques (puis `actifs`, `resultats`, `ugc`, vides aujourd'hui)
+4. Routine en 3 étapes
+5. Texture
+6. Questions
+7. Marque
+8. Newsletter
 
-## 27/11/2026 — Expédition des précommandes repoussée à janvier 2027
+Ce qui fait acheter en haut, ce qui rassure ensuite, la marque à la fin.
 
-**Changement** : la production arrive en janvier, toutes les mentions
-« décembre 2026 » passent à « janvier 2027 ».
+- **Fonds recalés** pour garder l'alternance : Texture en blanc, Questions
+  en gris, Marque en blanc.
+- **Filet en haut de `iz-texture`**, comme `iz-rituel` et `iz-faq` : Routine
+  et Texture se suivent toutes deux en blanc.
+- **`actifs` reste collée à `preuves`** : la règle CSS qui supprime la double
+  marge entre les deux regarde la section suivante.
+- **Photo des preuves du Sérum changée** (main, flacon et pipette) : l'ancienne
+  était aussi celle de la Texture, et les deux sections sont maintenant
+  voisines. Le Masque n'a pas ce doublon.
+- `product.routine.json`, toujours inutilisé, suit le même ordre.
 
-- **Thème** (preprod b1b9b60, prod via PR #9) : défaut du réglage « Date
-  d'expédition » (sous le bouton d'achat, panier, diagnostic), FAQ produit,
-  bandeaux panier (« expédition en janvier »), FAQ générale.
-- **Admin Shopify** (en ligne immédiatement) : méta-description du site
-  (Préférences), politique d'expédition, politique de remboursement,
-  Conditions de vente (article 7).
-- **Klaviyo** : e-mail du flux « Ajout au panier — relance »
-  (`docs/emails/ajout-panier-1.html`).
-- Contrôle sur irizee.com : plus aucune « décembre 2026 » sur l'accueil, les
-  3 fiches, le diagnostic et les politiques.
-- Non fait : prévenir les clients ayant déjà précommandé avec l'annonce
-  « décembre ».
+**À retenir : une maquette de réorganisation se fait sur la vraie page.**
+Réordonner les sections dans l'onglet puis capturer a montré le doublon de
+photo, qu'un schéma n'aurait pas montré.
+
+
+---
+
+## 14/12/2026 — Repasse complète du site : un bug bloquant, une quinzaine d'importants
+
+Revue de tout le thème (relecture du code, parcours des 50 pages en ligne,
+tests en 390 px et 1440 px). Corrigé sur `fix/repasse-bugs` :
+
+- **Menu mobile de l'accueil réduit à 64 px après défilement.** Le flou de la
+  barre (`backdrop-filter`) faisait de `.header` le bloc conteneur du tiroir
+  et de son voile, tous deux en `position: fixed`. Le flou est maintenant
+  porté par `.header::before`.
+- **Menu mobile sous la barre d'achat des fiches.** Le `z-index: 60` était
+  posé sur `.header`, en `position: static` hors accueil : sans effet. C'est
+  le conteneur collant de la section qui remonte (`.iz-menu-ouvert`).
+- **Bouton « Faire le diagnostic » du tiroir : texte noir sur fond noir.**
+  Jamais vu, parce que la barre d'achat ou la pop-up le recouvrait.
+- **FAQPage** : le balisage suit la même source que l'affichage. Le Sérum et
+  le Masque déclaraient à Google les questions de la Routine.
+- **Descriptions échappées deux fois** (`l&amp;#39;`) : `escape_once`.
+  `og:price:amount` sort avec un point.
+- **`/collections/all`** : plus aucun lien du thème n'y mène
+  (`snippets/iz-url-catalogue.liquid`), et la page est en noindex.
+- **Fiche, ordinateur** : la photo collante descend sous le menu quand il
+  réapparaît (`--izp-menu`) ; la barre d'achat s'efface sur les derniers
+  pixels de la page, où elle couvrait « Gérer mes cookies ».
+- **Tiroir panier** : ne reste plus figé si le réseau coupe pendant un
+  changement de quantité.
+- **Diagnostic** : messages de l'étape photo visibles (caméra refusée, photo
+  inexploitable), « Refaire le diagnostic » remet l'étape photo à zéro, une
+  analyse qui répond tard ne ramène plus à l'écran e-mail, le résultat
+  n'attend plus Klaviyo au-delà de 4 s, message propre à l'adresse mal saisie
+  (nouveau réglage `email_saisie`).
+- **Catalogue** : disponibilité du JSON-LD calculée (PreOrder / InStock /
+  OutOfStock) au lieu de « PreOrder » en dur.
+
+**Laissé de côté, à décider :** photos de la fiche au-delà de la cinquième
+inaccessibles sur ordinateur (changement visible, maquette d'abord) ; « Payez
+en 4 × » affiché sous 30 € (plancher PayPal à confirmer) ; pop-up Klaviyo
+posée sur la barre d'achat mobile (réglage Klaviyo) ; service d'analyse photo
+sans limite d'appels ; pixels Meta et GA4 ; mention « ni conservée ni
+transmise » de la photo.
+
+**À retenir : sans thème de test, un correctif de script se vérifie sur la
+vraie page.** On récupère le HTML en ligne, on y applique les mêmes
+remplacements que dans le dépôt, et un navigateur sans fenêtre le sert à la
+place de l'original : le panier, les styles et les données sont les vrais.
+Les gabarits Liquid, eux, se rendent avec LiquidJS et des données d'essai.
+
+---
+
+## 24/12/2026 — La repasse du 14 n'était pas en ligne, et deux textes de l'accueil
+
+Les corrections du 14/12 étaient restées sur le poste, sans commit : le site
+servait toujours l'ancien code (pas de `iz-menu-ouvert`, lien vers
+`/collections/all` sur l'accueil). Envoyées et fusionnées ce jour (PR #37).
+
+**Vérifié en ligne après la fusion**, en émulation mobile 375 px : menu de
+l'accueil ouvert après défilement sur toute la hauteur (812 px au lieu de
+64), bouton « Faire le diagnostic » lisible, « Tout voir » vers
+`/collections/les-soins`. Le reste de la repasse n'a pas été revérifié en
+ligne.
+
+Accueil, sur `fix/accueil-textes` :
+
+- **Durée du diagnostic** : le titre disait « Deux minutes », la FAQ et la
+  page diagnostic « moins d'une minute ». Tranché : « moins d'une minute »
+  partout. Seul le titre de l'accueil changeait.
+- **FAQ** : ajout de « Quand ma commande sera-t-elle expédiée ? », avec la
+  réponse déjà publiée sur les fiches. La date d'expédition n'était visible
+  nulle part sur l'accueil.
+
+**À retenir : « corrigé » dans ce journal ne dit pas « en ligne ».** Une
+entrée précise désormais où en est l'envoi : sur le poste, en PR, ou
+fusionné. Le contrôle le plus court reste de chercher sur le site une chaîne
+propre au correctif.

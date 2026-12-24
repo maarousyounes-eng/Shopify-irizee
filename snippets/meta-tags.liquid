@@ -40,11 +40,15 @@
   # Pages sans contenu propre, qui diluent le site aux yeux de Google :
   # - la collection « Page d'accueil » (frontpage) : technique, sans texte,
   #   doublon de /collections/les-soins ;
+  # - /collections/all, que Shopify fabrique d'office : titrée « Produits »,
+  #   sans texte, même doublon. Plus aucun lien du thème n'y mène ;
   # - un blog tant qu'il n'a aucun article (/blogs/actualites).
   # Shopify les met d'office dans le sitemap ; on les garde hors index
   # jusqu'à ce qu'elles aient un vrai contenu.
-  if request.page_type == 'collection' and collection.handle == 'frontpage'
-    assign hors_index = true
+  if request.page_type == 'collection'
+    if collection.handle == 'frontpage' or collection.handle == 'all'
+      assign hors_index = true
+    endif
   endif
   if request.page_type == 'blog' and blog.articles_count == 0
     assign hors_index = true
@@ -82,7 +86,7 @@
   <link rel="apple-touch-icon" href="{{ 'favicon-180.png' | asset_url }}">
 {%- endif -%}
 
-<meta name="description" content="{{ og_description | strip_html | strip_newlines | truncate: 320 | escape }}">
+<meta name="description" content="{{ og_description | strip_html | strip_newlines | truncate: 320 | escape_once }}">
 
 {%- if hors_index -%}
   <meta name="robots" content="noindex, follow">
@@ -90,9 +94,9 @@
 
 <meta property="og:site_name" content="{{ shop.name }}">
 <meta property="og:url" content="{{ og_url }}">
-<meta property="og:title" content="{{ og_title | escape }}">
+<meta property="og:title" content="{{ og_title | escape_once }}">
 <meta property="og:type" content="{{ og_type }}">
-<meta property="og:description" content="{{ og_description | strip_html | strip_newlines | truncate: 320 | escape }}">
+<meta property="og:description" content="{{ og_description | strip_html | strip_newlines | truncate: 320 | escape_once }}">
 <meta property="og:locale" content="{{ request.locale.iso_code }}">
 
 {%- if image_partage != blank -%}
@@ -100,21 +104,44 @@
   <meta property="og:image:secure_url" content="https:{{ image_partage | image_url: width: 1200 }}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="{{ 1200 | times: image_partage.height | divided_by: image_partage.width }}">
-  <meta property="og:image:alt" content="{{ image_partage.alt | default: og_title | escape }}">
+  <meta property="og:image:alt" content="{{ image_partage.alt | default: og_title | escape_once }}">
 {%- endif -%}
 
 {%- if request.page_type == 'product' -%}
+  {%- comment -%}
+    Shopify écrit « InStock » dès qu'un produit peut s'acheter, précommande
+    comprise. Google compare cette valeur à ce que dit la fiche (« Expédition
+    à partir de… ») et à ce que reçoit Merchant Center : un écart entre les
+    trois fait refuser le produit dans Google Shopping. En précommande on
+    annonce donc « PreOrder ».
+
+    Le filtre échappe les barres obliques, d'où le `\/` dans la chaîne.
+    La règle porte sur la variante affichée : suffisant tant que chaque soin
+    n'a qu'une variante.
+  {%- endcomment -%}
+  {%- capture donnees_precommande -%}
+    {%- render 'iz-precommande', variante: product.selected_or_first_available_variant -%}
+  {%- endcapture -%}
   <script type="application/ld+json">
+    {%- if donnees_precommande != blank %}
+    {{ product | structured_data | replace: 'schema.org\/InStock', 'schema.org\/PreOrder' }}
+    {%- else %}
     {{ product | structured_data }}
+    {%- endif %}
   </script>
 
-  <meta property="og:price:amount" content="{{ product.price | money_without_currency | strip_html }}">
+  {%- comment -%}
+    Open Graph attend un point décimal (« 26.90 ») : le format monétaire de
+    la boutique rendait « 26,90 », que Meta et Pinterest lisent mal.
+  {%- endcomment -%}
+  {%- assign prix_centimes = product.price | modulo: 100 -%}
+  <meta property="og:price:amount" content="{{ product.price | minus: prix_centimes | divided_by: 100 }}.{% if prix_centimes < 10 %}0{% endif %}{{ prix_centimes }}">
   <meta property="og:price:currency" content="{{ cart.currency.iso_code }}">
 {%- endif -%}
 
 <meta name="twitter:card" content="{% if image_partage != blank %}summary_large_image{% else %}summary{% endif %}">
-<meta name="twitter:title" content="{{ og_title | escape }}">
-<meta name="twitter:description" content="{{ og_description | strip_html | strip_newlines | truncate: 200 | escape }}">
+<meta name="twitter:title" content="{{ og_title | escape_once }}">
+<meta name="twitter:description" content="{{ og_description | strip_html | strip_newlines | truncate: 200 | escape_once }}">
 {%- if image_partage != blank -%}
   <meta name="twitter:image" content="https:{{ image_partage | image_url: width: 1200 }}">
 {%- endif -%}

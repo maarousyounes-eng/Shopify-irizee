@@ -255,7 +255,7 @@
     "marque": {
       "type": "iz-marque",
       "settings": {
-        "couleur_fond": "#ebebea",
+        "couleur_fond": "#ffffff",
         "masquer_mobile": false,
         "eyebrow": "Notre marque",
         "titre": "Un besoin, un soin",
@@ -277,10 +277,20 @@
         "taille_texte": 16
       }
     },
+    "preuves": {
+      "type": "iz-preuves",
+      "settings": {
+        "couleur_fond": "#ebebea",
+        "eyebrow": "Formule",
+        "titre": "Preuves scientifiques",
+        "pack_handles": "la-routine",
+        "pack_composants": "masque-rituel-nila, serum-correcteur-eclat"
+      }
+    },
     "faq": {
       "type": "iz-faq",
       "settings": {
-        "couleur_fond": "#ffffff",
+        "couleur_fond": "#ebebea",
         "masquer_mobile": false,
         "eyebrow": "Vos questions",
         "titre": "Ce qu'on nous demande avant d'acheter",
@@ -356,9 +366,10 @@
   "order": [
     "main",
     "engagements",
+    "preuves",
     "rituel",
-    "marque",
     "faq",
+    "marque",
     "newsletter_UgMPLK"
   ]
 }

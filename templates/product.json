@@ -235,7 +235,7 @@
     "texture": {
       "type": "iz-texture",
       "settings": {
-        "couleur_fond": "#ebebea",
+        "couleur_fond": "#ffffff",
         "masquer_mobile": false,
         "eyebrow": "La texture",
         "titre": "",
@@ -328,7 +328,7 @@
     "marque": {
       "type": "iz-marque",
       "settings": {
-        "couleur_fond": "#ebebea",
+        "couleur_fond": "#ffffff",
         "masquer_mobile": false,
         "eyebrow": "Notre marque",
         "titre": "Un besoin, un soin",
@@ -350,6 +350,17 @@
         "taille_texte": 16
       }
     },
+    "preuves": {
+      "type": "iz-preuves",
+      "settings": {
+        "couleur_fond": "#ebebea",
+        "eyebrow": "Formule",
+        "titre": "Preuves scientifiques",
+        "bouton_label": "Ajouter au panier",
+        "pack_handles": "la-routine",
+        "pack_composants": "masque-rituel-nila, serum-correcteur-eclat"
+      }
+    },
     "actifs": {
       "type": "iz-actifs",
       "settings": {
@@ -358,6 +369,7 @@
         "eyebrow": "Formule",
         "titre": "Ce qu'il y a dedans, et pourquoi",
         "bouton_label": "Ajouter au panier",
+        "masquer_prouves": true,
         "largeur_min": 240,
         "gap": 20,
         "padding_carte": 28,
@@ -395,7 +407,7 @@
     "faq": {
       "type": "iz-faq",
       "settings": {
-        "couleur_fond": "#ffffff",
+        "couleur_fond": "#ebebea",
         "masquer_mobile": false,
         "eyebrow": "Vos questions",
         "titre": "Ce qu'on nous demande avant d'acheter",
@@ -532,14 +544,15 @@
   "order": [
     "main",
     "engagements",
-    "texture",
+    "preuves",
+    "actifs",
     "resultats",
     "ugc",
     "rituel",
-    "marque",
-    "actifs",
+    "texture",
     "routine",
     "faq",
+    "marque",
     "newsletter_UgMPLK"
   ]
 }

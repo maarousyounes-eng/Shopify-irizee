@@ -193,6 +193,8 @@
 
   .izt__contenu { display: flex; flex-direction: column; height: 100%; }
   .izt__contenu.is-charge { opacity: 0.6; pointer-events: none; }
+  /* On doit toujours pouvoir sortir du tiroir, requête en cours ou non. */
+  .izt__contenu.is-charge [data-iz-tiroir-fermer] { pointer-events: auto; }
 
   .izt__entete {
     display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
@@ -314,6 +316,8 @@
         ? Promise.resolve(remplacer(sections[section]))
         : rafraichir();
       return pret.catch(function () {}).then(function () {
+        /* Rouvert pendant sa fermeture : le minuteur le masquerait ouvert. */
+        clearTimeout(minuteurFermeture);
         tiroir.hidden = false;
         document.body.classList.add('izt-bloque');
         requestAnimationFrame(function () {
@@ -323,10 +327,13 @@
       });
     }
 
+    var minuteurFermeture;
+
     function fermer() {
       tiroir.classList.remove('is-ouvert');
       document.body.classList.remove('izt-bloque');
-      setTimeout(function () { tiroir.hidden = true; }, 300);
+      clearTimeout(minuteurFermeture);
+      minuteurFermeture = setTimeout(function () { tiroir.hidden = true; }, 300);
       if (dernierFocus && dernierFocus.focus) dernierFocus.focus();
     }
 
@@ -348,6 +355,10 @@
           else return rafraichir();
         })
         .catch(function () { return rafraichir(); })
+        /* Réseau coupé : la relecture échoue elle aussi. Sans ce second
+           filet, `is-charge` restait posé et tout le tiroir, croix
+           comprise, ne répondait plus avant un rechargement de la page. */
+        .catch(function () {})
         .then(function () { contenu().classList.remove('is-charge'); });
     }
 

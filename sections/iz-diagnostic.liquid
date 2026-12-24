@@ -14,6 +14,7 @@
   l'éditeur, pas dans le code.
 {% endcomment %}
 
+{%- capture url_catalogue -%}{%- render 'iz-url-catalogue' -%}{%- endcapture -%}
 {%- liquid
   assign questions = section.blocks | where: 'type', 'question'
   assign resultats = section.blocks | where: 'type', 'resultat'
@@ -26,6 +27,8 @@
 
     Vide, il ne filtre rien : la section s'affiche partout où on la pose.
   endcomment
+  assign accueil_direct = section.settings.accueil_direct
+
   assign page_attendue = section.settings.handle_page | strip
   assign bonne_page = true
   if page_attendue != blank and page.handle != page_attendue
@@ -84,12 +87,19 @@
         <p class="izd__eyebrow">{{ section.settings.eyebrow }}</p>
         <h2 class="izd__titre">{{ section.settings.titre }}</h2>
         <p class="izd__texte">{{ section.settings.texte_sans_js }}</p>
-        <a class="iz-btn iz-btn--primary" href="{{ routes.all_products_collection_url }}">
+        <a class="iz-btn iz-btn--primary" href="{{ url_catalogue }}">
           {{ section.settings.lien_sans_js }}
         </a>
       </noscript>
 
-      {%- comment -%} ---------- Écran 1 : l'accueil ---------- {%- endcomment -%}
+      {%- comment -%}
+        ---------- Écran 1 : l'accueil ----------
+        En mode « question directe », il n'existe pas : l'écran des questions
+        porte lui-même le titre, et la première question est posée dès
+        l'arrivée. Un visiteur venu d'une pub ne lisait pas l'accueil et ne
+        touchait pas « Commencer ».
+      {%- endcomment -%}
+      {%- unless accueil_direct -%}
       <div class="izd__ecran izd__hero" data-izd-ecran="intro">
         {%- comment -%}
           Le surtitre sort de la colonne de gauche et prend la largeur : le
@@ -164,9 +174,46 @@
           </ol>
         {%- endif -%}
       </div>
+      {%- endunless -%}
 
-      {%- comment -%} ---------- Écran 2 : les questions ---------- {%- endcomment -%}
-      <div class="izd__ecran" data-izd-ecran="questions" hidden>
+      {%- comment -%}
+        ---------- Écran 2 : les questions ----------
+        En mode direct, il s'affiche d'emblée avec un en-tête (surtitre, titre,
+        texte). Tant qu'on est à la première question, la classe
+        `izd__accueil--depart` met l'en-tête et la question côte à côte sur
+        ordinateur ; dès la première réponse, l'en-tête s'efface et les
+        questions suivantes retrouvent leur colonne habituelle.
+      {%- endcomment -%}
+      <div
+        class="izd__ecran{% if accueil_direct %} izd__accueil izd__accueil--depart{% endif %}"
+        data-izd-ecran="questions"
+        {% unless accueil_direct %}hidden{% endunless %}
+      >
+        {%- if accueil_direct -%}
+          {%- if section.settings.eyebrow != blank -%}
+            <p class="izd__eyebrow izd__hero-sur izd__accueil-sur">{{ section.settings.eyebrow }}</p>
+          {%- endif -%}
+          <div class="izd__accueil-texte">
+            {%- if section.settings.titre != blank -%}
+              <h1 class="izd__titre">{{ section.settings.titre }}</h1>
+            {%- endif -%}
+            {%- if section.settings.intro != blank -%}
+              <div class="izd__texte izd__accueil-intro">{{ section.settings.intro }}</div>
+            {%- endif -%}
+            {%- if section.settings.mention_accueil != blank -%}
+              <p class="izd__duree izd__accueil-duree">
+                {{ section.settings.mention_accueil | replace: '[n]', questions.size }}
+              </p>
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+
+        {%- comment -%}
+          Enveloppe toujours présente : ouverte dans un `if` et fermée dans un
+          autre, theme check la rejetait. Hors mode direct, elle ne porte aucun
+          style.
+        {%- endcomment -%}
+        <div class="izd__accueil-questions">
         {%- if section.settings.afficher_progression -%}
           <div class="izd__progression">
             <div class="izd__jauge">
@@ -234,6 +281,8 @@
         <button type="button" class="izd__retour" data-izd-retour hidden>
           {{ section.settings.libelle_retour }}
         </button>
+
+        </div>
       </div>
 
       {%- comment -%}
@@ -302,6 +351,14 @@
             <figcaption class="izd__photo-etat" data-izd-photo-etat aria-live="polite"></figcaption>
           </figure>
 
+          {%- comment -%}
+            Les messages qui demandent d'agir (caméra refusée, photo
+            inexploitable) ont leur propre emplacement : la légende de
+            l'aperçu, elle, est masquée avec lui dès que la main est rendue,
+            et le message disparaissait avant d'avoir été lu.
+          {%- endcomment -%}
+          <p class="izd__photo-etat izd__photo-alerte" data-izd-photo-alerte role="status" hidden></p>
+
           <button type="button" class="izd__passer" data-izd-photo-passer>
             {{ section.settings.photo_passer }}
           </button>
@@ -314,9 +371,19 @@
 
       {%- comment -%} ---------- Écran 4 : l'email ---------- {%- endcomment -%}
       <div class="izd__ecran" data-izd-ecran="email" hidden>
+        {%- if section.settings.eyebrow != blank -%}
+          <p class="izd__eyebrow">{{ section.settings.eyebrow }}</p>
+        {%- endif -%}
         <h3 class="izd__titre izd__titre--petit">{{ section.settings.email_titre }}</h3>
         {%- if section.settings.email_texte != blank -%}
           <div class="izd__texte">{{ section.settings.email_texte }}</div>
+        {%- endif -%}
+        {%- comment -%}
+          L'adresse reste obligatoire : la contrepartie annoncée ici donne une
+          raison de la laisser. Le code lui-même part dans l'email Klaviyo.
+        {%- endcomment -%}
+        {%- if section.settings.email_cadeau != blank -%}
+          <div class="izd__texte izd__cadeau">{{ section.settings.email_cadeau }}</div>
         {%- endif -%}
 
         {%- comment -%}
@@ -344,7 +411,7 @@
               {{ section.settings.email_bouton }}
             </button>
           </div>
-          <p class="izd__erreur" data-izd-erreur hidden>{{ section.settings.email_erreur }}</p>
+          <p class="izd__erreur" data-izd-erreur role="alert" hidden>{{ section.settings.email_erreur }}</p>
         </form>
 
         {%- if section.settings.email_moment == 'avant_facultatif' -%}
@@ -354,7 +421,7 @@
         {%- endif -%}
 
         {%- if section.settings.email_mention != blank -%}
-          <p class="izd__mention">{{ section.settings.email_mention }}</p>
+          <div class="izd__mention">{{ section.settings.email_mention }}</div>
         {%- endif -%}
       </div>
 
@@ -760,6 +827,9 @@
       var questions = Array.prototype.slice.call(racine.querySelectorAll('[data-izd-question]'));
       var jauge = racine.querySelector('[data-izd-jauge]');
       var compteur = racine.querySelector('[data-izd-compteur]');
+      // Présent seulement en mode « question directe » : l'en-tête posé à
+      // côté de la première question.
+      var accueil = racine.querySelector('.izd__accueil');
       var retour = racine.querySelector('[data-izd-retour]');
       var momentEmail = racine.getAttribute('data-izd-email');
 
@@ -908,6 +978,7 @@
             .replace('[total]', questions.length);
         }
         if (retour) retour.hidden = index === 0;
+        if (accueil) accueil.classList.toggle('izd__accueil--depart', index === 0);
       };
 
       var montrerQuestion = function () {
@@ -1133,7 +1204,16 @@
         racine.scrollIntoView({ behavior: 'smooth', block: 'start' });
       };
 
+      /* Chaque analyse de photo reçoit un numéro. Quitter l'étape, ou
+         recommencer, en change : une réponse qui arrive après coup n'est
+         plus la courante et ne touche ni au score ni à l'écran affiché.
+         Sans cela, « Continuer sans photo » pendant une analyse lente
+         renvoyait de l'écran du résultat à celui de l'adresse. */
+      var jetonAnalyse = 0;
+      var reinitPhoto = function () {};
+
       var apresPhoto = function () {
+        jetonAnalyse += 1;
         if (momentEmail === 'apres') {
           montrerResultat();
           if (ecrans.email) ecrans.email.hidden = false;
@@ -1159,6 +1239,7 @@
         var champPhoto = racine.querySelector('[data-izd-photo]');
         var etatPhoto = racine.querySelector('[data-izd-photo-etat]');
         var passerPhoto = racine.querySelector('[data-izd-photo-passer]');
+        var alertePhoto = racine.querySelector('[data-izd-photo-alerte]');
         var adresse = {{ section.settings.photo_endpoint | json }};
         var messages = {
           patience: {{ section.settings.photo_patience | json }},
@@ -1201,6 +1282,14 @@
           if (!etatPhoto) return;
           etatPhoto.textContent = texte;
           etatPhoto.hidden = !texte;
+        };
+
+        // `dire` commente l'analyse sous la photo ; `avertir` s'adresse à la
+        // visiteuse quand l'aperçu n'est pas (ou plus) à l'écran.
+        var avertir = function (texte) {
+          if (!alertePhoto) return;
+          alertePhoto.textContent = texte;
+          alertePhoto.hidden = !texte;
         };
 
         // On réduit la photo dans le navigateur avant de l'envoyer : moins
@@ -1249,15 +1338,24 @@
         };
 
         var analyser = function (base64) {
+          jetonAnalyse += 1;
+          var jeton = jetonAnalyse;
+          avertir('');
           lancerAttente();
           champPhoto.disabled = true;
+
+          // Une analyse prend sept à huit secondes. Au-delà de vingt-cinq,
+          // on n'attend plus : le questionnaire décide seul.
+          var coupure = window.AbortController ? new AbortController() : null;
+          var delai = setTimeout(function () { if (coupure) coupure.abort(); }, 25000);
 
           Promise.resolve(base64)
             .then(function (base64) {
               return fetch(adresse, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ image: base64, type: 'image/jpeg' })
+                body: JSON.stringify({ image: base64, type: 'image/jpeg' }),
+                signal: coupure ? coupure.signal : undefined
               });
             })
             .then(function (r) {
@@ -1265,9 +1363,11 @@
               return r.json();
             })
             .then(function (a) {
+              clearTimeout(delai);
+              if (jeton !== jetonAnalyse) return;
               arreterAttente();
               if (a.utilisable === false) {
-                dire(messages.illisible);
+                avertir(messages.illisible);
                 champPhoto.disabled = false;
                 champPhoto.value = '';
                 rendreLaMain();
@@ -1315,10 +1415,12 @@
               apresPhoto();
             })
             .catch(function () {
+              clearTimeout(delai);
+              if (jeton !== jetonAnalyse) return;
               // Une analyse qui échoue ne doit pas retenir le diagnostic.
               arreterAttente();
               dire(messages.erreur);
-              setTimeout(apresPhoto, 1200);
+              setTimeout(function () { if (jeton === jetonAnalyse) apresPhoto(); }, 1200);
             });
         };
 
@@ -1328,8 +1430,10 @@
           var lecteurApercu = new FileReader();
           lecteurApercu.onload = function () { montrerApercu(lecteurApercu.result); };
           lecteurApercu.readAsDataURL(fichier);
+          avertir('');
           reduire(fichier).then(analyser).catch(function () {
-            dire(messages.erreur);
+            avertir(messages.erreur);
+            champPhoto.value = '';
             rendreLaMain();
           });
         });
@@ -1363,11 +1467,12 @@
             if (!media || !media.getUserMedia) {
               // Pas de caméra accessible : on bascule sur le choix de fichier
               // plutôt que de laisser un bouton qui ne fait rien.
-              dire(messages.cameraRefus);
+              avertir(messages.cameraRefus);
               champPhoto.click();
               return;
             }
             dire('');
+            avertir('');
             // Sans format demandé, le téléphone envoie une image paysage en
             // grand champ, recadrée ensuite en portrait : le visage paraît
             // loin. On demande du portrait, assez défini pour recadrer.
@@ -1381,6 +1486,15 @@
               audio: false
             })
               .then(function (f) {
+                // Permission accordée après coup, alors que l'étape a été
+                // quittée : la caméra ne doit pas s'allumer derrière un
+                // autre écran.
+                if (ecrans.photo.hidden) {
+                  f.getTracks().forEach(function (piste) { piste.stop(); });
+                  return;
+                }
+                // Deux demandes à la suite : on ne garde qu'un flux ouvert.
+                if (flux) flux.getTracks().forEach(function (piste) { piste.stop(); });
                 flux = f;
                 if (!video) return;
                 // Zoom de la caméra quand le navigateur le propose (Chrome
@@ -1407,11 +1521,14 @@
                 video.srcObject = f;
                 var lecture = video.play();
                 if (lecture && lecture.catch) {
-                  lecture.catch(function () { dire(messages.cameraRefus); });
+                  lecture.catch(function () {
+                    couperCamera();
+                    avertir(messages.cameraRefus);
+                  });
                 }
               })
               .catch(function () {
-                dire(messages.cameraRefus);
+                avertir(messages.cameraRefus);
               });
           });
         }
@@ -1446,6 +1563,19 @@
 
         // La caméra reste allumée si l'on quitte l'étape autrement.
         if (passerPhoto) passerPhoto.addEventListener('click', couperCamera);
+
+        // « Refaire le diagnostic » : l'étape photo repart de zéro. Sinon elle
+        // montrait la photo du premier passage, champ désactivé, sans aucun
+        // bouton pour en prendre une autre.
+        reinitPhoto = function () {
+          jetonAnalyse += 1;
+          couperCamera();
+          rendreLaMain();
+          champPhoto.disabled = false;
+          champPhoto.value = '';
+          dire('');
+          avertir('');
+        };
       }
 
       var demarrer = racine.querySelector('[data-izd-demarrer]');
@@ -1489,8 +1619,15 @@
           recomposerProfil();
 
           if (index + 1 < questions.length) {
+            // En quittant la première question, l'en-tête s'efface et la
+            // page remonte d'autant : on ramène le haut du questionnaire à
+            // l'écran s'il en était sorti.
+            var quitteDepart = accueil && index === 0;
             index += 1;
             montrerQuestion();
+            if (quitteDepart && racine.getBoundingClientRect().top < 0) {
+              racine.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
           } else {
             index = questions.length;
             majProgression();
@@ -1526,9 +1663,10 @@
           qualitePhoto = '';
           rousseur = false;
           photoComptee = false;
+          reinitPhoto();
           index = 0;
           montrerQuestion();
-          afficher('intro');
+          afficher(ecrans.intro ? 'intro' : 'questions');
           racine.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
       });
@@ -1557,6 +1695,7 @@
         }
       }
       var messagesEmail = {
+        saisie: {{ section.settings.email_saisie | json }},
         invalide: {{ section.settings.email_invalide | json }},
         panne: {{ section.settings.email_erreur | json }}
       };
@@ -1583,7 +1722,9 @@
           // `novalidate` nous laisse la main : on vérifie nous-mêmes plutôt
           // que de subir le message du navigateur par-dessus le nôtre.
           if (arobase < 1 || adresse.indexOf('.', arobase) < arobase + 2) {
-            direErreur(messagesEmail.invalide);
+            // Message propre à la saisie : celui de Klaviyo annonce « Voici
+            // tout de même votre résultat », alors qu'ici on reste sur place.
+            direErreur(messagesEmail.saisie);
             if (champ) champ.focus();
             return;
           }
@@ -1648,19 +1789,32 @@
             }
           };
 
+          // Un envoi d'adresse ne retient jamais le résultat : sur un réseau
+          // qui traîne, la requête pouvait rester pendante et l'écran figé,
+          // bouton désactivé. Passé quatre secondes on affiche le résultat ;
+          // `keepalive` laisse l'envoi se terminer derrière.
+          var conclu = false;
+          var conclure = function () {
+            if (conclu) return;
+            conclu = true;
+            suiteEmail(bouton);
+          };
+          setTimeout(conclure, 4000);
+
           fetch('https://a.klaviyo.com/client/subscriptions/?company_id=' + encodeURIComponent(cleKlaviyo), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', revision: '2024-10-15' },
-            body: JSON.stringify(corps)
+            body: JSON.stringify(corps),
+            keepalive: true
           })
             .then(function (r) {
               // Klaviyo répond 202 : la demande est prise, elle sera traitée.
-              if (!r.ok) direErreur(messagesEmail.invalide);
+              if (!r.ok && !conclu) direErreur(messagesEmail.invalide);
             })
             .catch(function () {
-              direErreur(messagesEmail.panne);
+              if (!conclu) direErreur(messagesEmail.panne);
             })
-            .then(function () { suiteEmail(bouton); });
+            .then(conclure);
         });
       }
 
@@ -1843,6 +1997,64 @@
     margin: 1.2rem 0 0;
   }
 
+  /* ---------- Mode « question directe » ----------
+
+     La première question remplace l'accueil. Sur ordinateur, l'en-tête et la
+     question se tiennent côte à côte, dans la grille de l'ancien accueil ;
+     sur mobile, le titre rapetisse et la question monte sous lui, pour tenir
+     dans le premier écran. Après la première réponse, l'en-tête disparaît. */
+
+  /* Le menu colle en haut de page : sans cette marge, chaque écran ramené
+     en haut passait son titre sous le menu. */
+  .izd { scroll-margin-top: 9rem; }
+
+  .izd__accueil-sur,
+  .izd__accueil-texte { display: none; }
+
+  .izd__accueil--depart .izd__accueil-sur,
+  .izd__accueil--depart .izd__accueil-texte { display: block; }
+
+  [data-izd-ecran="questions"].izd__accueil--depart {
+    max-width: none;
+    display: grid;
+    grid-template-columns: minmax(0, 50rem) minmax(0, 1fr);
+    column-gap: clamp(3rem, 6vw, 7rem);
+    row-gap: clamp(2.4rem, 4vw, 3.6rem);
+    align-items: start;
+  }
+
+  .izd__accueil[hidden] { display: none; }
+
+  .izd__accueil .izd__titre {
+    font-size: clamp(calc(var(--izd-titre) * 1.1), 3.4vw, calc(var(--izd-titre) * 1.6));
+    max-width: 20ch;
+    margin-bottom: 2rem;
+  }
+
+  .izd__accueil-intro { max-width: 100%; }
+  .izd__accueil-duree { margin: 2rem 0 0; }
+
+  @media (max-width: 989px) {
+    [data-izd-ecran="questions"].izd__accueil--depart {
+      grid-template-columns: minmax(0, 1fr);
+      max-width: 54rem;
+      margin-inline: auto;
+      row-gap: 2rem;
+    }
+
+    /* Les enfants de l'en-tête deviennent des cases de la grille : la mention
+       de durée peut ainsi passer sous les réponses. */
+    .izd__accueil--depart .izd__accueil-texte { display: contents; }
+    .izd__accueil .izd__titre { font-size: calc(var(--izd-titre) * 0.7); margin: 0; }
+    .izd__accueil-intro { display: none; }
+    .izd__accueil-questions { order: 2; }
+    .izd__accueil-duree { order: 3; margin: -0.8rem 0 0; }
+  }
+
+  /* La contrepartie de l'adresse, sous le texte de l'écran email. */
+  .izd__cadeau { margin-top: 1.2rem; }
+  .izd__cadeau strong { color: var(--izd-accent); }
+
   /* ---------- Les questions ---------- */
 
   .izd__progression {
@@ -1976,6 +2188,13 @@
   }
 
   .izd__photo-etat:empty { display: none; }
+
+  .izd__photo-alerte {
+    margin-top: 1.6rem;
+    color: var(--izd-encre);
+  }
+
+  .izd__photo-alerte[hidden] { display: none; }
 
   .izd__observation {
     font-family: var(--izd-texte-famille);
@@ -2793,6 +3012,20 @@
       "default": "[n] questions, moins d'une minute."
     },
     {
+      "type": "checkbox",
+      "id": "accueil_direct",
+      "label": "Poser la première question dès l'arrivée",
+      "info": "Remplace l'écran d'accueil et son bouton : le titre et la première question s'affichent ensemble.",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "mention_accueil",
+      "label": "Mention sous la première question",
+      "info": "[n] est remplacé par le nombre de questions. Utilisée quand la première question est posée dès l'arrivée.",
+      "default": "[n] questions, moins d'une minute. Votre routine à la fin, et −10 % pour les nouveaux clients."
+    },
+    {
       "type": "text",
       "id": "cta_demarrer",
       "label": "Bouton de départ",
@@ -2980,6 +3213,13 @@
       "default": "<p>Nous gardons votre résultat de côté et vous envoyons nos conseils. Votre routine s'affiche juste après, sur cette page.</p>"
     },
     {
+      "type": "richtext",
+      "id": "email_cadeau",
+      "label": "Contrepartie de l'email",
+      "info": "Affichée sous le texte. Le code part une heure après, par le flux Klaviyo « Diagnostic — code -10 % » : code unique BIENVENUE10, une utilisation, valable 30 jours.",
+      "default": "<p>Nouveau client ? <strong>−10 % sur votre première commande</strong>, envoyé par email.</p>"
+    },
+    {
       "type": "text",
       "id": "email_placeholder",
       "label": "Champ email",
@@ -2996,6 +3236,13 @@
       "id": "email_passer",
       "label": "Lien pour passer",
       "default": "Voir mon résultat sans donner mon email"
+    },
+    {
+      "type": "text",
+      "id": "email_saisie",
+      "label": "Adresse mal saisie",
+      "info": "Affiché quand le champ est vide ou incomplet. Le résultat n'est pas encore montré.",
+      "default": "Saisissez une adresse e-mail valide pour voir votre résultat."
     },
     {
       "type": "text",

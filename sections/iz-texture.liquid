@@ -87,6 +87,12 @@
 {%- endif -%}
 
 {% stylesheet %}
+  /* Même filet que `iz-rituel` et `iz-faq` : la section peut suivre une
+     section de même fond sans se confondre avec elle. */
+  .iz-texture {
+    border-top: 1px solid var(--iz-line);
+  }
+
   .iz-texture__inner {
     max-width: var(--iz-container, 1320px);
     margin-inline: auto;
