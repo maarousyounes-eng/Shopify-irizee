@@ -1247,3 +1247,31 @@ vraie page.** On récupère le HTML en ligne, on y applique les mêmes
 remplacements que dans le dépôt, et un navigateur sans fenêtre le sert à la
 place de l'original : le panier, les styles et les données sont les vrais.
 Les gabarits Liquid, eux, se rendent avec LiquidJS et des données d'essai.
+
+---
+
+## 24/12/2026 — La repasse du 14 n'était pas en ligne, et deux textes de l'accueil
+
+Les corrections du 14/12 étaient restées sur le poste, sans commit : le site
+servait toujours l'ancien code (pas de `iz-menu-ouvert`, lien vers
+`/collections/all` sur l'accueil). Envoyées et fusionnées ce jour (PR #37).
+
+**Vérifié en ligne après la fusion**, en émulation mobile 375 px : menu de
+l'accueil ouvert après défilement sur toute la hauteur (812 px au lieu de
+64), bouton « Faire le diagnostic » lisible, « Tout voir » vers
+`/collections/les-soins`. Le reste de la repasse n'a pas été revérifié en
+ligne.
+
+Accueil, sur `fix/accueil-textes` :
+
+- **Durée du diagnostic** : le titre disait « Deux minutes », la FAQ et la
+  page diagnostic « moins d'une minute ». Tranché : « moins d'une minute »
+  partout. Seul le titre de l'accueil changeait.
+- **FAQ** : ajout de « Quand ma commande sera-t-elle expédiée ? », avec la
+  réponse déjà publiée sur les fiches. La date d'expédition n'était visible
+  nulle part sur l'accueil.
+
+**À retenir : « corrigé » dans ce journal ne dit pas « en ligne ».** Une
+entrée précise désormais où en est l'envoi : sur le poste, en PR, ou
+fusionné. Le contrôle le plus court reste de chercher sur le site une chaîne
+propre au correctif.
