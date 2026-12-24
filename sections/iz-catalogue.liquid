@@ -206,6 +206,23 @@
         "numberOfItems": {{ collection.products.size }},
         "itemListElement": [
           {%- for produit in collection.products -%}
+            {%- comment -%}
+              Même règle que la fiche produit : « PreOrder » seulement tant
+              que le soin est réellement en précommande. Écrite en dur, la
+              valeur serait restée fausse à l'arrivée du stock.
+            {%- endcomment -%}
+            {%- capture en_precommande -%}
+              {%- render 'iz-precommande', variante: produit.selected_or_first_available_variant -%}
+            {%- endcapture -%}
+            {%- liquid
+              assign disponibilite = 'https://schema.org/OutOfStock'
+              if produit.available
+                assign disponibilite = 'https://schema.org/InStock'
+                if en_precommande != blank
+                  assign disponibilite = 'https://schema.org/PreOrder'
+                endif
+              endif
+            -%}
             {
               "@type": "ListItem",
               "position": {{ forloop.index }},
@@ -220,7 +237,7 @@
                   "@type": "Offer",
                   "price": {{ produit.price | divided_by: 100.0 | json }},
                   "priceCurrency": {{ cart.currency.iso_code | json }},
-                  "availability": {% if produit.available %}"https://schema.org/PreOrder"{% else %}"https://schema.org/OutOfStock"{% endif %}
+                  "availability": {{ disponibilite | json }}
                 }
               }
             }{%- unless forloop.last -%},{%- endunless -%}

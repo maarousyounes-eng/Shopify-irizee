@@ -1199,3 +1199,51 @@ Ce qui fait acheter en haut, ce qui rassure ensuite, la marque à la fin.
 Réordonner les sections dans l'onglet puis capturer a montré le doublon de
 photo, qu'un schéma n'aurait pas montré.
 
+
+---
+
+## 14/12/2026 — Repasse complète du site : un bug bloquant, une quinzaine d'importants
+
+Revue de tout le thème (relecture du code, parcours des 50 pages en ligne,
+tests en 390 px et 1440 px). Corrigé sur `fix/repasse-bugs` :
+
+- **Menu mobile de l'accueil réduit à 64 px après défilement.** Le flou de la
+  barre (`backdrop-filter`) faisait de `.header` le bloc conteneur du tiroir
+  et de son voile, tous deux en `position: fixed`. Le flou est maintenant
+  porté par `.header::before`.
+- **Menu mobile sous la barre d'achat des fiches.** Le `z-index: 60` était
+  posé sur `.header`, en `position: static` hors accueil : sans effet. C'est
+  le conteneur collant de la section qui remonte (`.iz-menu-ouvert`).
+- **Bouton « Faire le diagnostic » du tiroir : texte noir sur fond noir.**
+  Jamais vu, parce que la barre d'achat ou la pop-up le recouvrait.
+- **FAQPage** : le balisage suit la même source que l'affichage. Le Sérum et
+  le Masque déclaraient à Google les questions de la Routine.
+- **Descriptions échappées deux fois** (`l&amp;#39;`) : `escape_once`.
+  `og:price:amount` sort avec un point.
+- **`/collections/all`** : plus aucun lien du thème n'y mène
+  (`snippets/iz-url-catalogue.liquid`), et la page est en noindex.
+- **Fiche, ordinateur** : la photo collante descend sous le menu quand il
+  réapparaît (`--izp-menu`) ; la barre d'achat s'efface sur les derniers
+  pixels de la page, où elle couvrait « Gérer mes cookies ».
+- **Tiroir panier** : ne reste plus figé si le réseau coupe pendant un
+  changement de quantité.
+- **Diagnostic** : messages de l'étape photo visibles (caméra refusée, photo
+  inexploitable), « Refaire le diagnostic » remet l'étape photo à zéro, une
+  analyse qui répond tard ne ramène plus à l'écran e-mail, le résultat
+  n'attend plus Klaviyo au-delà de 4 s, message propre à l'adresse mal saisie
+  (nouveau réglage `email_saisie`).
+- **Catalogue** : disponibilité du JSON-LD calculée (PreOrder / InStock /
+  OutOfStock) au lieu de « PreOrder » en dur.
+
+**Laissé de côté, à décider :** photos de la fiche au-delà de la cinquième
+inaccessibles sur ordinateur (changement visible, maquette d'abord) ; « Payez
+en 4 × » affiché sous 30 € (plancher PayPal à confirmer) ; pop-up Klaviyo
+posée sur la barre d'achat mobile (réglage Klaviyo) ; service d'analyse photo
+sans limite d'appels ; pixels Meta et GA4 ; mention « ni conservée ni
+transmise » de la photo.
+
+**À retenir : sans thème de test, un correctif de script se vérifie sur la
+vraie page.** On récupère le HTML en ligne, on y applique les mêmes
+remplacements que dans le dépôt, et un navigateur sans fenêtre le sert à la
+place de l'original : le panier, les styles et les données sont les vrais.
+Les gabarits Liquid, eux, se rendent avec LiquidJS et des données d'essai.

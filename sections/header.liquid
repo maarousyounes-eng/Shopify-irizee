@@ -179,6 +179,15 @@
     #shopify-section-{{ section.id }} .header {
       position: static;
     }
+
+    /* Tout le menu vit dans le contexte d'empilement de ce conteneur. Tiroir
+       ouvert, c'est donc lui qu'il faut remonter : le `z-index` de `.header`,
+       en `position: static` ici, n'a aucun effet, et la barre d'achat fixe
+       des fiches (20) comme celle du diagnostic (30) passaient devant le bas
+       du tiroir. */
+    #shopify-section-{{ section.id }}.iz-menu-ouvert {
+      z-index: 60;
+    }
   {%- endunless -%}
 
   /* Réglages mobiles : indépendants des valeurs ordinateur ci-dessus */
@@ -314,7 +323,7 @@
       </a>
     {% endif %}
 
-    <a href="{{ routes.cart_url }}" class="header__cart">
+    <a href="{{ routes.cart_url }}" class="header__cart" aria-label="Panier">
       {% if cart.item_count > 0 %}
         <sup>{{ cart.item_count }}</sup>
       {% endif %}
@@ -355,7 +364,11 @@
       new MutationObserver(function () {
         var ouvert = menu.hasAttribute('open');
         document.body.style.overflow = ouvert ? 'hidden' : '';
-        if (barre) barre.classList.toggle('header--menu-ouvert', ouvert);
+        if (barre) {
+          barre.classList.toggle('header--menu-ouvert', ouvert);
+          var conteneur = barre.closest('.shopify-section');
+          if (conteneur) conteneur.classList.toggle('iz-menu-ouvert', ouvert);
+        }
       }).observe(menu, { attributes: true, attributeFilter: ['open'] });
     }
   })();
@@ -487,9 +500,25 @@
     width: var(--header-scrolled-logo-width, 84px);
   }
 
-  .header--overlay.header--scrolled.header--blur {
+  /* Le flou est porté par un pseudo-élément, pas par `.header` lui-même :
+     un `backdrop-filter` fait de son élément le bloc conteneur de ses
+     descendants en `position: fixed`. Posé sur `.header`, il réduisait le
+     tiroir du menu mobile et son voile à la hauteur de la barre (64 px) dès
+     que la page avait défilé. */
+  .header--overlay.header--blur::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
     backdrop-filter: blur(var(--header-blur));
     -webkit-backdrop-filter: blur(var(--header-blur));
+    transition: opacity 0.3s ease;
+  }
+
+  .header--overlay.header--scrolled.header--blur::before {
+    opacity: 1;
   }
 
   /* Hors accueil, il n'y a pas d'image de une sous le menu : rien à laisser
@@ -891,6 +920,13 @@
     font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
+  }
+
+  /* `.header .header__mobile-menu a` impose l'encre du site à tous les liens
+     du tiroir, bouton compris : son texte sortait noir sur fond noir, donc
+     invisible. Ce sélecteur plus précis lui rend sa couleur. */
+  .header .header__mobile-menu .header__mobile-cta {
+    color: var(--color-background);
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -9,6 +9,7 @@
   meilleure façon de récolter un litige.
 {% endcomment %}
 
+{%- capture url_catalogue -%}{%- render 'iz-url-catalogue' -%}{%- endcapture -%}
 {% style %}
   {{ section.settings.police_titre | font_face: font_display: 'swap' }}
   {{ section.settings.police_titre | font_modify: 'weight', 'bolder' | font_face: font_display: 'swap' }}
@@ -43,7 +44,7 @@
     {%- if cart.item_count == 0 -%}
       <div class="izp__vide">
         <p class="izp__texte">{{ section.settings.texte_vide }}</p>
-        <a class="iz-btn iz-btn--primary" href="{{ routes.all_products_collection_url }}">
+        <a class="iz-btn iz-btn--primary" href="{{ url_catalogue }}">
           {{ section.settings.libelle_vide }}
         </a>
       </div>
@@ -178,7 +179,7 @@
             </ul>
           {%- endif -%}
 
-          <a class="izp__continuer" href="{{ routes.all_products_collection_url }}">
+          <a class="izp__continuer" href="{{ url_catalogue }}">
             {{ section.settings.libelle_continuer }}
           </a>
         </aside>

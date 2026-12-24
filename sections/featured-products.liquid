@@ -1,3 +1,4 @@
+{%- capture url_catalogue -%}{%- render 'iz-url-catalogue' -%}{%- endcapture -%}
 {% style %}
   {{ section.settings.heading_font | font_face: font_display: 'swap' }}
   {{ section.settings.heading_font | font_modify: 'weight', 'bolder' | font_face: font_display: 'swap' }}
@@ -119,7 +120,7 @@
 
     {% if section.settings.button_label != blank %}
       <div class="featured-products__cta">
-        <a href="{{ section.settings.button_link | default: routes.all_products_collection_url }}" class="featured-products__button">
+        <a href="{{ section.settings.button_link | default: url_catalogue }}" class="featured-products__button">
           {{ section.settings.button_label }}
         </a>
       </div>
