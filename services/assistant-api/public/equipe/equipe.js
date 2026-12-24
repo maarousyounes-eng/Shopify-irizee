@@ -125,6 +125,8 @@
     $('ecran-connexion').hidden = true;
     $('ecran-mdp').hidden = true;
     $('appli').hidden = false;
+    // Pose la mise en page de la vue en cours (une ou deux colonnes).
+    if (etat.vue !== 'conversation') montrer(etat.vue);
     recevoirListe(liste);
     demarrer();
   }
@@ -219,10 +221,38 @@
   });
 
   /* ---------- Navigation ---------- */
+  /* Sur grand écran, la liste des demandes et la conversation tiennent côte
+     à côte, et le menu passe à gauche avec la disponibilité, les alertes et
+     la déconnexion. Sur téléphone, rien ne change : un écran à la fois. */
+  var large = window.matchMedia('(min-width: 960px)');
+  function placer() {
+    var demandes = $('ecran-demandes');
+    if (large.matches) {
+      $('barre-etat').appendChild($('dispo'));
+      $('barre-etat').appendChild($('bandeau'));
+      $('barre-pied').appendChild($('alertes'));
+      $('barre-pied').appendChild($('alertes-etat'));
+      $('barre-pied').appendChild($('sortir'));
+      $('ecran-conversation').querySelector('.tete').appendChild($('conv-clore'));
+    } else {
+      demandes.querySelector('.tete').appendChild($('dispo'));
+      demandes.insertBefore($('bandeau'), $('erreur-liste'));
+      demandes.appendChild($('alertes'));
+      demandes.appendChild($('sortir'));
+      $('conv-pied').querySelector('.actions').appendChild($('conv-clore'));
+    }
+  }
   function montrer(vue) {
     etat.vue = vue;
-    $('ecran-demandes').hidden = vue !== 'demandes';
-    $('ecran-conversation').hidden = vue !== 'conversation';
+    // Côte à côte : la liste reste visible avec la conversation ouverte
+    // depuis elle, et la colonne de droite attend un choix sinon.
+    var duo = large.matches && (vue === 'demandes' || (vue === 'conversation' && etat.origine === 'demandes'));
+    var sansChoix = duo && vue === 'demandes';
+    $('appli').toggleAttribute('data-duo', duo);
+    $('ecran-demandes').hidden = !(vue === 'demandes' || duo);
+    $('ecran-conversation').hidden = !(vue === 'conversation' || duo);
+    $('ecran-conversation').classList.toggle('est-vide', sansChoix);
+    $('conv-vide').hidden = !sansChoix;
     $('ecran-suivi').hidden = vue !== 'suivi';
     $('ecran-theme').hidden = vue !== 'theme';
     // Une conversation garde allumée la section d'où elle a été ouverte.
@@ -233,7 +263,11 @@
     });
     if (vue !== 'conversation') { etat.ouverte = null; clearInterval(minuteries.conv); }
     window.scrollTo(0, 0);
+    if (vue === 'suivi' || vue === 'theme') $('ecran-' + vue).scrollTop = 0;
+    if (duo) dessinerListe();
   }
+  placer();
+  large.addEventListener('change', function () { placer(); montrer(etat.vue); });
   document.querySelectorAll('.barre__lien').forEach(function (b) {
     b.addEventListener('click', function () {
       montrer(b.dataset.vue);
@@ -252,8 +286,9 @@
   function rangDe(c) { return c.etat === 'direct' ? 'en_cours' : c.etat === 'close' ? 'closes' : 'a_repondre'; }
 
   function carteDemande(c) {
-    var b = el('button', 'demande' + (c.equipe_lu ? '' : ' non-lue'));
+    var b = el('button', 'demande' + (c.equipe_lu ? '' : ' non-lue') + (c.id === etat.ouverte ? ' est-ouverte' : ''));
     b.type = 'button';
+    if (c.id === etat.ouverte) b.setAttribute('aria-current', 'true');
     var haut = el('span', 'demande__haut');
     haut.appendChild(el('b', null, c.email || 'Sans e-mail'));
     haut.appendChild(el('span', null, heure(c.demande_le || c.maj_le)));
@@ -271,6 +306,14 @@
     var li = el('li');
     li.appendChild(b);
     return li;
+  }
+
+  // Range la liste sur l'onglet où se trouve la conversation ouverte.
+  function suivreOuverte() {
+    var d = etat.liste;
+    if (!d || !etat.ouverte) return;
+    var c = d.demandes.concat(d.closes).filter(function (x) { return x.id === etat.ouverte; })[0];
+    if (c && rangDe(c) !== etat.onglet) { etat.onglet = rangDe(c); dessinerListe(); }
   }
 
   function dessinerListe() {
@@ -297,6 +340,7 @@
     $('dispo-libelle').textContent = d.disponible ? 'Disponible' : 'Indisponible';
     var bandeau = $('bandeau');
     bandeau.className = 'bandeau' + (d.disponible ? ' est-dispo' : '');
+    $('barre-etat').classList.toggle('est-dispo', Boolean(d.disponible));
     bandeau.textContent = d.disponible
       ? 'Les clients voient : « Une personne vous répond ici. » Gardez cette page ouverte, même dans un autre onglet : fermée plus de deux minutes, ils sont orientés vers l\'e-mail.'
       : 'Les clients voient : « L\'équipe vous répond par e-mail sous 48 heures ouvrées. »';
@@ -337,7 +381,12 @@
     etat.connus = ids;
     etat.liste = d;
     dessinerListe();
-    $('alertes').hidden = !('Notification' in window) || Notification.permission !== 'default';
+    montrerAlertes();
+  }
+  function montrerAlertes() {
+    var droit = 'Notification' in window ? Notification.permission : '';
+    $('alertes').hidden = droit !== 'default';
+    $('alertes-etat').hidden = droit !== 'granted';
   }
 
   function chargerListe() {
@@ -357,7 +406,7 @@
     }).catch(function (e) { signaler('erreur-liste', messageDe(e)); });
   });
   $('alertes').addEventListener('click', function () {
-    Notification.requestPermission().then(function () { $('alertes').hidden = true; });
+    Notification.requestPermission().then(montrerAlertes);
   });
 
   /* ---------- Une conversation ---------- */
@@ -425,7 +474,11 @@
         '?subject=' + encodeURIComponent('Votre demande à Irizée' + (c.commande ? ' (commande ' + c.commande + ')' : '')) +
         '&body=' + encodeURIComponent('Bonjour,\n\nVous nous avez écrit sur irizee.com' + (c.demande ? ' :\n« ' + c.demande + ' »' : '.') + '\n\n');
     }
-    if (d.messages.length) window.scrollTo(0, document.body.scrollHeight);
+    if (d.messages.length) {
+      window.scrollTo(0, document.body.scrollHeight);
+      // Sur grand écran, c'est le fil qui défile, pas la page.
+      $('conv-corps').scrollTop = $('conv-corps').scrollHeight;
+    }
   }
 
   function rafraichirConversation(premier) {
@@ -447,7 +500,10 @@
     etat.dernier = 0;
     montrer('conversation');
     etat.ouverte = id;
-    rafraichirConversation(true);
+    dessinerListe();
+    // Côte à côte, la liste doit montrer tout de suite que la demande est lue.
+    var lue = rafraichirConversation(true);
+    if (large.matches && lue) lue.then(chargerListe);
     clearInterval(minuteries.conv);
     minuteries.conv = setInterval(function () { if (!document.hidden) rafraichirConversation(false); }, 4000);
   }
@@ -462,6 +518,8 @@
     appeler('repondre', { id: etat.ouverte, texte: texte }).then(function (d) {
       champ.value = '';
       if (!d.sur_le_site) signaler('erreur-conv', "Le client n'est plus sur le site : envoyez-lui aussi cette réponse par e-mail.");
+      // Côte à côte, la liste suit : la demande passe dans « En cours ».
+      if (large.matches) chargerListe().then(suivreOuverte);
       return rafraichirConversation(false);
     }).catch(function (e) { signaler('erreur-conv', messageDe(e)); })
       .then(function () { bouton.disabled = false; });
