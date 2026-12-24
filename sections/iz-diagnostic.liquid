@@ -14,6 +14,7 @@
   l'éditeur, pas dans le code.
 {% endcomment %}
 
+{%- capture url_catalogue -%}{%- render 'iz-url-catalogue' -%}{%- endcapture -%}
 {%- liquid
   assign questions = section.blocks | where: 'type', 'question'
   assign resultats = section.blocks | where: 'type', 'resultat'
@@ -86,7 +87,7 @@
         <p class="izd__eyebrow">{{ section.settings.eyebrow }}</p>
         <h2 class="izd__titre">{{ section.settings.titre }}</h2>
         <p class="izd__texte">{{ section.settings.texte_sans_js }}</p>
-        <a class="iz-btn iz-btn--primary" href="{{ routes.all_products_collection_url }}">
+        <a class="iz-btn iz-btn--primary" href="{{ url_catalogue }}">
           {{ section.settings.lien_sans_js }}
         </a>
       </noscript>
@@ -350,6 +351,14 @@
             <figcaption class="izd__photo-etat" data-izd-photo-etat aria-live="polite"></figcaption>
           </figure>
 
+          {%- comment -%}
+            Les messages qui demandent d'agir (caméra refusée, photo
+            inexploitable) ont leur propre emplacement : la légende de
+            l'aperçu, elle, est masquée avec lui dès que la main est rendue,
+            et le message disparaissait avant d'avoir été lu.
+          {%- endcomment -%}
+          <p class="izd__photo-etat izd__photo-alerte" data-izd-photo-alerte role="status" hidden></p>
+
           <button type="button" class="izd__passer" data-izd-photo-passer>
             {{ section.settings.photo_passer }}
           </button>
@@ -402,7 +411,7 @@
               {{ section.settings.email_bouton }}
             </button>
           </div>
-          <p class="izd__erreur" data-izd-erreur hidden>{{ section.settings.email_erreur }}</p>
+          <p class="izd__erreur" data-izd-erreur role="alert" hidden>{{ section.settings.email_erreur }}</p>
         </form>
 
         {%- if section.settings.email_moment == 'avant_facultatif' -%}
@@ -412,7 +421,7 @@
         {%- endif -%}
 
         {%- if section.settings.email_mention != blank -%}
-          <p class="izd__mention">{{ section.settings.email_mention }}</p>
+          <div class="izd__mention">{{ section.settings.email_mention }}</div>
         {%- endif -%}
       </div>
 
@@ -1195,7 +1204,16 @@
         racine.scrollIntoView({ behavior: 'smooth', block: 'start' });
       };
 
+      /* Chaque analyse de photo reçoit un numéro. Quitter l'étape, ou
+         recommencer, en change : une réponse qui arrive après coup n'est
+         plus la courante et ne touche ni au score ni à l'écran affiché.
+         Sans cela, « Continuer sans photo » pendant une analyse lente
+         renvoyait de l'écran du résultat à celui de l'adresse. */
+      var jetonAnalyse = 0;
+      var reinitPhoto = function () {};
+
       var apresPhoto = function () {
+        jetonAnalyse += 1;
         if (momentEmail === 'apres') {
           montrerResultat();
           if (ecrans.email) ecrans.email.hidden = false;
@@ -1221,6 +1239,7 @@
         var champPhoto = racine.querySelector('[data-izd-photo]');
         var etatPhoto = racine.querySelector('[data-izd-photo-etat]');
         var passerPhoto = racine.querySelector('[data-izd-photo-passer]');
+        var alertePhoto = racine.querySelector('[data-izd-photo-alerte]');
         var adresse = {{ section.settings.photo_endpoint | json }};
         var messages = {
           patience: {{ section.settings.photo_patience | json }},
@@ -1263,6 +1282,14 @@
           if (!etatPhoto) return;
           etatPhoto.textContent = texte;
           etatPhoto.hidden = !texte;
+        };
+
+        // `dire` commente l'analyse sous la photo ; `avertir` s'adresse à la
+        // visiteuse quand l'aperçu n'est pas (ou plus) à l'écran.
+        var avertir = function (texte) {
+          if (!alertePhoto) return;
+          alertePhoto.textContent = texte;
+          alertePhoto.hidden = !texte;
         };
 
         // On réduit la photo dans le navigateur avant de l'envoyer : moins
@@ -1311,15 +1338,24 @@
         };
 
         var analyser = function (base64) {
+          jetonAnalyse += 1;
+          var jeton = jetonAnalyse;
+          avertir('');
           lancerAttente();
           champPhoto.disabled = true;
+
+          // Une analyse prend sept à huit secondes. Au-delà de vingt-cinq,
+          // on n'attend plus : le questionnaire décide seul.
+          var coupure = window.AbortController ? new AbortController() : null;
+          var delai = setTimeout(function () { if (coupure) coupure.abort(); }, 25000);
 
           Promise.resolve(base64)
             .then(function (base64) {
               return fetch(adresse, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ image: base64, type: 'image/jpeg' })
+                body: JSON.stringify({ image: base64, type: 'image/jpeg' }),
+                signal: coupure ? coupure.signal : undefined
               });
             })
             .then(function (r) {
@@ -1327,9 +1363,11 @@
               return r.json();
             })
             .then(function (a) {
+              clearTimeout(delai);
+              if (jeton !== jetonAnalyse) return;
               arreterAttente();
               if (a.utilisable === false) {
-                dire(messages.illisible);
+                avertir(messages.illisible);
                 champPhoto.disabled = false;
                 champPhoto.value = '';
                 rendreLaMain();
@@ -1377,10 +1415,12 @@
               apresPhoto();
             })
             .catch(function () {
+              clearTimeout(delai);
+              if (jeton !== jetonAnalyse) return;
               // Une analyse qui échoue ne doit pas retenir le diagnostic.
               arreterAttente();
               dire(messages.erreur);
-              setTimeout(apresPhoto, 1200);
+              setTimeout(function () { if (jeton === jetonAnalyse) apresPhoto(); }, 1200);
             });
         };
 
@@ -1390,8 +1430,10 @@
           var lecteurApercu = new FileReader();
           lecteurApercu.onload = function () { montrerApercu(lecteurApercu.result); };
           lecteurApercu.readAsDataURL(fichier);
+          avertir('');
           reduire(fichier).then(analyser).catch(function () {
-            dire(messages.erreur);
+            avertir(messages.erreur);
+            champPhoto.value = '';
             rendreLaMain();
           });
         });
@@ -1425,11 +1467,12 @@
             if (!media || !media.getUserMedia) {
               // Pas de caméra accessible : on bascule sur le choix de fichier
               // plutôt que de laisser un bouton qui ne fait rien.
-              dire(messages.cameraRefus);
+              avertir(messages.cameraRefus);
               champPhoto.click();
               return;
             }
             dire('');
+            avertir('');
             // Sans format demandé, le téléphone envoie une image paysage en
             // grand champ, recadrée ensuite en portrait : le visage paraît
             // loin. On demande du portrait, assez défini pour recadrer.
@@ -1443,6 +1486,15 @@
               audio: false
             })
               .then(function (f) {
+                // Permission accordée après coup, alors que l'étape a été
+                // quittée : la caméra ne doit pas s'allumer derrière un
+                // autre écran.
+                if (ecrans.photo.hidden) {
+                  f.getTracks().forEach(function (piste) { piste.stop(); });
+                  return;
+                }
+                // Deux demandes à la suite : on ne garde qu'un flux ouvert.
+                if (flux) flux.getTracks().forEach(function (piste) { piste.stop(); });
                 flux = f;
                 if (!video) return;
                 // Zoom de la caméra quand le navigateur le propose (Chrome
@@ -1469,11 +1521,14 @@
                 video.srcObject = f;
                 var lecture = video.play();
                 if (lecture && lecture.catch) {
-                  lecture.catch(function () { dire(messages.cameraRefus); });
+                  lecture.catch(function () {
+                    couperCamera();
+                    avertir(messages.cameraRefus);
+                  });
                 }
               })
               .catch(function () {
-                dire(messages.cameraRefus);
+                avertir(messages.cameraRefus);
               });
           });
         }
@@ -1508,6 +1563,19 @@
 
         // La caméra reste allumée si l'on quitte l'étape autrement.
         if (passerPhoto) passerPhoto.addEventListener('click', couperCamera);
+
+        // « Refaire le diagnostic » : l'étape photo repart de zéro. Sinon elle
+        // montrait la photo du premier passage, champ désactivé, sans aucun
+        // bouton pour en prendre une autre.
+        reinitPhoto = function () {
+          jetonAnalyse += 1;
+          couperCamera();
+          rendreLaMain();
+          champPhoto.disabled = false;
+          champPhoto.value = '';
+          dire('');
+          avertir('');
+        };
       }
 
       var demarrer = racine.querySelector('[data-izd-demarrer]');
@@ -1595,6 +1663,7 @@
           qualitePhoto = '';
           rousseur = false;
           photoComptee = false;
+          reinitPhoto();
           index = 0;
           montrerQuestion();
           afficher(ecrans.intro ? 'intro' : 'questions');
@@ -1626,6 +1695,7 @@
         }
       }
       var messagesEmail = {
+        saisie: {{ section.settings.email_saisie | json }},
         invalide: {{ section.settings.email_invalide | json }},
         panne: {{ section.settings.email_erreur | json }}
       };
@@ -1652,7 +1722,9 @@
           // `novalidate` nous laisse la main : on vérifie nous-mêmes plutôt
           // que de subir le message du navigateur par-dessus le nôtre.
           if (arobase < 1 || adresse.indexOf('.', arobase) < arobase + 2) {
-            direErreur(messagesEmail.invalide);
+            // Message propre à la saisie : celui de Klaviyo annonce « Voici
+            // tout de même votre résultat », alors qu'ici on reste sur place.
+            direErreur(messagesEmail.saisie);
             if (champ) champ.focus();
             return;
           }
@@ -1717,19 +1789,32 @@
             }
           };
 
+          // Un envoi d'adresse ne retient jamais le résultat : sur un réseau
+          // qui traîne, la requête pouvait rester pendante et l'écran figé,
+          // bouton désactivé. Passé quatre secondes on affiche le résultat ;
+          // `keepalive` laisse l'envoi se terminer derrière.
+          var conclu = false;
+          var conclure = function () {
+            if (conclu) return;
+            conclu = true;
+            suiteEmail(bouton);
+          };
+          setTimeout(conclure, 4000);
+
           fetch('https://a.klaviyo.com/client/subscriptions/?company_id=' + encodeURIComponent(cleKlaviyo), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', revision: '2024-10-15' },
-            body: JSON.stringify(corps)
+            body: JSON.stringify(corps),
+            keepalive: true
           })
             .then(function (r) {
               // Klaviyo répond 202 : la demande est prise, elle sera traitée.
-              if (!r.ok) direErreur(messagesEmail.invalide);
+              if (!r.ok && !conclu) direErreur(messagesEmail.invalide);
             })
             .catch(function () {
-              direErreur(messagesEmail.panne);
+              if (!conclu) direErreur(messagesEmail.panne);
             })
-            .then(function () { suiteEmail(bouton); });
+            .then(conclure);
         });
       }
 
@@ -2103,6 +2188,13 @@
   }
 
   .izd__photo-etat:empty { display: none; }
+
+  .izd__photo-alerte {
+    margin-top: 1.6rem;
+    color: var(--izd-encre);
+  }
+
+  .izd__photo-alerte[hidden] { display: none; }
 
   .izd__observation {
     font-family: var(--izd-texte-famille);
@@ -3144,6 +3236,13 @@
       "id": "email_passer",
       "label": "Lien pour passer",
       "default": "Voir mon résultat sans donner mon email"
+    },
+    {
+      "type": "text",
+      "id": "email_saisie",
+      "label": "Adresse mal saisie",
+      "info": "Affiché quand le champ est vide ou incomplet. Le résultat n'est pas encore montré.",
+      "default": "Saisissez une adresse e-mail valide pour voir votre résultat."
     },
     {
       "type": "text",

@@ -1,0 +1,21 @@
+{%- comment -%}
+  Adresse du catalogue : la collection « Nos soins » (`les-soins`), celle du
+  menu, avec son titre, son texte et son ordre choisi à la main.
+
+  `/collections/all` est une page que Shopify fabrique toute seule : titrée
+  « Produits », triée par ordre alphabétique, elle doublait la vraie
+  collection dès qu'un bouton y menait (« Tout voir », fil d'Ariane, panier
+  vide, 404, recherche). Elle ne sert plus que de repli si la collection
+  venait à disparaître.
+
+  Usage :
+    {%- capture url_catalogue -%}{%- render 'iz-url-catalogue' -%}{%- endcapture -%}
+{%- endcomment -%}
+{%- liquid
+  assign catalogue = collections['les-soins']
+  if catalogue.id != blank
+    echo catalogue.url
+  else
+    echo routes.all_products_collection_url
+  endif
+-%}

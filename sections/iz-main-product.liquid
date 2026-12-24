@@ -14,6 +14,7 @@
 {%- capture precommande -%}{%- render 'iz-precommande', variante: variant -%}{%- endcapture -%}
 {%- assign offres = p.metafields.custom.offres.value -%}
 
+{%- capture url_catalogue -%}{%- render 'iz-url-catalogue' -%}{%- endcapture -%}
 {% style %}
   #shopify-section-{{ section.id }} {
     /* Le bloc d'achat se détache du beige du reste du site : c'est la zone
@@ -71,7 +72,7 @@
       <nav class="iz-breadcrumb" aria-label="{{ section.settings.libelle_fil }}">
         <a href="{{ routes.root_url }}">{{ section.settings.libelle_accueil }}</a>
         <span aria-hidden="true">/</span>
-        <a href="{{ routes.all_products_collection_url }}">{{ section.settings.libelle_catalogue }}</a>
+        <a href="{{ url_catalogue }}">{{ section.settings.libelle_catalogue }}</a>
         <span aria-hidden="true">/</span>
         <span aria-current="page">{{ p.title }}</span>
       </nav>
@@ -575,6 +576,25 @@
       window.addEventListener('resize', compenserHeader);
     }
 
+    /* Sur une fiche, le menu n'est pas fixe : il glisse dans un conteneur
+       collant, se cache quand on descend et revient quand on remonte. La
+       photo collante, calée à quelques pixels du haut, passait alors sous
+       lui. On lui donne la hauteur du menu tant qu'il est à l'écran, zéro
+       quand il est caché. Variable distincte de `--izp-offset`, qui sert
+       aussi de marge haute à toute la fiche. */
+    var conteneurMenu = header && header.closest('.shopify-section');
+
+    function suivreMenu() {
+      var collant = conteneurMenu && getComputedStyle(conteneurMenu).position === 'sticky';
+      var visible = collant && !header.classList.contains('header--hidden');
+      root.style.setProperty('--izp-menu', visible ? Math.round(header.getBoundingClientRect().height) + 'px' : '0px');
+    }
+
+    if (header && window.MutationObserver) {
+      suivreMenu();
+      new MutationObserver(suivreMenu).observe(header, { attributes: true, attributeFilter: ['class'] });
+    }
+
     var slides = root.querySelectorAll('[data-iz-slide]');
     var thumbs = root.querySelectorAll('[data-iz-thumb]');
     var dots = root.querySelectorAll('[data-iz-dot]');
@@ -701,13 +721,23 @@
          à chaque pixel. */
       var enAttente = false;
 
+      /* Hauteur de la barre, retenue tant qu'elle est affichée : masquée,
+         elle mesure zéro. */
+      var hauteurBarre = 96;
+
       function majSticky() {
         enAttente = false;
         var b = cta.getBoundingClientRect();
+        if (sticky.offsetHeight) hauteurBarre = sticky.offsetHeight;
+        /* En bas de page, la barre recouvrait la dernière ligne du pied de
+           page, dont le lien « Gérer mes cookies », impossible à cliquer.
+           Elle s'efface sur les derniers pixels de défilement. */
+        var page = document.documentElement;
+        var resteEnBas = page.scrollHeight - window.innerHeight - window.scrollY;
         /* Uniquement quand le bloc d'achat est passé au-dessus de l'écran.
            Tester l'intersection affichait la barre dès l'arrivée sur mobile,
            où le bloc d'achat se trouve sous la galerie. */
-        sticky.hidden = b.bottom > 0;
+        sticky.hidden = b.bottom > 0 || resteEnBas < hauteurBarre + 8;
       }
 
       function planifier() {
@@ -827,7 +857,9 @@
   @media (min-width: 750px) {
     .iz-pdp--galerie-fixe .iz-pdp__gallery {
       position: sticky;
-      top: calc(var(--izp-offset, 0px) + var(--izp-sticky-haut, 24px));
+      top: calc(var(--izp-offset, 0px) + var(--izp-menu, 0px) + var(--izp-sticky-haut, 24px));
+      /* Même durée que le glissement du menu : la photo descend avec lui. */
+      transition: top 0.3s ease;
     }
   }
 
@@ -1530,14 +1562,14 @@
       {
         "@type": "ListItem",
         "position": 1,
-        "name": "Accueil",
+        "name": {{ section.settings.libelle_accueil | default: 'Accueil' | json }},
         "item": {{ request.origin | json }}
       },
       {
         "@type": "ListItem",
         "position": 2,
-        "name": "Les soins",
-        "item": {{ routes.all_products_collection_url | prepend: request.origin | json }}
+        "name": {{ section.settings.libelle_catalogue | default: 'Nos soins' | json }},
+        "item": {{ url_catalogue | prepend: request.origin | json }}
       },
       {
         "@type": "ListItem",

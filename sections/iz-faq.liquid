@@ -181,8 +181,37 @@
 
 {%- comment -%}
   FAQPage : Google peut afficher ces questions directement dans ses
-  resultats. On ne declare que les blocs reellement remplis.
+  resultats. Le balisage suit la meme source que l'affichage : le metafield
+  `faq` quand il est retenu, sinon les blocs reellement remplis. Construit
+  depuis les seuls blocs, il declarait sur le Serum et le Masque les
+  questions de la Routine, que la page n'affichait pas.
 {%- endcomment -%}
+{%- if faq != blank and faq.size > 0 -%}
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {%- for q in faq -%}
+          {%- capture reponse_seo -%}{%- render 'iz-richtext', contenu: q.reponse -%}{%- endcapture -%}
+          {
+            "@type": "Question",
+            "name": {{ q.question.value | strip_html | strip | json }},
+            "acceptedAnswer": {
+              "@type": "Answer",
+              {%- comment -%}
+                `iz-richtext` échappe le texte pour le HTML : on rend au JSON
+                ses apostrophes et ses guillemets, que `json` protège lui-même.
+              {%- endcomment -%}
+              {%- assign reponse_seo = reponse_seo | replace: '</p>', ' ' | replace: '</li>', ' ' | strip_html | strip_newlines | strip -%}
+              "text": {{ reponse_seo | replace: '&#39;', "'" | replace: '&quot;', '"' | replace: '&#34;', '"' | replace: '&amp;', '&' | json }}
+            }
+          }{%- unless forloop.last -%},{%- endunless -%}
+        {%- endfor -%}
+      ]
+    }
+  </script>
+{%- else -%}
 {%- assign questions_seo = 0 -%}
 {%- for block in section.blocks -%}
   {%- if block.settings.question != blank and block.settings.reponse != blank -%}
@@ -212,6 +241,7 @@
       ]
     }
   </script>
+{%- endif -%}
 {%- endif -%}
 
 {% schema %}
