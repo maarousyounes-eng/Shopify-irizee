@@ -264,7 +264,8 @@
     if (c.etat === 'close') bas.appendChild(el('span', 'badge', 'Close'));
     else if (c.sur_le_site && c.etat !== 'email') bas.appendChild(el('span', 'badge badge--vert', 'Sur le site, attend depuis ' + depuis(c.demande_le)));
     else if (c.sur_le_site) bas.appendChild(el('span', 'badge badge--vert', 'Encore sur le site'));
-    else bas.appendChild(el('span', 'badge badge--orange', 'Parti, réponse par e-mail'));
+    else if (c.email) bas.appendChild(el('span', 'badge badge--orange', 'Parti, réponse par e-mail'));
+    else bas.appendChild(el('span', 'badge', "Parti sans laisser d'e-mail"));
     b.appendChild(bas);
     b.addEventListener('click', function () { ouvrir(c.id); });
     var li = el('li');
@@ -374,7 +375,7 @@
     var c = d.conversation;
     $('conv-email').textContent = c.email || 'Sans e-mail';
     var presence = $('conv-presence');
-    presence.textContent = c.etat === 'close' ? 'Demande close' : c.sur_le_site ? 'Sur le site en ce moment' : 'Parti du site : répondez par e-mail';
+    presence.textContent = c.etat === 'close' ? 'Demande close' : c.sur_le_site ? 'Sur le site en ce moment' : c.email ? 'Parti du site : répondez par e-mail' : "Parti du site sans laisser d'e-mail";
     presence.className = 'tete__etat' + (c.sur_le_site && c.etat !== 'close' ? ' est-la' : '');
 
     if (premier) {

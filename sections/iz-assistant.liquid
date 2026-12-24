@@ -156,7 +156,6 @@
         "message_expediee": {{ section.settings.message_expediee | json }},
         "message_livree": {{ section.settings.message_livree | json }},
         "message_annulee": {{ section.settings.message_annulee | json }},
-        "relais_en_ligne": {{ section.settings.relais_en_ligne | json }},
         "relais_hors_ligne": {{ section.settings.relais_hors_ligne | json }},
         "relais_email": "Votre e-mail",
         "relais_precision": {{ section.settings.relais_precision | json }},
@@ -164,6 +163,12 @@
         "relais_note": {{ section.settings.relais_note | json }},
         "relais_email_invalide": "Cette adresse e-mail ne semble pas complète.",
         "relais_attente": {{ section.settings.relais_attente | json }},
+        "relais_attente_seule": {{ section.settings.relais_attente_seule | json }},
+        "relais_partir": {{ section.settings.relais_partir | json }},
+        "relais_bouton_partir": "Enregistrer mon e-mail",
+        "relais_email_note": {{ section.settings.relais_email_note | json }},
+        "relais_bascule_seule": {{ section.settings.relais_bascule_seule | json }},
+        "relais_bouton_email": {{ section.settings.relais_bouton_email | json }},
         "relais_email_ok": {{ section.settings.relais_email_ok | json }},
         "relais_rejoint": {{ section.settings.relais_rejoint | json }},
         "relais_bascule": {{ section.settings.relais_bascule | json }},
@@ -395,6 +400,14 @@
     }
     .iza-bloc__champ input:focus, .iza-bloc__champ textarea:focus { outline: none; border-color: var(--iz-ink); }
     .iza-bloc .iza-carte__btn { margin-top: 2px; }
+    /* L'e-mail facultatif pendant l'attente : présent, sans prendre la place
+       de l'échange. */
+    .iza-bloc--discret { align-self: center; width: 100%; padding: 10px 12px; gap: 7px; background: transparent; }
+    .iza-bloc--discret .iza-bloc__champ span {
+      font-size: 12.5px; font-weight: 400; letter-spacing: 0; text-transform: none; line-height: 1.4;
+    }
+    .iza-bloc--discret .iza-bloc__champ input { padding: 9px 11px; }
+    .iza-bloc--discret .iza-carte__btn { margin-top: 0; padding-top: 9px; padding-bottom: 9px; }
     .iza-bloc__aide { margin: 0; font-size: 12px; line-height: 1.4; text-align: center; color: var(--iz-muted); }
     .iza-bloc__etat { margin: 0; font-size: 13px; line-height: 1.4; color: #b3261e; }
     .iza-bloc__lien { margin: 0; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; font-size: 13px; }
@@ -702,12 +715,16 @@
     { "type": "textarea", "id": "message_annulee", "label": "Message : annulée", "default": "Cette commande a été annulée." },
     { "type": "header", "content": "Parler à une personne" },
     { "type": "text", "id": "libelle_personne", "label": "Lien sous le champ", "default": "Parler à une personne" },
-    { "type": "textarea", "id": "relais_en_ligne", "label": "Équipe en ligne", "default": "Une personne de l'équipe peut vous répondre ici. Laissez votre e-mail : si vous quittez le site avant sa réponse, elle vous écrira." },
     { "type": "textarea", "id": "relais_hors_ligne", "label": "Équipe hors ligne", "default": "L'équipe n'est pas en ligne pour l'instant. Laissez votre e-mail : elle vous répond sous 48 heures ouvrées, avec notre échange sous les yeux." },
     { "type": "text", "id": "relais_precision", "label": "Champ précision", "default": "Votre demande en quelques mots (facultatif)" },
     { "type": "text", "id": "relais_bouton", "label": "Bouton", "default": "Envoyer ma demande" },
     { "type": "text", "id": "relais_note", "label": "Note sous le bouton", "default": "Votre e-mail ne sert qu'à vous répondre." },
-    { "type": "textarea", "id": "relais_attente", "label": "Équipe prévenue", "info": "{heure} et {email} sont remplacés.", "default": "Équipe prévenue à {heure}. Une personne vous répond ici. Si vous quittez le site avant, la réponse arrivera à {email}." },
+    { "type": "textarea", "id": "relais_attente_seule", "label": "Équipe prévenue, sans e-mail", "info": "L'équipe est en ligne : la demande part tout de suite. {heure} est remplacé.", "default": "Équipe prévenue à {heure}. Une personne vous répond ici, dans cette fenêtre." },
+    { "type": "textarea", "id": "relais_attente", "label": "Équipe prévenue, e-mail connu", "info": "{heure} et {email} sont remplacés.", "default": "Équipe prévenue à {heure}. Une personne vous répond ici. Si vous quittez le site avant, la réponse arrivera à {email}." },
+    { "type": "text", "id": "relais_partir", "label": "E-mail facultatif pendant l'attente", "default": "Vous devez partir ? Laissez votre e-mail pour recevoir la réponse (facultatif)" },
+    { "type": "textarea", "id": "relais_email_note", "label": "E-mail enregistré", "info": "{email} est remplacé.", "default": "C'est noté. Si vous quittez le site, la réponse arrivera à {email}." },
+    { "type": "textarea", "id": "relais_bascule_seule", "label": "Personne n'a pu répondre, sans e-mail", "default": "Personne n'a pu répondre tout de suite. Laissez votre e-mail : l'équipe vous écrit sous 48 heures ouvrées, avec notre échange sous les yeux." },
+    { "type": "text", "id": "relais_bouton_email", "label": "Bouton de l'e-mail demandé", "default": "Recevoir la réponse par e-mail" },
     { "type": "textarea", "id": "relais_email_ok", "label": "Demande envoyée par e-mail", "info": "{email} est remplacé.", "default": "Votre demande est envoyée. L'équipe vous répond à {email} sous 48 heures ouvrées." },
     { "type": "text", "id": "relais_rejoint", "label": "L'équipe arrive", "default": "L'équipe Irizée a rejoint la conversation" },
     { "type": "textarea", "id": "relais_bascule", "label": "Personne n'a pu répondre", "info": "{email} est remplacé.", "default": "Personne n'a pu répondre tout de suite. L'équipe vous écrit à {email} sous 48 heures ouvrées." },
@@ -717,7 +734,7 @@
     { "type": "text", "id": "equipe_titre", "label": "Nom de l'équipe", "default": "Équipe Irizée" },
     { "type": "text", "id": "equipe_sous", "label": "Sous-titre en direct", "default": "En ligne, une vraie personne" },
     { "type": "text", "id": "saisie_equipe", "label": "Champ de saisie en direct", "default": "Écrire à l'équipe…" },
-    { "type": "text", "id": "saisie_attente", "label": "Champ de saisie en attente", "default": "Ajouter une précision…" },
+    { "type": "text", "id": "saisie_attente", "label": "Champ de saisie en attente", "default": "Écrire votre message à l'équipe…" },
     { "type": "text", "id": "mention_equipe", "label": "Mention en direct", "default": "Vous échangez avec une personne de l'équipe." },
     { "type": "text", "id": "mention_attente", "label": "Mention en attente", "default": "Vous pouvez fermer et continuer votre visite." },
     { "type": "header", "content": "Messages d'erreur" },

@@ -121,8 +121,14 @@ du téléphone.
   site annonce une réponse par e-mail. Un interrupteur oublié ne promet donc
   jamais du direct à vide. Sur téléphone, une page mise en arrière-plan ou un
   écran verrouillé arrêtent ce signe de vie.
+- **Demande** : équipe en ligne, la demande part dès que le visiteur veut une
+  personne, sans formulaire ni e-mail ; une ligne discrète lui propose de
+  laisser son e-mail s'il doit partir. Équipe hors ligne, le panneau demande
+  l'e-mail d'emblée : c'est le seul moyen de répondre.
 - **Attente** : si personne ne répond dans les trois minutes, le visiteur est
-  prévenu que la réponse arrivera par e-mail.
+  prévenu que la réponse arrivera par e-mail ; s'il n'en a pas laissé, le
+  panneau le lui demande. Une demande sans e-mail dont le visiteur est parti
+  s'affiche « Parti sans laisser d'e-mail » : on ne peut plus lui répondre.
 - **Alertes** : son et notification du navigateur, seulement tant que la page
   est ouverte. Il n'y a pas de notification quand elle est fermée.
 - **Visiteur parti** : « Répondre par e-mail » ouvre la messagerie de

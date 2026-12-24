@@ -8,7 +8,8 @@
  *
  * Actions (POST, JSON) :
  *   etat       { conversation?, apres? }   état du relais, réponses de l'équipe
- *   demander   { conversation?, email, precision? }
+ *   demander   { conversation?, email?, precision? }
+ *   email      { conversation, email }     e-mail laissé après coup
  *   message    { conversation, texte }
  *   evenement  { conversation?, type, produit? }   clic sur une carte, ajout au panier
  */
@@ -18,6 +19,7 @@ import { baseActive, lire, ajouter, modifier, f, equipeEnLigne, noterEvenement }
 /* Le panneau interroge toutes les quelques secondes pendant un relais. */
 const tropDAppels = frein(5 * 60 * 1000, 240);
 const tropDeDemandes = frein(15 * 60 * 1000, 6);
+const tropDEmails = frein(15 * 60 * 1000, 6);
 
 /* Sans réponse de l'équipe au bout de ce délai, on cesse de promettre du
    direct : la demande bascule en réponse par e-mail. */
@@ -83,7 +85,13 @@ export default async function handler(req, res) {
       if (Object.keys(maj).length) await modifier('conversations', 'id=eq.' + f(conv.id), maj);
       if (maj.etat) {
         await ajouter('messages', [
-          { conversation_id: conv.id, role: 'systeme', texte: "Personne n'a répondu à temps : le visiteur a été orienté vers une réponse par e-mail." },
+          {
+            conversation_id: conv.id,
+            role: 'systeme',
+            texte: conv.email
+              ? "Personne n'a répondu à temps : le visiteur a été orienté vers une réponse par e-mail."
+              : "Personne n'a répondu à temps : le visiteur a été invité à laisser son e-mail.",
+          },
         ]);
       }
       return res.status(200).json({ etat, en_ligne: enLigne, email: conv.email || null, messages: nouveaux });
@@ -91,16 +99,21 @@ export default async function handler(req, res) {
 
     if (corps.action === 'demander') {
       if (tropDeDemandes(adresse)) return res.status(429).json({ erreur: 'trop_de_demandes' });
-      const email = texteNet(corps.email, 254).toLowerCase();
-      if (!EMAIL.test(email)) return res.status(400).json({ erreur: 'email' });
+      const saisi = texteNet(corps.email, 254).toLowerCase();
+      if (saisi && !EMAIL.test(saisi)) return res.status(400).json({ erreur: 'email' });
       const precision = texteNet(corps.precision, 600);
+
+      // Équipe en ligne : la demande part tout de suite, l'e-mail est
+      // facultatif. Hors ligne, c'est le seul moyen de répondre : il est exigé.
+      const enLigne = await equipeEnLigne();
+      if (!enLigne && !saisi) return res.status(400).json({ erreur: 'email', en_ligne: false });
 
       let conv = await trouver(corps.conversation);
       if (!conv) {
         const [creee] = await ajouter('conversations', [{}]);
         conv = creee;
       }
-      const enLigne = await equipeEnLigne();
+      const email = saisi || conv.email || null;
       const etat = enLigne ? 'attente' : 'email';
 
       // Ce que l'équipe lit en premier : la précision donnée, sinon la
@@ -135,7 +148,24 @@ export default async function handler(req, res) {
       const inseres = await ajouter('messages', lignes);
       await noterEvenement('relais_demande', conv.id, { en_ligne: enLigne });
       const dernier = inseres.reduce((max, l) => Math.max(max, l.id), 0);
-      return res.status(200).json({ conversation: conv.id, etat, en_ligne: enLigne, dernier });
+      return res.status(200).json({ conversation: conv.id, etat, en_ligne: enLigne, email, dernier });
+    }
+
+    if (corps.action === 'email') {
+      if (tropDEmails(adresse)) return res.status(429).json({ erreur: 'trop_de_demandes' });
+      const email = texteNet(corps.email, 254).toLowerCase();
+      if (!EMAIL.test(email)) return res.status(400).json({ erreur: 'email' });
+      const conv = await trouver(corps.conversation);
+      if (!conv) return res.status(404).json({ erreur: 'conversation' });
+      if (!['attente', 'direct', 'email'].includes(conv.etat)) return res.status(409).json({ erreur: 'etat', etat: conv.etat });
+      const maj = { email, client_vu_le: new Date().toISOString() };
+      // Une demande qui attendait une adresse redevient à traiter.
+      if (conv.etat === 'email') maj.equipe_lu = false;
+      await modifier('conversations', 'id=eq.' + f(conv.id), maj);
+      await ajouter('messages', [
+        { conversation_id: conv.id, role: 'systeme', texte: 'Le visiteur a laissé son e-mail pour recevoir la réponse.' },
+      ]);
+      return res.status(200).json({ ok: true, etat: conv.etat, email });
     }
 
     if (corps.action === 'message') {

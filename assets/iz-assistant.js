@@ -54,6 +54,7 @@
   var conversation = null;
   /* Relais vers l'équipe : { etat, email, heure, dernier, fil: [{ r, t }] }. */
   var relais = null;
+  var demandeEnRoute = false;
   var emailConnu = '';
   var commandeGardee = null;
   try {
@@ -642,6 +643,7 @@
         var avant = relais.etat;
         var etat = res.d.etat === 'ia' ? 'close' : res.d.etat;
         var change = etat !== avant;
+        if (res.d.email && !relais.email) { relais.email = res.d.email; emailConnu = res.d.email; garderRelais(); }
         if (change && etat === 'direct') noter(T.relais_rejoint, true);
         var arrives = 0;
         (res.d.messages || []).forEach(function (m) {
@@ -652,12 +654,15 @@
           arrives += 1;
         });
         if (change) {
-          if (etat === 'email' && avant === 'attente') noter(gabarit(T.relais_bascule, { email: relais.email }), true);
+          if (etat === 'email' && avant === 'attente' && relais.email) noter(gabarit(T.relais_bascule, { email: relais.email }), true);
           if (etat === 'close') noter(T.relais_close, true);
           relais.etat = etat;
           appliquerMode();
           veiller();
         }
+        /* Sans e-mail connu, le bloc qui le propose suit l'état : discret
+           pendant l'attente, mis en avant quand personne n'a pu répondre. */
+        if (change || !fil.querySelector('[data-iza-email]')) proposerEmail();
         if (arrives || change) {
           if (arrives && racine.hidden) signalerReponse(arrives);
           descendre();
@@ -698,60 +703,142 @@
     if (racine.dataset.contact) bloc.appendChild(lienCarte('iza-carte__btn iza-carte__btn--clair', T.relais_contact, racine.dataset.contact));
   }
 
+  function heureDite() {
+    return new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
+  }
+
+  /* La demande est enregistrée : le panneau passe en attente (équipe en
+     ligne) ou annonce la réponse par e-mail (équipe hors ligne). */
+  function ouvrirRelais(d, demande) {
+    conversation = d.conversation;
+    if (d.email) emailConnu = d.email;
+    var h = heureDite();
+    relais = { etat: d.etat, email: d.email || '', heure: h, dernier: d.dernier || 0, fil: [] };
+    if (demande) { bulle('user', demande); relais.fil.push({ r: 'client', t: demande }); }
+    if (d.etat !== 'attente') noter(gabarit(T.relais_email_ok, { email: relais.email }), true);
+    else noter(gabarit(relais.email ? T.relais_attente : T.relais_attente_seule, { heure: h, email: relais.email }), true);
+    garderRelais();
+    appliquerMode();
+    veiller();
+    proposerEmail();
+    descendre();
+  }
+
+  /* Tant que le visiteur n'a pas laissé d'e-mail : une ligne discrète
+     pendant l'attente et l'échange, un vrai bloc quand personne n'a pu
+     répondre, puisque c'est alors le seul moyen de lui écrire. */
+  function proposerEmail() {
+    var ancien = fil.querySelector('[data-iza-email]');
+    if (!relaisOuvert() || relais.email) { if (ancien) ancien.remove(); return; }
+    var attendu = relais.etat === 'email';
+    var mode = attendu ? 'attendu' : 'discret';
+    if (ancien && ancien.getAttribute('data-iza-email') === mode) return;
+    var garde = ancien ? ancien.querySelector('input').value : '';
+    if (ancien) ancien.remove();
+
+    var form = document.createElement('form');
+    form.className = 'iza-bloc' + (attendu ? '' : ' iza-bloc--discret');
+    form.setAttribute('data-iza-email', mode);
+    if (attendu) form.appendChild(ligne('iza-bloc__intro', T.relais_bascule_seule));
+    var email = champBloc(attendu ? T.relais_email : T.relais_partir, 'input', { type: 'email', maxlength: '254', autocomplete: 'email', required: '' });
+    email.saisie.value = garde;
+    var btn = boutonCarte('iza-carte__btn' + (attendu ? '' : ' iza-carte__btn--clair'), attendu ? T.relais_bouton_email : T.relais_bouton_partir);
+    btn.type = 'submit';
+    var etat = ligne('iza-bloc__etat', '');
+    etat.setAttribute('role', 'status');
+    etat.hidden = true;
+    form.appendChild(email.label);
+    form.appendChild(etat);
+    form.appendChild(btn);
+    if (attendu) form.appendChild(ligne('iza-bloc__aide', T.relais_note));
+    fil.appendChild(form);
+    descendre();
+
+    function dire(texte) { btn.disabled = false; etat.textContent = texte; etat.hidden = false; descendre(); }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      btn.disabled = true;
+      etat.hidden = true;
+      api('/relais', { action: 'email', conversation: conversation, email: email.saisie.value })
+        .then(function (rep) {
+          if (rep.statut === 409) { form.remove(); interroger(); return; }
+          if (!rep.ok) { dire(rep.statut === 400 ? T.relais_email_invalide : rep.statut === 429 ? T.suivi_trop : T.relais_panne); return; }
+          if (!relaisOuvert()) { form.remove(); return; }
+          relais.email = rep.d.email;
+          emailConnu = rep.d.email;
+          form.remove();
+          noter(gabarit(relais.etat === 'email' ? T.relais_email_ok : T.relais_email_note, { email: relais.email }), true);
+          garderRelais();
+          descendre();
+        })
+        .catch(function () { dire(T.relais_panne); });
+    });
+  }
+
+  /* Équipe hors ligne : l'e-mail est demandé d'emblée, c'est le seul moyen
+     de répondre. */
+  function formulaireHorsLigne(form) {
+    form.appendChild(ligne('iza-bloc__intro', T.relais_hors_ligne));
+    var email = champBloc(T.relais_email, 'input', { type: 'email', maxlength: '254', autocomplete: 'email', required: '' });
+    if (emailConnu) email.saisie.value = emailConnu;
+    var precision = champBloc(T.relais_precision, 'textarea', { rows: '2', maxlength: '600' });
+    var btn = boutonCarte('iza-carte__btn', T.relais_bouton);
+    btn.type = 'submit';
+    var etat = ligne('iza-bloc__etat', '');
+    etat.setAttribute('role', 'status');
+    etat.hidden = true;
+    form.appendChild(email.label);
+    form.appendChild(precision.label);
+    form.appendChild(etat);
+    form.appendChild(btn);
+    form.appendChild(ligne('iza-bloc__aide', T.relais_note));
+    descendre();
+
+    function dire(texte) { btn.disabled = false; etat.textContent = texte; etat.hidden = false; descendre(); }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      btn.disabled = true;
+      etat.hidden = true;
+      var demande = precision.saisie.value.replace(/\s+/g, ' ').trim();
+      api('/relais', { action: 'demander', conversation: conversation, email: email.saisie.value, precision: demande })
+        .then(function (rep) {
+          if (!rep.ok) { dire(rep.statut === 400 ? T.relais_email_invalide : rep.statut === 429 ? T.suivi_trop : T.relais_panne); return; }
+          form.remove();
+          ouvrirRelais(rep.d, demande);
+        })
+        .catch(function () { dire(T.relais_panne); });
+    });
+  }
+
+  /* Équipe en ligne : la demande part tout de suite, sans formulaire ni
+     e-mail. Hors ligne : le formulaire avec e-mail. */
   function demanderPersonne() {
     accueil.hidden = true;
-    if (relaisOuvert()) { descendre(); return; }
+    if (relaisOuvert() || demandeEnRoute) { descendre(); return; }
     var ancien = fil.querySelector('[data-iza-relais]');
     if (ancien) ancien.remove();
     var form = document.createElement('form');
     form.className = 'iza-bloc';
     form.setAttribute('data-iza-relais', '');
     fil.appendChild(form);
+    demandeEnRoute = true;
 
+    function echec() { demandeEnRoute = false; repliContact(form); descendre(); }
     api('/relais', { action: 'etat', conversation: conversation })
       .then(function (res) {
-        if (!res.ok) { repliContact(form); descendre(); return; }
-        form.appendChild(ligne('iza-bloc__intro', res.d.en_ligne ? T.relais_en_ligne : T.relais_hors_ligne));
-        var email = champBloc(T.relais_email, 'input', { type: 'email', maxlength: '254', autocomplete: 'email', required: '' });
-        if (emailConnu) email.saisie.value = emailConnu;
-        var precision = champBloc(T.relais_precision, 'textarea', { rows: '2', maxlength: '600' });
-        var btn = boutonCarte('iza-carte__btn', T.relais_bouton);
-        btn.type = 'submit';
-        var etat = ligne('iza-bloc__etat', '');
-        etat.setAttribute('role', 'status');
-        etat.hidden = true;
-        form.appendChild(email.label);
-        form.appendChild(precision.label);
-        form.appendChild(etat);
-        form.appendChild(btn);
-        form.appendChild(ligne('iza-bloc__aide', T.relais_note));
-        descendre();
-
-        function dire(texte) { btn.disabled = false; etat.textContent = texte; etat.hidden = false; descendre(); }
-        form.addEventListener('submit', function (e) {
-          e.preventDefault();
-          btn.disabled = true;
-          etat.hidden = true;
-          var demande = precision.saisie.value.replace(/\s+/g, ' ').trim();
-          api('/relais', { action: 'demander', conversation: conversation, email: email.saisie.value, precision: demande })
-            .then(function (rep) {
-              if (!rep.ok) { dire(rep.statut === 400 ? T.relais_email_invalide : rep.statut === 429 ? T.suivi_trop : T.relais_panne); return; }
-              conversation = rep.d.conversation;
-              emailConnu = email.saisie.value.trim();
-              var h = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
-              relais = { etat: rep.d.etat, email: emailConnu, heure: h, dernier: rep.d.dernier || 0, fil: [] };
-              form.remove();
-              if (demande) { bulle('user', demande); relais.fil.push({ r: 'client', t: demande }); }
-              noter(gabarit(rep.d.etat === 'attente' ? T.relais_attente : T.relais_email_ok, { heure: h, email: emailConnu }), true);
-              garderRelais();
-              appliquerMode();
-              veiller();
-              descendre();
-            })
-            .catch(function () { dire(T.relais_panne); });
-        });
+        if (!res.ok) { echec(); return; }
+        if (!res.d.en_ligne) { demandeEnRoute = false; formulaireHorsLigne(form); return; }
+        return api('/relais', { action: 'demander', conversation: conversation, email: emailConnu || '' })
+          .then(function (rep) {
+            demandeEnRoute = false;
+            if (rep.ok) { form.remove(); ouvrirRelais(rep.d, ''); return; }
+            /* L'équipe est passée hors ligne entre les deux appels. */
+            if (rep.statut === 400 && rep.d.en_ligne === false) { formulaireHorsLigne(form); return; }
+            form.appendChild(ligne('iza-bloc__etat', rep.statut === 429 ? T.suivi_trop : T.relais_panne));
+            descendre();
+          });
       })
-      .catch(function () { repliContact(form); descendre(); });
+      .catch(echec);
   }
 
   /* ---------- Reprise de la commande retrouvée, puis du relais ---------- */
@@ -770,6 +857,7 @@
     });
     appliquerMode();
     veiller();
+    proposerEmail();
     interroger();
     descendre();
   }
