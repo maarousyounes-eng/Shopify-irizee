@@ -12,9 +12,14 @@
  * action sur la commande : modifier ou annuler passe par une personne.
  *
  * Variables d'environnement :
- *   SHOPIFY_BOUTIQUE   domaine myshopify de la boutique
- *   SHOPIFY_JETON      jeton d'accès en lecture seule sur les commandes,
- *                      posé dans Vercel par le propriétaire
+ *   SHOPIFY_BOUTIQUE        domaine myshopify de la boutique
+ *   SHOPIFY_CLIENT_ID       identifiant de l'appli « Irizée Assistant »
+ *   SHOPIFY_CLIENT_SECRET   son secret, posé dans Vercel par le propriétaire
+ *
+ * L'appli vit dans le Dev Dashboard de Shopify, limitée à la lecture des
+ * commandes. Shopify ne lui donne pas de jeton fixe : le service échange
+ * l'identifiant et le secret contre un jeton valable 24 heures, qu'il garde
+ * en mémoire et redemande avant l'échéance.
  */
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { cors, adresseDe, frein, texteNet, UUID, EMAIL } from '../lib/commun.js';
@@ -40,6 +45,38 @@ const REQUETE = `query Suivi($q: String!) {
     }
   }
 }`;
+
+/* Jeton de l'appli, gardé en mémoire de l'instance jusqu'à cinq minutes
+   avant son échéance. */
+let jetonGarde = { valeur: '', echeance: 0 };
+
+async function jetonShopify(boutique, { neuf = false } = {}) {
+  if (!neuf && jetonGarde.valeur && Date.now() < jetonGarde.echeance) return jetonGarde.valeur;
+  const r = await fetch('https://' + boutique + '/admin/oauth/access_token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'client_credentials',
+      client_id: process.env.SHOPIFY_CLIENT_ID,
+      client_secret: process.env.SHOPIFY_CLIENT_SECRET,
+    }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) throw new Error('Shopify jeton ' + r.status);
+  const d = await r.json();
+  if (!d.access_token) throw new Error('Shopify jeton absent');
+  jetonGarde = { valeur: d.access_token, echeance: Date.now() + (Number(d.expires_in) || 3600) * 1000 - 300000 };
+  return jetonGarde.valeur;
+}
+
+async function demander(boutique, numero, neuf) {
+  return fetch('https://' + boutique + '/admin/api/' + VERSION_API + '/graphql.json', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Shopify-Access-Token': await jetonShopify(boutique, { neuf }) },
+    body: JSON.stringify({ query: REQUETE, variables: { q: 'name:#' + numero } }),
+    signal: AbortSignal.timeout(8000),
+  });
+}
 
 const memeTexte = (a, b) =>
   timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
@@ -74,8 +111,11 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   const boutique = process.env.SHOPIFY_BOUTIQUE || '';
-  const jeton = process.env.SHOPIFY_JETON || '';
-  if (!/^[a-z0-9-]+\.myshopify\.com$/.test(boutique) || !jeton) {
+  if (
+    !/^[a-z0-9-]+\.myshopify\.com$/.test(boutique) ||
+    !process.env.SHOPIFY_CLIENT_ID ||
+    !process.env.SHOPIFY_CLIENT_SECRET
+  ) {
     return res.status(503).json({ erreur: 'indisponible' });
   }
 
@@ -92,15 +132,16 @@ export default async function handler(req, res) {
   const conversation = typeof corps.conversation === 'string' && UUID.test(corps.conversation) ? corps.conversation : null;
 
   try {
-    const r = await fetch('https://' + boutique + '/admin/api/' + VERSION_API + '/graphql.json', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Shopify-Access-Token': jeton },
-      body: JSON.stringify({ query: REQUETE, variables: { q: 'name:#' + numero } }),
-      signal: AbortSignal.timeout(8000),
-    });
+    let r = await demander(boutique, numero, false);
+    // Jeton révoqué ou périmé avant l'heure : on en redemande un, une fois.
+    if (r.status === 401) r = await demander(boutique, numero, true);
     if (!r.ok) throw new Error('Shopify ' + r.status);
     const donnees = await r.json();
-    if (donnees.errors) throw new Error('Shopify : requête refusée');
+    if (donnees.errors) {
+      // Le message de Shopify dit quel champ ou quel droit manque : il va
+      // dans les journaux, jamais au navigateur.
+      throw new Error('Shopify : requête refusée, ' + JSON.stringify(donnees.errors).slice(0, 400));
+    }
     const commande = (donnees.data && donnees.data.orders && donnees.data.orders.nodes[0]) || null;
 
     // Le filtre de Shopify est une recherche : on revérifie le numéro exact,

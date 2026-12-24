@@ -2,30 +2,22 @@
  * Côté équipe : ce que la page interne (public/equipe) appelle pour voir les
  * demandes, répondre, clore, se dire disponible et suivre les questions.
  *
- * Accès : un code choisi par le propriétaire et posé dans Vercel sous
- * CODE_EQUIPE (12 caractères au moins). Il est envoyé dans l'en-tête
- * Authorization et comparé à durée constante ; les essais ratés sont limités
- * par adresse. La page et cette fonction sont servies par le même domaine :
- * aucun autre site ne peut l'appeler depuis un navigateur.
+ * Accès : il faut être connecté (api/connexion.js) avec une adresse de la
+ * table `equipe`. Le laissez-passer de la session arrive dans l'en-tête
+ * Authorization et est vérifié à chaque appel (lib/session.js). La page et
+ * cette fonction sont servies par le même domaine : aucun autre site ne peut
+ * l'appeler depuis un navigateur.
  *
  * Chaque appel à `liste` vaut signe de vie : c'est lui qui, avec
  * l'interrupteur « Disponible », décide si le visiteur se voit proposer une
  * réponse en direct (voir equipeEnLigne dans lib/base.js).
  */
-import { createHash, timingSafeEqual } from 'node:crypto';
-import { adresseDe, frein, texteNet, UUID } from '../lib/commun.js';
-import { baseActive, lire, ajouter, modifier, compter, f, EQUIPE_EN_LIGNE_MS } from '../lib/base.js';
+import { texteNet, UUID } from '../lib/commun.js';
+import { sessionDe, memeOrigine } from '../lib/session.js';
+import { baseActive, lire, ajouter, modifier, compter, fonction, f, EQUIPE_EN_LIGNE_MS } from '../lib/base.js';
+import { THEMES, THEME_PAR_DEFAUT, themeConnu } from '../lib/themes.js';
 
-const tropDEchecs = frein(15 * 60 * 1000, 8);
 const CLIENT_SUR_SITE_MS = 30 * 1000;
-
-const condense = (texte) => createHash('sha256').update(String(texte)).digest();
-
-function autorise(req) {
-  const code = process.env.CODE_EQUIPE || '';
-  const recu = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  return code.length >= 12 && recu.length > 0 && timingSafeEqual(condense(recu), condense(code));
-}
 
 const CHAMPS =
   'id,cree_le,maj_le,etat,email,demande,demande_le,commande,client_vu_le,equipe_lu,nb_questions,page_chemin,premiere_question';
@@ -40,42 +32,59 @@ async function reglageEquipe() {
   return (ligne && ligne.valeur) || { disponible: false, vu_le: null };
 }
 
+/* Les lignes de la fonction SQL suivi_themes, rangées dans la liste fixe des
+   thèmes et triées de la plus demandée à la moins demandée. Un thème inconnu
+   ou absent rejoint « Autre ». */
+function rangerThemes(lignes) {
+  const par = new Map();
+  for (const l of Array.isArray(lignes) ? lignes : []) {
+    const id = themeConnu(l.theme) ? l.theme : THEME_PAR_DEFAUT;
+    const t = par.get(id) || { questions: 0, sans_reponse: 0, relais: 0, paniers: 0 };
+    for (const c of Object.keys(t)) t[c] += Number(l[c]) || 0;
+    par.set(id, t);
+  }
+  return THEMES.filter(([id]) => par.has(id))
+    .map(([id, nom]) => ({ id, nom, ...par.get(id) }))
+    .sort((a, b) => b.questions - a.questions);
+}
+
+const debutDe = (jours) => new Date(Date.now() - jours * 86400000).toISOString();
+
 async function suivi(jours) {
-  const depuis = f(new Date(Date.now() - jours * 86400000).toISOString());
+  const debut = debutDe(jours);
+  const depuis = f(debut);
   const ev = (type) => compter('evenements', 'type=eq.' + type + '&cree_le=gte.' + depuis);
-  const [conversations, questions, relais, cartes, clics, paniers, commandes, sansReponse] = await Promise.all([
+  const [conversations, questions, relais, cartes, clics, paniers, commandes, sansReponse, parTheme] = await Promise.all([
     compter('conversations', 'cree_le=gte.' + depuis + '&nb_questions=gt.0'),
-    compter('messages', 'role=eq.client&cree_le=gte.' + depuis),
+    // Une question est un message du visiteur à l'assistant : elle porte un
+    // thème. Ce qu'il écrit à l'équipe pendant un relais n'en porte pas.
+    compter('messages', 'role=eq.client&theme=not.is.null&cree_le=gte.' + depuis),
     ev('relais_demande'),
     ev('carte_vue'),
     ev('carte_clic'),
     ev('panier'),
     ev('suivi_commande'),
-    ev('sans_reponse'),
+    compter('messages', 'role=eq.client&sans_reponse=is.true&cree_le=gte.' + depuis),
+    fonction('suivi_themes', { depuis: debut }),
   ]);
-  return { jours, conversations, questions, relais, cartes, clics, paniers, commandes, sans_reponse: sansReponse };
+  return {
+    jours, conversations, questions, relais, cartes, clics, paniers, commandes,
+    sans_reponse: sansReponse,
+    themes: rangerThemes(parTheme),
+  };
 }
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ erreur: 'methode' });
-  // Un navigateur n'envoie pas d'en-tête Origin différent pour la page
-  // interne elle-même : tout autre site est refusé.
-  const origine = req.headers.origin;
-  if (origine && origine !== 'https://' + req.headers.host && origine !== 'http://' + req.headers.host) {
-    return res.status(403).json({ erreur: 'origine' });
-  }
-  if (!process.env.CODE_EQUIPE || process.env.CODE_EQUIPE.length < 12) {
-    return res.status(503).json({ erreur: 'code_absent' });
-  }
-
-  const adresse = adresseDe(req);
-  if (tropDEchecs(adresse, { compter: false })) return res.status(429).json({ erreur: 'trop_d_essais' });
-  if (!autorise(req)) {
-    tropDEchecs(adresse);
-    return res.status(401).json({ erreur: 'code' });
-  }
+  if (!memeOrigine(req)) return res.status(403).json({ erreur: 'origine' });
   if (!baseActive()) return res.status(503).json({ erreur: 'base_absente' });
+  try {
+    if (!(await sessionDe(req))) return res.status(401).json({ erreur: 'session' });
+  } catch (e) {
+    console.error('Équipe : session non vérifiée', e && e.message);
+    return res.status(502).json({ erreur: 'indisponible' });
+  }
 
   const corps = req.body || {};
   const id = typeof corps.id === 'string' && UUID.test(corps.id) ? corps.id : null;
@@ -149,20 +158,55 @@ export default async function handler(req, res) {
     }
 
     if (corps.action === 'suivi') {
-      const depuis30 = f(new Date(Date.now() - 30 * 86400000).toISOString());
-      const [sept, trente, recentes, sansReponse] = await Promise.all([
+      const depuis30 = f(debutDe(30));
+      const [sept, trente, recentes, paniers] = await Promise.all([
         suivi(7),
         suivi(30),
         lire(
           'conversations',
-          'nb_questions=gt.0&select=id,cree_le,etat,nb_questions,page_chemin,premiere_question&order=cree_le.desc&limit=40'
+          'nb_questions=gt.0&select=id,cree_le,etat,nb_questions,page_chemin,premiere_question,theme,demande_le&order=cree_le.desc&limit=40'
         ),
-        lire(
-          'evenements',
-          'type=eq.sans_reponse&cree_le=gte.' + depuis30 + '&select=conversation_id,detail,cree_le&order=cree_le.desc&limit=40'
-        ),
+        lire('evenements', 'type=eq.panier&cree_le=gte.' + depuis30 + '&select=conversation_id&limit=500'),
       ]);
-      return res.status(200).json({ periodes: [sept, trente], recentes, sans_reponse: sansReponse });
+      const avecPanier = new Set(paniers.map((p) => p.conversation_id));
+      const nomDe = new Map(THEMES);
+      return res.status(200).json({
+        periodes: [sept, trente],
+        recentes: recentes.map((c) => ({
+          id: c.id,
+          cree_le: c.cree_le,
+          nb_questions: c.nb_questions,
+          page_chemin: c.page_chemin,
+          premiere_question: c.premiere_question,
+          theme: nomDe.get(themeConnu(c.theme) ? c.theme : THEME_PAR_DEFAUT),
+          relais: Boolean(c.demande_le),
+          panier: avecPanier.has(c.id),
+        })),
+      });
+    }
+
+    // Les questions d'un thème sur la période, les plus récentes d'abord.
+    if (corps.action === 'theme') {
+      if (!themeConnu(corps.theme)) return res.status(400).json({ erreur: 'theme' });
+      const jours = corps.jours === 30 ? 30 : 7;
+      const lignes = await lire(
+        'messages',
+        'role=eq.client&theme=eq.' + f(corps.theme) + '&cree_le=gte.' + f(debutDe(jours)) +
+          '&select=id,conversation_id,texte,cree_le,sans_reponse,conversations(page_chemin,demande_le)&order=id.desc&limit=200'
+      );
+      return res.status(200).json({
+        theme: corps.theme,
+        jours,
+        questions: lignes.map((m) => ({
+          id: m.id,
+          conversation: m.conversation_id,
+          texte: m.texte,
+          cree_le: m.cree_le,
+          sans_reponse: Boolean(m.sans_reponse),
+          page_chemin: (m.conversations && m.conversations.page_chemin) || null,
+          relais: Boolean(m.conversations && m.conversations.demande_le),
+        })),
+      });
     }
 
     return res.status(400).json({ erreur: 'action' });

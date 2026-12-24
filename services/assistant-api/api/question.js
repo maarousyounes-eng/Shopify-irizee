@@ -24,6 +24,9 @@ import Anthropic from '@anthropic-ai/sdk';
 import { CONSIGNE } from '../lib/consigne.js';
 import { UUID } from '../lib/commun.js';
 import { baseActive, lire, ajouter, modifier, f } from '../lib/base.js';
+import { waitUntil } from '@vercel/functions';
+import { classer } from '../lib/classer.js';
+import { THEME_PAR_DEFAUT } from '../lib/themes.js';
 
 const MODELE_PAR_DEFAUT = 'claude-haiku-5-5';
 
@@ -93,23 +96,48 @@ async function ouvrirConversation(identifiant, page) {
    événements : c'est ce qui alimente le suivi côté équipe. */
 const MARQUE = /\[\[(carte:([a-z0-9][a-z0-9-]{0,80}):(decouvrir|acheter)|suivi|relais|inconnu)\]\]/g;
 
-async function enregistrer(conversation, question, reponse, refus) {
+// Fait après l'envoi de la réponse, pour ne pas faire attendre le visiteur :
+// la question est classée par thème, puis l'échange est enregistré.
+async function classerPuisEnregistrer(conversation, messages, reponse, refus) {
+  const classement = await classer(messages, reponse);
+  // Un nom de thème seulement, jamais le contenu de l'échange.
+  console.log('classement theme=' + (classement ? classement.theme : 'absent'));
+  await enregistrer(
+    conversation,
+    messages[messages.length - 1].content,
+    reponse,
+    refus,
+    classement && classement.theme,
+    Boolean(classement && classement.sansReponse)
+  );
+}
+
+async function enregistrer(conversation, question, reponse, refus, theme, sansReponseDit) {
   try {
+    // Le thème et « sans réponse » sont portés par la question elle-même :
+    // c'est ce que le suivi par thème compte côté équipe.
+    const sansReponse = refus || sansReponseDit || /\[\[inconnu\]\]/.test(reponse);
+    const base = { conversation_id: conversation.id, theme: null, sans_reponse: false };
     await ajouter('messages', [
-      { conversation_id: conversation.id, role: 'client', texte: question.slice(0, 4000) },
-      { conversation_id: conversation.id, role: 'ia', texte: (reponse || REPLI).slice(0, 4000) },
+      { ...base, role: 'client', texte: question.slice(0, 4000), theme: theme || THEME_PAR_DEFAUT, sans_reponse: sansReponse },
+      { ...base, role: 'ia', texte: (reponse.trim() || REPLI).slice(0, 4000) },
     ]);
-    const maj = { nb_questions: (conversation.nb_questions || 0) + 1 };
+    const maj = { nb_questions: (conversation.nb_questions || 0) + 1, theme: theme || THEME_PAR_DEFAUT };
     if (!conversation.nb_questions) maj.premiere_question = question.slice(0, 600);
     const evenements = [];
     let m;
     MARQUE.lastIndex = 0;
     while ((m = MARQUE.exec(reponse))) {
       if (m[2]) evenements.push({ type: 'carte_vue', detail: { produit: m[2], mode: m[3] } });
-      else if (m[1] === 'inconnu') evenements.push({ type: 'sans_reponse', detail: { question: question.slice(0, 600) } });
-      else evenements.push({ type: m[1] + '_propose', detail: null });
+      else if (m[1] !== 'inconnu') evenements.push({ type: m[1] + '_propose', detail: null });
     }
-    if (refus) evenements.push({ type: 'sans_reponse', detail: { question: question.slice(0, 600), refus: true } });
+    // Un seul événement par question restée sans réponse, quel que soit le
+    // signal : la ligne de thème en « non », [[inconnu]] ou un refus.
+    if (sansReponse) {
+      const detail = { question: question.slice(0, 600) };
+      if (refus) detail.refus = true;
+      evenements.push({ type: 'sans_reponse', detail });
+    }
     await Promise.all([
       modifier('conversations', 'id=eq.' + f(conversation.id), maj),
       evenements.length
@@ -262,9 +290,6 @@ export default async function handler(req, res) {
     const refus = final.stop_reason === 'refusal' || !commence;
     if (refus) ecrire(commence ? '\n\n' + REPLI : REPLI);
 
-    if (conversation) {
-      await enregistrer(conversation, messages[messages.length - 1].content, reponse, refus);
-    }
 
     // Des nombres seulement, jamais le contenu de l'échange.
     console.log(
@@ -274,7 +299,15 @@ export default async function handler(req, res) {
       ' cache_ecrit=' + final.usage.cache_creation_input_tokens +
       ' sortie=' + final.usage.output_tokens
     );
-    return res.end();
+    // La réponse est complète : le panneau l'a dès maintenant. Le classement
+    // et l'enregistrement se font ensuite, la fonction restant en vie pour eux.
+    res.end();
+    if (conversation) {
+      const suite = classerPuisEnregistrer(conversation, messages, reponse, refus);
+      waitUntil(suite);
+      await suite;
+    }
+    return undefined;
   } catch (e) {
     // Le détail reste dans les journaux : il pourrait parler de la clé ou du
     // compte, et n'a rien à faire dans le navigateur.

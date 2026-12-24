@@ -1,21 +1,39 @@
 /*
-  Page interne de l'équipe. Elle ne parle qu'à /api/equipe, avec le code de
-  l'équipe gardé sur l'appareil. Tout texte venu d'un client est posé avec
-  textContent : rien n'est interprété comme du HTML.
+  Page interne de l'équipe. Elle ne parle qu'au service : /api/connexion pour
+  entrer (e-mail et mot de passe) et /api/equipe pour le reste, avec la
+  session gardée sur l'appareil. Le mot de passe, lui, n'est jamais gardé.
+  Tout texte venu d'un client est posé avec textContent : rien n'est
+  interprété comme du HTML.
 
-  Tant que la page est ouverte et visible, elle interroge le service toutes
-  les dix secondes. C'est ce signe de vie, avec l'interrupteur « Disponible »,
-  qui fait dire au site qu'une personne peut répondre en direct.
+  Tant que la page est ouverte, même dans un onglet en arrière-plan, elle
+  interroge le service toutes les dix secondes (le navigateur espace ces
+  appels quand l'onglet n'est pas affiché). C'est ce signe de vie, avec
+  l'interrupteur « Disponible », qui fait dire au site qu'une personne peut
+  répondre en direct, et c'est lui qui déclenche le son et la notification
+  quand une demande arrive pendant que l'on regarde autre chose.
 */
 (function () {
   'use strict';
 
-  var CLE = 'irizee-equipe-code';
+  var CLE = 'irizee-equipe-session';
   var $ = function (id) { return document.getElementById(id); };
-  var code = '';
-  try { code = localStorage.getItem(CLE) || ''; } catch (e) {}
+  var session = null;
+  try { session = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
+  if (!session || typeof session.acces !== 'string') session = null;
+  // L'ancien code partagé n'a plus cours.
+  try { localStorage.removeItem('irizee-equipe-code'); } catch (e) {}
+  function garder(s) {
+    session = s && typeof s.acces === 'string' ? s : null;
+    try {
+      if (session) localStorage.setItem(CLE, JSON.stringify(session));
+      else localStorage.removeItem(CLE);
+    } catch (e) {}
+  }
 
-  var etat = { vue: 'demandes', onglet: 'a_repondre', periode: 0, liste: null, suivi: null, ouverte: null, dernier: 0, connus: null };
+  var etat = {
+    vue: 'demandes', origine: 'demandes', onglet: 'a_repondre', periode: 0, liste: null, suivi: null,
+    theme: null, themeNom: '', themeTout: false, questions: null, ouverte: null, dernier: 0, connus: null,
+  };
   var minuteries = { liste: null, conv: null };
 
   /* ---------- Outils ---------- */
@@ -45,19 +63,22 @@
     e.hidden = !message;
   }
   var ERREURS = {
-    code: 'Code incorrect.',
+    identifiants: 'E-mail ou mot de passe incorrect.',
+    session: 'Votre session a pris fin. Reconnectez-vous.',
+    email: 'Saisissez votre adresse e-mail.',
     trop_d_essais: "Trop d'essais. Réessayez dans un quart d'heure.",
-    code_absent: "Le code de l'équipe n'est pas encore posé dans Vercel (CODE_EQUIPE).",
+    trop_de_liens: "Trop d'e-mails demandés. Réessayez dans une heure.",
+    mot_de_passe_court: 'Le mot de passe doit faire au moins 8 caractères.',
+    mot_de_passe_faible: 'Ce mot de passe est trop simple. Choisissez-en un autre.',
+    meme_mot_de_passe: "C'est déjà votre mot de passe. Choisissez-en un autre.",
+    lien_expire: 'Ce lien a expiré ou a déjà servi. Demandez-en un nouveau ci-dessous.',
     base_absente: "La base des conversations n'est pas encore branchée dans Vercel.",
   };
 
-  function appeler(action, donnees) {
-    var corps = Object.assign({ action: action }, donnees || {});
-    return fetch('/api/equipe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + code },
-      body: JSON.stringify(corps),
-    }).then(function (r) {
+  function poster(chemin, corps, jeton) {
+    var entetes = { 'Content-Type': 'application/json' };
+    if (jeton) entetes.Authorization = 'Bearer ' + jeton;
+    return fetch(chemin, { method: 'POST', headers: entetes, body: JSON.stringify(corps) }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
         if (r.ok) return d;
         var e = new Error(d.erreur || 'indisponible');
@@ -66,29 +87,135 @@
       });
     });
   }
+
+  /* La session dure une heure et se renouvelle seule. Un seul renouvellement
+     à la fois : la base n'accepte chaque relance qu'une fois. Seul un refus
+     net ferme la session ; une panne de réseau la laisse en place. */
+  var relanceEnCours = null;
+  function relancer() {
+    if (!session || !session.relance) {
+      var e = new Error('session');
+      e.statut = 401;
+      return Promise.reject(e);
+    }
+    if (!relanceEnCours) {
+      relanceEnCours = poster('/api/connexion', { action: 'rafraichir', relance: session.relance })
+        .then(garder, function (e) { if (e.statut === 401) garder(null); throw e; })
+        .then(function () { relanceEnCours = null; }, function (e) { relanceEnCours = null; throw e; });
+    }
+    return relanceEnCours;
+  }
+  function appeler(action, donnees) {
+    var corps = Object.assign({ action: action }, donnees || {});
+    var bientot = session && session.expire && session.expire - Date.now() < 60000;
+    var pret = bientot ? relancer().catch(function () {}) : Promise.resolve();
+    return pret.then(function () {
+      return poster('/api/equipe', corps, session && session.acces).catch(function (e) {
+        if (e.statut !== 401 || !session) throw e;
+        return relancer().then(function () { return poster('/api/equipe', corps, session.acces); });
+      });
+    });
+  }
   function messageDe(e) {
     return ERREURS[e.message] || 'Le service ne répond pas. Nouvel essai dans quelques secondes.';
   }
 
-  /* ---------- Code d'accès ---------- */
-  function demanderCode(message) {
+  /* ---------- Connexion ---------- */
+  function ouvrirAppli(liste) {
+    $('ecran-connexion').hidden = true;
+    $('ecran-mdp').hidden = true;
+    $('appli').hidden = false;
+    recevoirListe(liste);
+    demarrer();
+  }
+  function demanderConnexion(message) {
     arreter();
     $('appli').hidden = true;
-    $('ecran-code').hidden = false;
-    signaler('erreur-code', message);
-    $('champ-code').value = '';
-    $('champ-code').focus();
+    $('ecran-mdp').hidden = true;
+    $('ecran-connexion').hidden = false;
+    signaler('erreur-connexion', message);
+    signaler('note-connexion', '');
+    $('champ-mdp').value = '';
+    ($('champ-email').value ? $('champ-mdp') : $('champ-email')).focus();
   }
-  $('form-code').addEventListener('submit', function (ev) {
+  function demanderMotDePasse() {
+    arreter();
+    $('appli').hidden = true;
+    $('ecran-connexion').hidden = true;
+    $('ecran-mdp').hidden = false;
+    signaler('erreur-mdp', '');
+    $('champ-nouveau').value = '';
+    $('champ-nouveau').focus();
+  }
+  function occuper(id, oui) { $(id).disabled = oui; }
+
+  $('form-connexion').addEventListener('submit', function (ev) {
     ev.preventDefault();
-    code = $('champ-code').value.trim();
-    appeler('liste').then(function (d) {
-      try { localStorage.setItem(CLE, code); } catch (e) {}
-      $('ecran-code').hidden = true;
-      $('appli').hidden = false;
-      recevoirListe(d);
-      demarrer();
-    }).catch(function (e) { signaler('erreur-code', messageDe(e)); });
+    signaler('erreur-connexion', '');
+    signaler('note-connexion', '');
+    occuper('bouton-connexion', true);
+    poster('/api/connexion', { action: 'entrer', email: $('champ-email').value.trim(), mot_de_passe: $('champ-mdp').value })
+      .then(function (s) {
+        garder(s);
+        $('champ-mdp').value = '';
+        return appeler('liste').then(ouvrirAppli);
+      })
+      .catch(function (e) { signaler('erreur-connexion', messageDe(e)); })
+      .then(function () { occuper('bouton-connexion', false); });
+  });
+
+  $('lien-mdp').addEventListener('click', function () {
+    var email = $('champ-email').value.trim();
+    signaler('note-connexion', '');
+    if (!email) {
+      signaler('erreur-connexion', ERREURS.email);
+      $('champ-email').focus();
+      return;
+    }
+    signaler('erreur-connexion', '');
+    occuper('lien-mdp', true);
+    poster('/api/connexion', { action: 'lien', email: email })
+      .then(function () {
+        signaler('note-connexion', "Si cette adresse est autorisée, un e-mail vient de partir. Ouvrez-le et cliquez sur le lien pour choisir votre mot de passe. Pensez à regarder dans les indésirables.");
+      })
+      .catch(function (e) { signaler('erreur-connexion', messageDe(e)); })
+      .then(function () { occuper('lien-mdp', false); });
+  });
+
+  $('form-mdp').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var nouveau = $('champ-nouveau').value;
+    if (nouveau.length < 8) return signaler('erreur-mdp', ERREURS.mot_de_passe_court);
+    signaler('erreur-mdp', '');
+    occuper('bouton-mdp', true);
+    poster('/api/connexion', { action: 'mot_de_passe', mot_de_passe: nouveau }, session && session.acces)
+      .then(function () {
+        $('champ-nouveau').value = '';
+        return appeler('liste').then(ouvrirAppli);
+      })
+      .catch(function (e) {
+        if (e.statut === 401) { garder(null); return demanderConnexion(ERREURS.lien_expire); }
+        signaler('erreur-mdp', messageDe(e));
+      })
+      .then(function () { occuper('bouton-mdp', false); });
+  });
+  $('retour-connexion').addEventListener('click', function () { garder(null); demanderConnexion(''); });
+
+  $('sortir').addEventListener('click', function () {
+    var jeton = session && session.acces;
+    if (jeton) poster('/api/connexion', { action: 'sortir' }, jeton).catch(function () {});
+    garder(null);
+    demanderConnexion('');
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-oeil]'), function (bouton) {
+    bouton.addEventListener('click', function () {
+      var champ = $(bouton.getAttribute('data-oeil'));
+      var visible = champ.type === 'password';
+      champ.type = visible ? 'text' : 'password';
+      bouton.setAttribute('aria-pressed', String(visible));
+      bouton.setAttribute('aria-label', visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+    });
   });
 
   /* ---------- Navigation ---------- */
@@ -97,8 +224,11 @@
     $('ecran-demandes').hidden = vue !== 'demandes';
     $('ecran-conversation').hidden = vue !== 'conversation';
     $('ecran-suivi').hidden = vue !== 'suivi';
+    $('ecran-theme').hidden = vue !== 'theme';
+    // Une conversation garde allumée la section d'où elle a été ouverte.
+    var section = vue === 'conversation' ? (etat.origine === 'demandes' ? 'demandes' : 'suivi') : vue === 'theme' ? 'suivi' : vue;
     document.querySelectorAll('.barre__lien').forEach(function (b) {
-      var actif = b.dataset.vue === (vue === 'conversation' ? 'demandes' : vue);
+      var actif = b.dataset.vue === section;
       if (actif) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     if (vue !== 'conversation') { etat.ouverte = null; clearInterval(minuteries.conv); }
@@ -110,7 +240,13 @@
       if (b.dataset.vue === 'suivi') chargerSuivi(); else chargerListe();
     });
   });
-  $('retour').addEventListener('click', function () { montrer('demandes'); chargerListe(); });
+  // Le retour ramène là d'où la conversation a été ouverte : les demandes,
+  // le suivi ou un thème.
+  $('retour').addEventListener('click', function () {
+    var vers = etat.origine || 'demandes';
+    montrer(vers);
+    if (vers === 'demandes') chargerListe();
+  });
 
   /* ---------- Demandes ---------- */
   function rangDe(c) { return c.etat === 'direct' ? 'en_cours' : c.etat === 'close' ? 'closes' : 'a_repondre'; }
@@ -128,7 +264,8 @@
     if (c.etat === 'close') bas.appendChild(el('span', 'badge', 'Close'));
     else if (c.sur_le_site && c.etat !== 'email') bas.appendChild(el('span', 'badge badge--vert', 'Sur le site, attend depuis ' + depuis(c.demande_le)));
     else if (c.sur_le_site) bas.appendChild(el('span', 'badge badge--vert', 'Encore sur le site'));
-    else bas.appendChild(el('span', 'badge badge--orange', 'Parti, réponse par e-mail'));
+    else if (c.email) bas.appendChild(el('span', 'badge badge--orange', 'Parti, réponse par e-mail'));
+    else bas.appendChild(el('span', 'badge', "Parti sans laisser d'e-mail"));
     b.appendChild(bas);
     b.addEventListener('click', function () { ouvrir(c.id); });
     var li = el('li');
@@ -161,7 +298,7 @@
     var bandeau = $('bandeau');
     bandeau.className = 'bandeau' + (d.disponible ? ' est-dispo' : '');
     bandeau.textContent = d.disponible
-      ? 'Les clients voient : « Une personne vous répond ici. » Gardez cette page ouverte : fermée plus d\'une minute, ils sont orientés vers l\'e-mail.'
+      ? 'Les clients voient : « Une personne vous répond ici. » Gardez cette page ouverte, même dans un autre onglet : fermée plus de deux minutes, ils sont orientés vers l\'e-mail.'
       : 'Les clients voient : « L\'équipe vous répond par e-mail sous 48 heures ouvrées. »';
 
     var attente = parRang.a_repondre.length;
@@ -205,7 +342,7 @@
 
   function chargerListe() {
     return appeler('liste').then(recevoirListe).catch(function (e) {
-      if (e.statut === 401 || e.statut === 429) return demanderCode(messageDe(e));
+      if (e.statut === 401) return demanderConnexion(messageDe(e));
       signaler('erreur-liste', messageDe(e));
     });
   }
@@ -238,7 +375,7 @@
     var c = d.conversation;
     $('conv-email').textContent = c.email || 'Sans e-mail';
     var presence = $('conv-presence');
-    presence.textContent = c.etat === 'close' ? 'Demande close' : c.sur_le_site ? 'Sur le site en ce moment' : 'Parti du site : répondez par e-mail';
+    presence.textContent = c.etat === 'close' ? 'Demande close' : c.sur_le_site ? 'Sur le site en ce moment' : c.email ? 'Parti du site : répondez par e-mail' : "Parti du site sans laisser d'e-mail";
     presence.className = 'tete__etat' + (c.sur_le_site && c.etat !== 'close' ? ' est-la' : '');
 
     if (premier) {
@@ -299,12 +436,13 @@
       signaler('erreur-conv', '');
       dessinerConversation(d, premier);
     }).catch(function (e) {
-      if (e.statut === 401 || e.statut === 429) return demanderCode(messageDe(e));
+      if (e.statut === 401) return demanderConnexion(messageDe(e));
       signaler('erreur-conv', messageDe(e));
     });
   }
 
   function ouvrir(id) {
+    if (etat.vue !== 'conversation') etat.origine = etat.vue;
     etat.ouverte = id;
     etat.dernier = 0;
     montrer('conversation');
@@ -334,13 +472,57 @@
       .catch(function (e) { signaler('erreur-conv', messageDe(e)); });
   });
 
-  /* ---------- Suivi des questions ---------- */
+  /* ---------- Suivi des questions, par thème ---------- */
   var CHIFFRES = [
     ['conversations', 'Conversations'], ['questions', 'Questions posées'],
     ['sans_reponse', 'Sans réponse'], ['relais', 'Demandes de relais'],
     ['cartes', 'Cartes de soin affichées'], ['clics', 'Clics sur une carte'],
     ['paniers', 'Ajouts au panier'], ['commandes', 'Suivis de commande'],
   ];
+  var CHIFFRES_THEME = [
+    ['questions', 'Questions'], ['sans_reponse', 'Sans réponse'],
+    ['relais', 'Demandes de relais'], ['paniers', 'Ajouts au panier'],
+  ];
+  var JOURS = [7, 30];
+  var AVEC_REPONSE_VISIBLES = 3;
+
+  function quand(iso) {
+    var d = new Date(iso);
+    var h = d.toLocaleTimeString('fr-FR', { hour: 'numeric', minute: '2-digit' }).replace(':', ' h ');
+    return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + h;
+  }
+  function lieu(chemin) {
+    if (!chemin) return '';
+    if (chemin === '/') return 'accueil';
+    var m = chemin.match(/^\/(products|pages|blogs)\/(.+)$/);
+    if (!m) return chemin;
+    return (m[1] === 'products' ? 'fiche ' : m[1] === 'pages' ? 'page ' : 'article ') + m[2].split('/').pop();
+  }
+  function badge(texte, sorte) { return el('span', 'badge' + (sorte ? ' badge--' + sorte : ''), texte); }
+  function poserChiffres(cible, liste, valeurs) {
+    vider(cible);
+    liste.forEach(function (c) {
+      var bloc = el('div', 'chiffre');
+      bloc.appendChild(el('dt', null, c[1]));
+      bloc.appendChild(el('dd', null, String(valeurs[c[0]] || 0)));
+      cible.appendChild(bloc);
+    });
+  }
+  /* Une question ou une conversation : au toucher, la conversation s'ouvre. */
+  function ligneQuestion(texte, sous, badges, conversation) {
+    var b = el('button', 'demande');
+    b.type = 'button';
+    b.appendChild(el('span', 'demande__texte', texte));
+    b.appendChild(el('span', 'demande__haut', sous));
+    var bas = el('span', 'demande__bas');
+    badges.forEach(function (x) { bas.appendChild(x); });
+    b.appendChild(bas);
+    if (conversation) b.addEventListener('click', function () { ouvrir(conversation); }); else b.disabled = true;
+    var li = el('li');
+    li.appendChild(b);
+    return li;
+  }
+
   function dessinerSuivi() {
     var d = etat.suivi;
     if (!d) return;
@@ -348,65 +530,166 @@
       o.setAttribute('aria-selected', String(Number(o.dataset.periode) === etat.periode));
     });
     var p = d.periodes[etat.periode];
-    var chiffres = $('chiffres');
-    vider(chiffres);
-    CHIFFRES.forEach(function (c) {
-      var bloc = el('div', 'chiffre');
-      bloc.appendChild(el('dt', null, c[1]));
-      bloc.appendChild(el('dd', null, String(p[c[0]])));
-      chiffres.appendChild(bloc);
-    });
-    function ligne(texte, sous, id) {
-      var b = el('button', 'demande');
+    var themes = p.themes || [];
+
+    // D'abord ce qui demande une action : les thèmes où des questions sont
+    // restées sans réponse.
+    var manques = themes.filter(function (t) { return t.sans_reponse > 0; })
+      .sort(function (a, b) { return b.sans_reponse - a.sans_reponse; });
+    var lignes = $('a-completer-lignes');
+    vider(lignes);
+    $('a-completer').hidden = !manques.length;
+    manques.forEach(function (t) {
+      var b = el('button', 'alerte__ligne');
       b.type = 'button';
-      b.appendChild(el('span', 'demande__texte', texte));
-      b.appendChild(el('span', 'demande__haut', sous));
-      if (id) b.addEventListener('click', function () { ouvrir(id); }); else b.disabled = true;
+      b.appendChild(el('b', null, t.nom));
+      b.appendChild(el('span', null, t.sans_reponse + ' sans réponse sur ' + t.questions));
+      b.addEventListener('click', function () { ouvrirTheme(t.id); });
+      lignes.appendChild(b);
+    });
+
+    $('titre-themes').textContent = 'Thèmes des questions · ' + p.questions;
+    var liste = $('themes');
+    vider(liste);
+    if (!themes.length) liste.appendChild(el('li', 'vide', 'Aucune question sur cette période.'));
+    var max = themes.reduce(function (m, t) { return Math.max(m, t.questions); }, 1);
+    themes.forEach(function (t) {
+      var b = el('button', 'theme');
+      b.type = 'button';
+      var haut = el('span', 'theme__haut');
+      haut.appendChild(el('span', 'theme__nom', t.nom));
+      haut.appendChild(el('span', 'theme__nb', String(t.questions)));
+      b.appendChild(haut);
+      var barre = el('span', 'theme__barre');
+      var trait = el('i');
+      trait.style.width = (t.questions ? Math.max(4, Math.round((t.questions / max) * 100)) : 0) + '%';
+      barre.appendChild(trait);
+      b.appendChild(barre);
+      var bas = el('span', 'theme__bas');
+      if (t.sans_reponse) bas.appendChild(badge(t.sans_reponse + ' sans réponse', 'orange'));
+      if (t.relais) bas.appendChild(badge(t.relais + ' relais'));
+      if (t.paniers) bas.appendChild(badge(t.paniers + (t.paniers > 1 ? ' ajouts au panier' : ' ajout au panier'), 'vert'));
+      b.appendChild(bas);
+      b.addEventListener('click', function () { ouvrirTheme(t.id); });
       var li = el('li');
       li.appendChild(b);
-      return li;
-    }
-    var sans = $('sans-reponse');
-    vider(sans);
-    if (!d.sans_reponse.length) sans.appendChild(el('li', 'vide', 'Aucune sur les 30 derniers jours.'));
-    d.sans_reponse.forEach(function (e) {
-      sans.appendChild(ligne((e.detail && e.detail.question) || 'Question', heure(e.cree_le), e.conversation_id));
+      liste.appendChild(li);
     });
+
+    poserChiffres($('chiffres'), CHIFFRES, p);
+
     var recentes = $('recentes');
     vider(recentes);
     if (!d.recentes.length) recentes.appendChild(el('li', 'vide', 'Aucune conversation enregistrée pour le moment.'));
     d.recentes.forEach(function (c) {
-      var sous = heure(c.cree_le) + ' · ' + c.nb_questions + (c.nb_questions > 1 ? ' questions' : ' question') + (c.page_chemin ? ' · ' + c.page_chemin : '');
-      recentes.appendChild(ligne(c.premiere_question || 'Conversation', sous, c.id));
+      var sous = quand(c.cree_le) + ' · ' + c.nb_questions + (c.nb_questions > 1 ? ' questions' : ' question') +
+        (c.page_chemin ? ' · ' + lieu(c.page_chemin) : '');
+      var badges = [badge(c.theme)];
+      if (c.panier) badges.push(badge('Ajout au panier', 'vert'));
+      if (c.relais) badges.push(badge('Relais'));
+      recentes.appendChild(ligneQuestion(c.premiere_question || 'Conversation', sous, badges, c.id));
     });
   }
   function chargerSuivi() {
-    return appeler('suivi').then(function (d) { signaler('erreur-suivi', ''); etat.suivi = d; dessinerSuivi(); })
-      .catch(function (e) {
-        if (e.statut === 401 || e.statut === 429) return demanderCode(messageDe(e));
-        signaler('erreur-suivi', messageDe(e));
-      });
+    return appeler('suivi').then(function (d) {
+      signaler('erreur-suivi', '');
+      etat.suivi = d;
+      dessinerSuivi();
+      if (etat.vue === 'theme') dessinerTheme();
+    }).catch(function (e) {
+      if (e.statut === 401) return demanderConnexion(messageDe(e));
+      signaler('erreur-suivi', messageDe(e));
+    });
   }
   document.querySelectorAll('[data-periode]').forEach(function (o) {
     o.addEventListener('click', function () { etat.periode = Number(o.dataset.periode); dessinerSuivi(); });
   });
 
+  /* Un thème ouvert : ses chiffres, puis ses questions, celles restées sans
+     réponse en premier. */
+  function dessinerTheme() {
+    if (!etat.suivi || !etat.theme) return;
+    var p = etat.suivi.periodes[etat.periode];
+    var t = (p.themes || []).filter(function (x) { return x.id === etat.theme; })[0] || { nom: etat.themeNom || '' };
+    etat.themeNom = t.nom;
+    $('theme-nom').textContent = t.nom;
+    $('theme-periode').textContent = JOURS[etat.periode] + ' derniers jours';
+    poserChiffres($('theme-chiffres'), CHIFFRES_THEME, t);
+
+    var sans = $('theme-sans');
+    var avec = $('theme-avec');
+    var plus = $('theme-plus');
+    vider(sans);
+    vider(avec);
+    var questions = etat.questions || [];
+    var sansReponse = questions.filter(function (q) { return q.sans_reponse; });
+    var avecReponse = questions.filter(function (q) { return !q.sans_reponse; });
+    function poser(cible, q) {
+      var sous = quand(q.cree_le) + (q.page_chemin ? ' · ' + lieu(q.page_chemin) : '');
+      cible.appendChild(ligneQuestion(q.texte, sous, q.relais ? [badge('Relais')] : [], q.conversation));
+    }
+    $('theme-titre-sans').hidden = !sansReponse.length;
+    $('theme-titre-sans').textContent = 'Sans réponse · ' + sansReponse.length;
+    sansReponse.forEach(function (q) { poser(sans, q); });
+    $('theme-titre-avec').hidden = !avecReponse.length;
+    $('theme-titre-avec').textContent = 'Avec réponse · ' + avecReponse.length;
+    var visibles = etat.themeTout ? avecReponse : avecReponse.slice(0, AVEC_REPONSE_VISIBLES);
+    visibles.forEach(function (q) { poser(avec, q); });
+    var restent = avecReponse.length - visibles.length;
+    plus.hidden = restent <= 0;
+    plus.textContent = restent > 1 ? 'Voir les ' + restent + ' autres' : "Voir l'autre";
+    if (etat.questions && !questions.length) avec.appendChild(el('li', 'vide', 'Aucune question sur cette période.'));
+  }
+  function ouvrirTheme(id) {
+    etat.theme = id;
+    etat.themeNom = '';
+    etat.themeTout = false;
+    etat.questions = null;
+    montrer('theme');
+    dessinerTheme();
+    appeler('theme', { theme: id, jours: JOURS[etat.periode] }).then(function (d) {
+      if (etat.theme !== id) return;
+      signaler('erreur-theme', '');
+      etat.questions = d.questions;
+      dessinerTheme();
+    }).catch(function (e) {
+      if (e.statut === 401) return demanderConnexion(messageDe(e));
+      signaler('erreur-theme', messageDe(e));
+    });
+  }
+  $('theme-plus').addEventListener('click', function () { etat.themeTout = true; dessinerTheme(); });
+  $('retour-theme').addEventListener('click', function () { montrer('suivi'); });
+
   /* ---------- Cycle de vie ---------- */
   function arreter() { clearInterval(minuteries.liste); clearInterval(minuteries.conv); }
   function demarrer() {
     arreter();
-    minuteries.liste = setInterval(function () { if (!document.hidden) chargerListe(); }, 10000);
+    // Sans condition sur l'affichage : un onglet en arrière-plan doit
+    // continuer à donner signe de vie et à sonner quand une demande arrive.
+    minuteries.liste = setInterval(chargerListe, 10000);
   }
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && !$('appli').hidden) { chargerListe(); rafraichirConversation(false); }
   });
 
-  if (!code) demanderCode('');
-  else {
-    appeler('liste').then(function (d) {
-      $('appli').hidden = false;
-      recevoirListe(d);
-      demarrer();
-    }).catch(function (e) { demanderCode(e.statut === 401 ? '' : messageDe(e)); });
+  /* Arrivée par le lien reçu par e-mail : la session est dans l'adresse,
+     après le #. On la garde, on nettoie l'adresse, et on fait choisir le
+     mot de passe. Un lien expiré arrive avec une erreur à la place. */
+  var arrivee = new URLSearchParams(location.hash.replace(/^#/, ''));
+  if (arrivee.get('access_token') || arrivee.get('error') || arrivee.get('error_code')) {
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  }
+  if (arrivee.get('access_token') && arrivee.get('refresh_token')) {
+    var fin = Number(arrivee.get('expires_at')) * 1000 || Date.now() + (Number(arrivee.get('expires_in')) || 3600) * 1000;
+    garder({ acces: arrivee.get('access_token'), relance: arrivee.get('refresh_token'), expire: fin });
+    demanderMotDePasse();
+  } else if (arrivee.get('error') || arrivee.get('error_code')) {
+    demanderConnexion(ERREURS.lien_expire);
+  } else if (!session) {
+    demanderConnexion('');
+  } else {
+    appeler('liste').then(ouvrirAppli).catch(function (e) {
+      demanderConnexion(e.statut === 401 ? '' : messageDe(e));
+    });
   }
 })();
