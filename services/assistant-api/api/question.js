@@ -94,6 +94,13 @@ async function ouvrirConversation(identifiant, page) {
    événements : c'est ce qui alimente le suivi côté équipe. */
 const MARQUE = /\[\[(carte:([a-z0-9][a-z0-9-]{0,80}):(decouvrir|acheter)|suivi|relais|inconnu)\]\]/g;
 
+// Rappel que le service ajoute au dernier message avant de l'envoyer au
+// modèle : sur une réponse longue, il lui arrive d'oublier la ligne de thème.
+// Le visiteur ne le voit pas et il n'est pas enregistré avec sa question.
+const RAPPEL_THEME =
+  '\n\n(Note du site, invisible pour le visiteur et dont tu ne parles pas : commence ta réponse par la ligne ' +
+  '[[theme:identifiant:oui]] ou [[theme:identifiant:non]].)';
+
 async function enregistrer(conversation, question, reponse, refus, theme, sansReponseDit) {
   try {
     // Le thème et « sans réponse » sont portés par la question elle-même :
@@ -258,7 +265,7 @@ export default async function handler(req, res) {
       max_tokens: MAX_JETONS,
       output_config: { effort: 'medium' },
       system: systeme,
-      messages,
+      messages: messages.map((m, i) => (i === messages.length - 1 ? { ...m, content: m.content + RAPPEL_THEME } : m)),
     });
     // Le panneau n'affiche pas la mise en forme : un gras écrit malgré la
     // consigne arriverait sous forme d'astérisques, on les retire au passage.
