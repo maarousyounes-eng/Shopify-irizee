@@ -1,0 +1,17 @@
+{
+  "name": "irizee-assistant-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Assistant du site Irizée : réponses aux questions, suivi de commande, relais vers l'équipe.",
+  "scripts": {
+    "faits": "node scripts/generer-faits.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@vercel/functions": "^4.0.8"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

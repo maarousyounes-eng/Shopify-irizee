@@ -1,0 +1,55 @@
+{%- comment -%}
+  Carte d'un soin, affichée dans la conversation de l'assistant.
+
+  Cette section n'est placée dans aucune page. Le script de l'assistant
+  (assets/iz-assistant.js) la demande pour un produit précis :
+  /products/<identifiant>?section_id=iz-assistant-carte
+
+  Photo, prix, disponibilité et précommande sont donc ceux du thème au moment
+  de l'affichage, jamais un texte écrit par le modèle. Les boutons sont
+  ajoutés par le script, qui choisit entre découvrir et mettre au panier.
+{%- endcomment -%}
+{%- liquid
+  assign variante = product.selected_or_first_available_variant
+  capture precommande
+    render 'iz-precommande', variante: variante
+  endcapture
+-%}
+<div
+  class="iza-carte"
+  data-iza-carte
+  data-variante="{{ variante.id }}"
+  data-chemin="{{ product.url | escape }}"
+  data-prix="{{ variante.price | money | strip_html | escape }}"
+  {% if variante.available %}data-disponible{% endif %}
+  {% if precommande != blank %}data-libelle-achat="{{ settings.precommande_libelle | escape }}"{% endif %}
+>
+  <div class="iza-carte__haut">
+    {%- if product.featured_image -%}
+      {{
+        product.featured_image
+        | image_url: width: 252, height: 252, crop: 'center'
+        | image_tag: class: 'iza-carte__img', alt: '', loading: 'lazy', width: 84, height: 84
+      }}
+    {%- endif -%}
+    <div class="iza-carte__texte">
+      <p class="iza-carte__nom">{{ product.title | escape }}</p>
+      <p class="iza-carte__prix">
+        {{- variante.price | money -}}
+        {%- if variante.compare_at_price > variante.price -%}
+          <s>{{ variante.compare_at_price | money }}</s>
+        {%- endif -%}
+      </p>
+      {%- if precommande != blank and settings.precommande_mention != blank -%}
+        <p class="iza-carte__info">{{ settings.precommande_mention }}</p>
+      {%- endif -%}
+    </div>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Assistant : carte produit",
+  "settings": []
+}
+{% endschema %}
