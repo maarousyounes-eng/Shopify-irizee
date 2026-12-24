@@ -176,7 +176,12 @@ export default async function handler(req, res) {
       system: systeme,
       messages,
     });
-    flux.on('text', ecrire);
+    // Le panneau n'affiche pas la mise en forme : un gras écrit malgré la
+    // consigne arriverait sous forme d'astérisques, on les retire au passage.
+    flux.on('text', (texte) => {
+      const net = texte.replace(/\*/g, '');
+      if (net) ecrire(net);
+    });
 
     const final = await flux.finalMessage();
 
