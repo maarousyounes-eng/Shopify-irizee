@@ -12,6 +12,15 @@
     "background_color": "#FBFAF8",
     "foreground_color": "#1A1A1A",
     "image_partage": "shopify://shop_images/irizee-masque-rituel-nila-portrait-paysage.jpg",
+    "sections": {
+      "iz-assistant": {
+        "type": "iz-assistant",
+        "settings": {
+          "actif": true,
+          "adresse": "https://irizee-assistant.vercel.app/api/question"
+        }
+      }
+    },
     "content_for_index": [],
     "blocks": {
       "855628211100114053": {
