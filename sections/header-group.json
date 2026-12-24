@@ -11,6 +11,16 @@
   "type": "header",
   "name": "t:general.header",
   "sections": {
+    "bandeau": {
+      "type": "announcement-bar",
+      "settings": {
+        "texte": "<strong>Masque + sérum</strong> · 45 € au lieu de 51,80 €",
+        "lien": "",
+        "couleur_fond": "#1a1a1a",
+        "couleur_texte": "#ffffff",
+        "libelle_accessible": "Annonce"
+      }
+    },
     "header": {
       "type": "header",
       "settings": {
@@ -66,6 +76,7 @@
     }
   },
   "order": [
+    "bandeau",
     "header"
   ]
 }

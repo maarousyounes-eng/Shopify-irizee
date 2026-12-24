@@ -51,10 +51,13 @@ titre, le H1 et le premier paragraphe.
 
 **Bénéfices** — trois points, un par ligne
 ```
-Argile blanche et argile verte, pour purifier en douceur
-Poudre de nila, l'indigo des rituels marocains
-Texture onctueuse, sensation de confort dès la pose
+Poudre de nila, pour raviver l'éclat et atténuer l'apparence des taches
+Argile blanche et argile verte, pour absorber l'excès de sébum
+Huile d'argan et beurre de karité, pour une texture douce et confortable
 ```
+
+Texte en ligne au 24/12/2026. La première ligne mentionne les taches depuis
+cette date (décision du 24/12/2026).
 
 ## Accordéons
 
@@ -135,6 +138,12 @@ Texture onctueuse, sensation de confort dès la pose
 **Peut-on l'utiliser avec le Sérum ?**
 > Oui, et c'est même l'ordre logique : le masque prépare la peau, le sérum
 > s'applique ensuite sur peau propre.
+
+**Le masque agit-il sur les taches ?** — ajoutée le 24/12/2026
+> Oui. Le nila est utilisé depuis des générations pour unifier le teint et
+> atténuer l'apparence des taches, et la formule y ajoute de l'extrait de
+> réglisse. Pour des taches installées, associez-le au Sérum Correcteur &
+> Éclat : c'est la Routine Anti-Taches & Éclat.
 
 ---
 
@@ -297,7 +306,9 @@ Deux champs distincts, souvent confondus :
 > Pores visibles, zones brillantes, teint terne : ce masque à la poudre de
 > nila purifie en profondeur et remet de l'éclat, sans agresser. Le nila
 > absorbe l'excès de sébum et les impuretés, l'huile d'argan et le beurre de
-> karité gardent la peau souple et confortable pendant toute la pose.
+> karité gardent la peau souple et confortable pendant toute la pose. Le nila
+> est utilisé depuis des générations pour unifier le teint et atténuer
+> l'apparence des taches.
 >
 > Une à deux fois par semaine, dix à quinze minutes de pose. Au fil des
 > applications, le teint paraît plus net, plus lumineux et plus uniforme.
@@ -467,7 +478,7 @@ Photo des preuves : `irizee-serum-correcteur-eclat-flacon-main-pipette.jpg`
 (pas le flacon sur sa flaque : c'est déjà la photo de la section Texture, et
 les deux sections sont proches sur la fiche).
 
-## Masque Rituel Nila — 4 actifs, 4 preuves
+## Masque Rituel Nila — 5 actifs, 5 preuves
 
 | Actif | Bienfaits | Type | Conditions | Source | Lien |
 |---|---|---|---|---|---|
@@ -475,10 +486,12 @@ les deux sections sont proches sur la fiche).
 | **Argile blanche et argile verte** — nom court : Argile blanche | Moins de sébum. / Teint plus uniforme. | Essai clinique | Mesuré avec un masque au kaolin, appliqué deux fois par semaine pendant 4 semaines, sur 75 adultes à peau grasse ou mixte. | Skin Research and Technology, 2023 | https://pubmed.ncbi.nlm.nih.gov/38009030/ |
 | **Huile d'argan et beurre de karité** — nom court : Huile d'argan | Peau mieux hydratée. / Barrière renforcée. | Essai clinique | Mesuré avec de l'huile d'argan appliquée chaque jour pendant 60 jours, sur 60 femmes ménopausées. | Menopause Review, 2014 | https://pubmed.ncbi.nlm.nih.gov/26327867/ |
 | **Aloe vera et eau de rose** — nom court : Aloe vera | Peau plus hydratée. / Dès la première application. | Essai clinique | Mesuré avec des crèmes à 0,25 et 0,5 % d'extrait d'aloe vera, sur 20 femmes, face à la même crème sans aloe vera. | Skin Research and Technology, 2006 | https://pubmed.ncbi.nlm.nih.gov/17026654/ |
+| **Extrait de réglisse** — ajouté le 24/12/2026 | Mélanine freinée. | En laboratoire | Mesuré sur des cellules en culture : la glabridine, un composé de la réglisse, freine l'enzyme qui fabrique la mélanine. | Pigment Cell Research, 1998 | https://pubmed.ncbi.nlm.nih.gov/9870547/ |
 
-Les quatre actifs étant prouvés, la fiche du masque n'affiche que le bloc,
+Les cinq actifs étant prouvés, la fiche du masque n'affiche que le bloc,
 comme celle du sérum : aucune carte « Formule » en dessous, et le bouton
-d'achat est dans le bloc. La Routine reprend les huit preuves.
+d'achat est dans le bloc. La Routine reprend les preuves des deux soins,
+sans répéter la réglisse : huit preuves.
 
 Si un actif perd sa preuve (bienfaits ou source vidés), il réapparaît en
 carte « Formule » sous le bloc. Pour garder les fiches identiques, chaque
@@ -515,5 +528,13 @@ Photo des preuves : `irizee-masque-rituel-nila-tube-ouvert-noisette-masque.jpg`.
   BIOCYLAB.
 - **Alpha-arbutine et réglisse** : études en laboratoire, pas sur des
   volontaires. Le type « En laboratoire » l'affiche.
+- **Taches et masque (24/12/2026)** : la mention des taches repose sur
+  l'usage traditionnel du nila (aucune étude sur *Indigofera tinctoria* et la
+  pigmentation) et sur l'extrait de réglisse, dont la dose et la teneur en
+  glabridine restent à demander à BIOCYLAB. Aucun essai sur un soin rincé.
+- **Réglisse en double sur la Routine** : le masque porte son propre actif
+  « Extrait de réglisse » (le sérum a « Extrait de réglisse et thé vert »).
+  Sur la Routine, le bloc des preuves n'en garde qu'un (même nom affiché,
+  le premier gagne) : « 8 études publiées ».
 - **Thé vert** : l'étude ne couvre que la réglisse, d'où le nom court.
 
