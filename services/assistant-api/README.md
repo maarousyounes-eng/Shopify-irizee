@@ -29,7 +29,7 @@ est `services/assistant-api` : sans lui, l'adresse répond 404.
 - Les réponses de l'assistant sont en service depuis le 24/12/2026.
 - La base des conversations est créée (Supabase `irizee-assistant`, Paris).
 - Le relais, la page de l'équipe et le suivi des questions attendent
-  `SUPABASE_SECRET_KEY` et `CODE_EQUIPE` dans Vercel.
+  `SUPABASE_SECRET_KEY` dans Vercel.
 - Le suivi de commande attend `SHOPIFY_CLIENT_ID` et `SHOPIFY_CLIENT_SECRET`,
   et l'installation de l'appli sur la boutique. Il n'a été essayé que contre
   un faux Shopify : la première vraie commande est à vérifier.
@@ -57,7 +57,6 @@ Côté thème, l'assistant n'est allumé que sur la branche `preprod`.
    | `MODELE` | facultatif, `claude-haiku-5-5` par défaut |
    | `SUPABASE_URL` | `https://gatpbxzqdcpodfqbwqav.supabase.co` |
    | `SUPABASE_SECRET_KEY` | la clé secrète du projet Supabase (Settings, API Keys) |
-   | `CODE_EQUIPE` | le code d'accès à la page de l'équipe, 12 caractères au moins |
    | `SHOPIFY_BOUTIQUE` | `0nz0p1-61.myshopify.com` |
    | `SHOPIFY_CLIENT_ID` | « ID client » de l'appli Irizée Assistant (Dev Dashboard Shopify) |
    | `SHOPIFY_CLIENT_SECRET` | son « Secret client » |
@@ -66,7 +65,7 @@ Côté thème, l'assistant n'est allumé que sur la branche `preprod`.
    fonction (`https://…/api/question`) dans « Adresse du service », puis
    cocher « Afficher l'assistant ».
 
-Les clés, le jeton et le code se posent par le propriétaire du compte : ils ne
+Les clés et le jeton se posent par le propriétaire du compte : ils ne
 se collent ni dans une conversation ni dans un dépôt. Sans `ORIGINES_AUTORISEES`, la fonction refuse
 tout.
 
@@ -111,8 +110,9 @@ réponse, les demandes de relais et les ajouts au panier.
 
 ## Le relais vers l'équipe
 
-La page `/equipe` s'ouvre avec `CODE_EQUIPE`, gardé ensuite sur l'appareil.
-Elle peut être ajoutée à l'écran d'accueil du téléphone.
+La page `/equipe` s'ouvre avec un e-mail et un mot de passe (voir « La
+connexion de l'équipe » plus bas). Elle peut être ajoutée à l'écran d'accueil
+du téléphone.
 
 - **En direct** : il faut que l'interrupteur soit sur « Disponible » et que la
   page soit ouverte. Elle donne signe de vie toutes les dix secondes ; sans
@@ -125,6 +125,33 @@ Elle peut être ajoutée à l'écran d'accueil du téléphone.
 - **Visiteur parti** : « Répondre par e-mail » ouvre la messagerie de
   l'appareil avec son adresse et sa demande déjà remplies. Le service
   n'envoie lui-même aucun e-mail.
+
+## La connexion de l'équipe
+
+L'authentification est celle de la base (Supabase Auth). Le navigateur ne lui
+parle pas : il passe par `api/connexion.js`, qui l'appelle avec la clé
+secrète.
+
+- **Qui entre** : les adresses de la table `equipe`, et elles seules. Avoir un
+  compte dans l'authentification ne suffit pas. Pour ajouter une personne :
+  `insert into public.equipe (email) values ('…');` (en minuscules). Pour la
+  retirer : supprimer sa ligne, l'accès se ferme en une minute au plus.
+- **Première connexion et mot de passe oublié** : le lien « Mot de passe
+  oublié ou première connexion » envoie un e-mail. Le lien ramène sur
+  `/equipe`, où la personne choisit son mot de passe (8 caractères au moins).
+  La réponse est la même que l'adresse soit autorisée ou non.
+- **Session** : une heure, renouvelée seule tant que la page sert. Elle est
+  gardée sur l'appareil ; le mot de passe ne l'est jamais.
+- **Limites** : 8 essais ratés et 3 demandes de lien par quart d'heure et par
+  adresse d'appel. La base limite en plus ses propres envois d'e-mails.
+
+Réglage à faire une fois dans Supabase (Authentication, URL Configuration) :
+« Site URL » = `https://irizee-assistant.vercel.app/equipe`. Sans lui, le lien
+de l'e-mail ne ramène pas sur la page.
+
+Les e-mails partent du service d'envoi intégré à Supabase, prévu pour peu de
+messages. Pour une équipe de plusieurs personnes, brancher un envoi dédié
+(Authentication, Emails, SMTP).
 
 ## Le suivi de commande
 

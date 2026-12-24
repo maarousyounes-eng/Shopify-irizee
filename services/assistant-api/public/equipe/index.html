@@ -14,15 +14,41 @@
 </head>
 <body>
 
-<main class="ecran" id="ecran-code" hidden>
-  <form class="code" id="form-code" autocomplete="off">
+<main class="ecran" id="ecran-connexion" hidden>
+  <form class="code" id="form-connexion">
     <p class="marque">IRIZÉE</p>
     <h1>Demandes des clients</h1>
-    <p class="aide">Saisissez le code de l'équipe. Il reste enregistré sur cet appareil.</p>
-    <label class="etiquette" for="champ-code">Code de l'équipe</label>
-    <input class="champ" id="champ-code" type="password" autocomplete="current-password" required>
-    <p class="erreur" id="erreur-code" role="alert" hidden></p>
-    <button class="bouton" type="submit">Ouvrir</button>
+    <label class="etiquette" for="champ-email">E-mail</label>
+    <input class="champ" id="champ-email" type="email" name="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required>
+    <label class="etiquette" for="champ-mdp">Mot de passe</label>
+    <div class="mdp">
+      <input class="champ" id="champ-mdp" type="password" name="password" autocomplete="current-password" required>
+      <button class="oeil" type="button" data-oeil="champ-mdp" aria-label="Afficher le mot de passe" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
+    <p class="erreur" id="erreur-connexion" role="alert" hidden></p>
+    <p class="note" id="note-connexion" role="status" hidden></p>
+    <button class="bouton" id="bouton-connexion" type="submit">Se connecter</button>
+    <button class="lien lien--centre" id="lien-mdp" type="button">Mot de passe oublié ou première connexion</button>
+  </form>
+</main>
+
+<main class="ecran" id="ecran-mdp" hidden>
+  <form class="code" id="form-mdp">
+    <p class="marque">IRIZÉE</p>
+    <h1>Choisir un mot de passe</h1>
+    <p class="aide">8 caractères au moins. Vous restez connecté sur cet appareil.</p>
+    <label class="etiquette" for="champ-nouveau">Nouveau mot de passe</label>
+    <div class="mdp">
+      <input class="champ" id="champ-nouveau" type="password" name="new-password" autocomplete="new-password" minlength="8" maxlength="200" required>
+      <button class="oeil" type="button" data-oeil="champ-nouveau" aria-label="Afficher le mot de passe" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
+    <p class="erreur" id="erreur-mdp" role="alert" hidden></p>
+    <button class="bouton" id="bouton-mdp" type="submit">Enregistrer et ouvrir</button>
+    <button class="lien lien--centre" id="retour-connexion" type="button">Revenir à la connexion</button>
   </form>
 </main>
 
@@ -46,6 +72,7 @@
     <ul class="liste" id="liste"></ul>
     <p class="vide" id="vide" hidden></p>
     <button class="lien" id="alertes" type="button" hidden>Activer les alertes sur cet appareil</button>
+    <button class="lien lien--discret" id="sortir" type="button">Se déconnecter</button>
   </main>
 
   <main class="ecran" id="ecran-conversation" hidden>

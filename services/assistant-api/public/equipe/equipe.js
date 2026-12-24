@@ -1,7 +1,9 @@
 /*
-  Page interne de l'équipe. Elle ne parle qu'à /api/equipe, avec le code de
-  l'équipe gardé sur l'appareil. Tout texte venu d'un client est posé avec
-  textContent : rien n'est interprété comme du HTML.
+  Page interne de l'équipe. Elle ne parle qu'au service : /api/connexion pour
+  entrer (e-mail et mot de passe) et /api/equipe pour le reste, avec la
+  session gardée sur l'appareil. Le mot de passe, lui, n'est jamais gardé.
+  Tout texte venu d'un client est posé avec textContent : rien n'est
+  interprété comme du HTML.
 
   Tant que la page est ouverte et visible, elle interroge le service toutes
   les dix secondes. C'est ce signe de vie, avec l'interrupteur « Disponible »,
@@ -10,10 +12,20 @@
 (function () {
   'use strict';
 
-  var CLE = 'irizee-equipe-code';
+  var CLE = 'irizee-equipe-session';
   var $ = function (id) { return document.getElementById(id); };
-  var code = '';
-  try { code = localStorage.getItem(CLE) || ''; } catch (e) {}
+  var session = null;
+  try { session = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
+  if (!session || typeof session.acces !== 'string') session = null;
+  // L'ancien code partagé n'a plus cours.
+  try { localStorage.removeItem('irizee-equipe-code'); } catch (e) {}
+  function garder(s) {
+    session = s && typeof s.acces === 'string' ? s : null;
+    try {
+      if (session) localStorage.setItem(CLE, JSON.stringify(session));
+      else localStorage.removeItem(CLE);
+    } catch (e) {}
+  }
 
   var etat = {
     vue: 'demandes', origine: 'demandes', onglet: 'a_repondre', periode: 0, liste: null, suivi: null,
@@ -48,19 +60,22 @@
     e.hidden = !message;
   }
   var ERREURS = {
-    code: 'Code incorrect.',
+    identifiants: 'E-mail ou mot de passe incorrect.',
+    session: 'Votre session a pris fin. Reconnectez-vous.',
+    email: 'Saisissez votre adresse e-mail.',
     trop_d_essais: "Trop d'essais. Réessayez dans un quart d'heure.",
-    code_absent: "Le code de l'équipe n'est pas encore posé dans Vercel (CODE_EQUIPE).",
+    trop_de_liens: "Trop d'e-mails demandés. Réessayez dans une heure.",
+    mot_de_passe_court: 'Le mot de passe doit faire au moins 8 caractères.',
+    mot_de_passe_faible: 'Ce mot de passe est trop simple. Choisissez-en un autre.',
+    meme_mot_de_passe: "C'est déjà votre mot de passe. Choisissez-en un autre.",
+    lien_expire: 'Ce lien a expiré ou a déjà servi. Demandez-en un nouveau ci-dessous.',
     base_absente: "La base des conversations n'est pas encore branchée dans Vercel.",
   };
 
-  function appeler(action, donnees) {
-    var corps = Object.assign({ action: action }, donnees || {});
-    return fetch('/api/equipe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + code },
-      body: JSON.stringify(corps),
-    }).then(function (r) {
+  function poster(chemin, corps, jeton) {
+    var entetes = { 'Content-Type': 'application/json' };
+    if (jeton) entetes.Authorization = 'Bearer ' + jeton;
+    return fetch(chemin, { method: 'POST', headers: entetes, body: JSON.stringify(corps) }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
         if (r.ok) return d;
         var e = new Error(d.erreur || 'indisponible');
@@ -69,29 +84,135 @@
       });
     });
   }
+
+  /* La session dure une heure et se renouvelle seule. Un seul renouvellement
+     à la fois : la base n'accepte chaque relance qu'une fois. Seul un refus
+     net ferme la session ; une panne de réseau la laisse en place. */
+  var relanceEnCours = null;
+  function relancer() {
+    if (!session || !session.relance) {
+      var e = new Error('session');
+      e.statut = 401;
+      return Promise.reject(e);
+    }
+    if (!relanceEnCours) {
+      relanceEnCours = poster('/api/connexion', { action: 'rafraichir', relance: session.relance })
+        .then(garder, function (e) { if (e.statut === 401) garder(null); throw e; })
+        .then(function () { relanceEnCours = null; }, function (e) { relanceEnCours = null; throw e; });
+    }
+    return relanceEnCours;
+  }
+  function appeler(action, donnees) {
+    var corps = Object.assign({ action: action }, donnees || {});
+    var bientot = session && session.expire && session.expire - Date.now() < 60000;
+    var pret = bientot ? relancer().catch(function () {}) : Promise.resolve();
+    return pret.then(function () {
+      return poster('/api/equipe', corps, session && session.acces).catch(function (e) {
+        if (e.statut !== 401 || !session) throw e;
+        return relancer().then(function () { return poster('/api/equipe', corps, session.acces); });
+      });
+    });
+  }
   function messageDe(e) {
     return ERREURS[e.message] || 'Le service ne répond pas. Nouvel essai dans quelques secondes.';
   }
 
-  /* ---------- Code d'accès ---------- */
-  function demanderCode(message) {
+  /* ---------- Connexion ---------- */
+  function ouvrirAppli(liste) {
+    $('ecran-connexion').hidden = true;
+    $('ecran-mdp').hidden = true;
+    $('appli').hidden = false;
+    recevoirListe(liste);
+    demarrer();
+  }
+  function demanderConnexion(message) {
     arreter();
     $('appli').hidden = true;
-    $('ecran-code').hidden = false;
-    signaler('erreur-code', message);
-    $('champ-code').value = '';
-    $('champ-code').focus();
+    $('ecran-mdp').hidden = true;
+    $('ecran-connexion').hidden = false;
+    signaler('erreur-connexion', message);
+    signaler('note-connexion', '');
+    $('champ-mdp').value = '';
+    ($('champ-email').value ? $('champ-mdp') : $('champ-email')).focus();
   }
-  $('form-code').addEventListener('submit', function (ev) {
+  function demanderMotDePasse() {
+    arreter();
+    $('appli').hidden = true;
+    $('ecran-connexion').hidden = true;
+    $('ecran-mdp').hidden = false;
+    signaler('erreur-mdp', '');
+    $('champ-nouveau').value = '';
+    $('champ-nouveau').focus();
+  }
+  function occuper(id, oui) { $(id).disabled = oui; }
+
+  $('form-connexion').addEventListener('submit', function (ev) {
     ev.preventDefault();
-    code = $('champ-code').value.trim();
-    appeler('liste').then(function (d) {
-      try { localStorage.setItem(CLE, code); } catch (e) {}
-      $('ecran-code').hidden = true;
-      $('appli').hidden = false;
-      recevoirListe(d);
-      demarrer();
-    }).catch(function (e) { signaler('erreur-code', messageDe(e)); });
+    signaler('erreur-connexion', '');
+    signaler('note-connexion', '');
+    occuper('bouton-connexion', true);
+    poster('/api/connexion', { action: 'entrer', email: $('champ-email').value.trim(), mot_de_passe: $('champ-mdp').value })
+      .then(function (s) {
+        garder(s);
+        $('champ-mdp').value = '';
+        return appeler('liste').then(ouvrirAppli);
+      })
+      .catch(function (e) { signaler('erreur-connexion', messageDe(e)); })
+      .then(function () { occuper('bouton-connexion', false); });
+  });
+
+  $('lien-mdp').addEventListener('click', function () {
+    var email = $('champ-email').value.trim();
+    signaler('note-connexion', '');
+    if (!email) {
+      signaler('erreur-connexion', ERREURS.email);
+      $('champ-email').focus();
+      return;
+    }
+    signaler('erreur-connexion', '');
+    occuper('lien-mdp', true);
+    poster('/api/connexion', { action: 'lien', email: email })
+      .then(function () {
+        signaler('note-connexion', "Si cette adresse est autorisée, un e-mail vient de partir. Ouvrez-le et cliquez sur le lien pour choisir votre mot de passe. Pensez à regarder dans les indésirables.");
+      })
+      .catch(function (e) { signaler('erreur-connexion', messageDe(e)); })
+      .then(function () { occuper('lien-mdp', false); });
+  });
+
+  $('form-mdp').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var nouveau = $('champ-nouveau').value;
+    if (nouveau.length < 8) return signaler('erreur-mdp', ERREURS.mot_de_passe_court);
+    signaler('erreur-mdp', '');
+    occuper('bouton-mdp', true);
+    poster('/api/connexion', { action: 'mot_de_passe', mot_de_passe: nouveau }, session && session.acces)
+      .then(function () {
+        $('champ-nouveau').value = '';
+        return appeler('liste').then(ouvrirAppli);
+      })
+      .catch(function (e) {
+        if (e.statut === 401) { garder(null); return demanderConnexion(ERREURS.lien_expire); }
+        signaler('erreur-mdp', messageDe(e));
+      })
+      .then(function () { occuper('bouton-mdp', false); });
+  });
+  $('retour-connexion').addEventListener('click', function () { garder(null); demanderConnexion(''); });
+
+  $('sortir').addEventListener('click', function () {
+    var jeton = session && session.acces;
+    if (jeton) poster('/api/connexion', { action: 'sortir' }, jeton).catch(function () {});
+    garder(null);
+    demanderConnexion('');
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-oeil]'), function (bouton) {
+    bouton.addEventListener('click', function () {
+      var champ = $(bouton.getAttribute('data-oeil'));
+      var visible = champ.type === 'password';
+      champ.type = visible ? 'text' : 'password';
+      bouton.setAttribute('aria-pressed', String(visible));
+      bouton.setAttribute('aria-label', visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+    });
   });
 
   /* ---------- Navigation ---------- */
@@ -217,7 +338,7 @@
 
   function chargerListe() {
     return appeler('liste').then(recevoirListe).catch(function (e) {
-      if (e.statut === 401 || e.statut === 429) return demanderCode(messageDe(e));
+      if (e.statut === 401) return demanderConnexion(messageDe(e));
       signaler('erreur-liste', messageDe(e));
     });
   }
@@ -311,7 +432,7 @@
       signaler('erreur-conv', '');
       dessinerConversation(d, premier);
     }).catch(function (e) {
-      if (e.statut === 401 || e.statut === 429) return demanderCode(messageDe(e));
+      if (e.statut === 401) return demanderConnexion(messageDe(e));
       signaler('erreur-conv', messageDe(e));
     });
   }
@@ -472,7 +593,7 @@
       dessinerSuivi();
       if (etat.vue === 'theme') dessinerTheme();
     }).catch(function (e) {
-      if (e.statut === 401 || e.statut === 429) return demanderCode(messageDe(e));
+      if (e.statut === 401) return demanderConnexion(messageDe(e));
       signaler('erreur-suivi', messageDe(e));
     });
   }
@@ -528,7 +649,7 @@
       etat.questions = d.questions;
       dessinerTheme();
     }).catch(function (e) {
-      if (e.statut === 401 || e.statut === 429) return demanderCode(messageDe(e));
+      if (e.statut === 401) return demanderConnexion(messageDe(e));
       signaler('erreur-theme', messageDe(e));
     });
   }
@@ -545,12 +666,24 @@
     if (!document.hidden && !$('appli').hidden) { chargerListe(); rafraichirConversation(false); }
   });
 
-  if (!code) demanderCode('');
-  else {
-    appeler('liste').then(function (d) {
-      $('appli').hidden = false;
-      recevoirListe(d);
-      demarrer();
-    }).catch(function (e) { demanderCode(e.statut === 401 ? '' : messageDe(e)); });
+  /* Arrivée par le lien reçu par e-mail : la session est dans l'adresse,
+     après le #. On la garde, on nettoie l'adresse, et on fait choisir le
+     mot de passe. Un lien expiré arrive avec une erreur à la place. */
+  var arrivee = new URLSearchParams(location.hash.replace(/^#/, ''));
+  if (arrivee.get('access_token') || arrivee.get('error') || arrivee.get('error_code')) {
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  }
+  if (arrivee.get('access_token') && arrivee.get('refresh_token')) {
+    var fin = Number(arrivee.get('expires_at')) * 1000 || Date.now() + (Number(arrivee.get('expires_in')) || 3600) * 1000;
+    garder({ acces: arrivee.get('access_token'), relance: arrivee.get('refresh_token'), expire: fin });
+    demanderMotDePasse();
+  } else if (arrivee.get('error') || arrivee.get('error_code')) {
+    demanderConnexion(ERREURS.lien_expire);
+  } else if (!session) {
+    demanderConnexion('');
+  } else {
+    appeler('liste').then(ouvrirAppli).catch(function (e) {
+      demanderConnexion(e.statut === 401 ? '' : messageDe(e));
+    });
   }
 })();

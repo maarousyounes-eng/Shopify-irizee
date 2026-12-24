@@ -13,6 +13,9 @@
     },
     "api/equipe.js": {
       "maxDuration": 15
+    },
+    "api/connexion.js": {
+      "maxDuration": 15
     }
   },
   "headers": [

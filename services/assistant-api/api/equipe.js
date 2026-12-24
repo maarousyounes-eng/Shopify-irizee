@@ -2,31 +2,22 @@
  * Côté équipe : ce que la page interne (public/equipe) appelle pour voir les
  * demandes, répondre, clore, se dire disponible et suivre les questions.
  *
- * Accès : un code choisi par le propriétaire et posé dans Vercel sous
- * CODE_EQUIPE (12 caractères au moins). Il est envoyé dans l'en-tête
- * Authorization et comparé à durée constante ; les essais ratés sont limités
- * par adresse. La page et cette fonction sont servies par le même domaine :
- * aucun autre site ne peut l'appeler depuis un navigateur.
+ * Accès : il faut être connecté (api/connexion.js) avec une adresse de la
+ * table `equipe`. Le laissez-passer de la session arrive dans l'en-tête
+ * Authorization et est vérifié à chaque appel (lib/session.js). La page et
+ * cette fonction sont servies par le même domaine : aucun autre site ne peut
+ * l'appeler depuis un navigateur.
  *
  * Chaque appel à `liste` vaut signe de vie : c'est lui qui, avec
  * l'interrupteur « Disponible », décide si le visiteur se voit proposer une
  * réponse en direct (voir equipeEnLigne dans lib/base.js).
  */
-import { createHash, timingSafeEqual } from 'node:crypto';
-import { adresseDe, frein, texteNet, UUID } from '../lib/commun.js';
+import { texteNet, UUID } from '../lib/commun.js';
+import { sessionDe, memeOrigine } from '../lib/session.js';
 import { baseActive, lire, ajouter, modifier, compter, fonction, f, EQUIPE_EN_LIGNE_MS } from '../lib/base.js';
 import { THEMES, THEME_PAR_DEFAUT, themeConnu } from '../lib/themes.js';
 
-const tropDEchecs = frein(15 * 60 * 1000, 8);
 const CLIENT_SUR_SITE_MS = 30 * 1000;
-
-const condense = (texte) => createHash('sha256').update(String(texte)).digest();
-
-function autorise(req) {
-  const code = process.env.CODE_EQUIPE || '';
-  const recu = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  return code.length >= 12 && recu.length > 0 && timingSafeEqual(condense(recu), condense(code));
-}
 
 const CHAMPS =
   'id,cree_le,maj_le,etat,email,demande,demande_le,commande,client_vu_le,equipe_lu,nb_questions,page_chemin,premiere_question';
@@ -86,23 +77,14 @@ async function suivi(jours) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ erreur: 'methode' });
-  // Un navigateur n'envoie pas d'en-tête Origin différent pour la page
-  // interne elle-même : tout autre site est refusé.
-  const origine = req.headers.origin;
-  if (origine && origine !== 'https://' + req.headers.host && origine !== 'http://' + req.headers.host) {
-    return res.status(403).json({ erreur: 'origine' });
-  }
-  if (!process.env.CODE_EQUIPE || process.env.CODE_EQUIPE.length < 12) {
-    return res.status(503).json({ erreur: 'code_absent' });
-  }
-
-  const adresse = adresseDe(req);
-  if (tropDEchecs(adresse, { compter: false })) return res.status(429).json({ erreur: 'trop_d_essais' });
-  if (!autorise(req)) {
-    tropDEchecs(adresse);
-    return res.status(401).json({ erreur: 'code' });
-  }
+  if (!memeOrigine(req)) return res.status(403).json({ erreur: 'origine' });
   if (!baseActive()) return res.status(503).json({ erreur: 'base_absente' });
+  try {
+    if (!(await sessionDe(req))) return res.status(401).json({ erreur: 'session' });
+  } catch (e) {
+    console.error('Équipe : session non vérifiée', e && e.message);
+    return res.status(502).json({ erreur: 'indisponible' });
+  }
 
   const corps = req.body || {};
   const id = typeof corps.id === 'string' && UUID.test(corps.id) ? corps.id : null;

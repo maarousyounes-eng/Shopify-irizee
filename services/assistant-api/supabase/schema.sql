@@ -109,6 +109,14 @@ language sql stable security invoker set search_path = '' as $$
 $$;
 revoke execute on function public.suivi_themes(timestamptz) from public, anon, authenticated;
 
+-- Les personnes autorisées à ouvrir la page de l'équipe. Avoir un compte
+-- dans l'authentification ne suffit pas : l'adresse doit être ici.
+create table public.equipe (
+  email text primary key check (email = lower(email) and email like '%_@_%'),
+  ajoute_le timestamptz not null default now()
+);
+alter table public.equipe enable row level security;
+
 -- Conservation : 90 jours après le dernier message, purge chaque nuit.
 create function public.purger_assistant() returns void
 language sql security invoker set search_path = '' as $$

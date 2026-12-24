@@ -38,6 +38,18 @@ p { margin: 0; }
 .bouton[disabled] { opacity: 0.5; }
 .lien { padding: 10px 0; border: 0; background: none; font-size: 14px; font-weight: 600; text-decoration: underline; color: inherit; }
 .erreur { padding: 10px 12px; border-radius: 10px; background: #fbe9e7; color: var(--rouge); font-size: 14px; }
+.note { padding: 10px 12px; border-radius: 10px; background: var(--vert-fond); color: var(--vert); font-size: 14px; }
+.mdp { position: relative; }
+.mdp .champ { padding-right: 52px; }
+.oeil {
+  position: absolute; top: 0; right: 0; width: 48px; height: 100%; display: grid; place-items: center;
+  border: 0; border-radius: 12px; background: none; color: var(--discret);
+}
+.oeil svg { width: 20px; height: 20px; }
+.oeil[aria-pressed="true"] { color: var(--encre); }
+.code .bouton { margin-top: 8px; }
+.lien--centre { align-self: center; text-align: center; }
+.lien--discret { display: block; margin-top: 4px; font-weight: 400; color: var(--discret); }
 
 .tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .tete--retour { justify-content: flex-start; }
