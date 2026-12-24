@@ -1,0 +1,209 @@
+/**
+ * Assistant du site Irizée : répond à une question d'un visiteur.
+ *
+ * Pourquoi cette fonction existe : la clé d'API ne peut pas vivre dans le
+ * thème, qui est public. Le thème envoie la conversation ici, la fonction
+ * interroge le modèle et renvoie la réponse au fil de l'eau.
+ *
+ * Ce qu'elle ne fait pas, volontairement :
+ *   - elle n'écrit aucune conversation, ni disque ni base ni journal : seuls
+ *     des nombres de jetons partent dans les journaux ;
+ *   - elle ne lit aucune commande et ne modifie rien dans la boutique ;
+ *   - elle ne répond qu'aux sites listés dans ORIGINES_AUTORISEES.
+ *
+ * Variables d'environnement attendues :
+ *   ANTHROPIC_API_KEY     la clé, posée dans Vercel, jamais dans le dépôt
+ *   ORIGINES_AUTORISEES   domaines séparés par des virgules
+ *   MODELE                facultatif, par défaut claude-haiku-5-5
+ */
+import Anthropic from '@anthropic-ai/sdk';
+import { CONSIGNE } from '../lib/consigne.js';
+
+const MODELE_PAR_DEFAUT = 'claude-haiku-5-5';
+
+/* Bornes d'une demande. Elles limitent ce qu'un appel peut coûter, quel que
+   soit ce que le navigateur envoie. */
+const MAX_MESSAGES = 21; // dix échanges, plus la question en cours
+const MAX_QUESTION = 600; // caractères
+const MAX_REPONSE = 3000; // une réponse passée, renvoyée par le navigateur
+const MAX_JETONS = 2000; // réflexion comprise ; la consigne fixe la longueur
+
+/* Frein par adresse. Il vit dans la mémoire d'une instance : il arrête
+   l'emballement d'un navigateur, pas une attaque répartie. Le vrai plafond
+   est la limite de dépense posée sur la clé, complétée par une règle de
+   débit dans le pare-feu Vercel. */
+const FENETRE_MS = 5 * 60 * 1000;
+const MAX_PAR_FENETRE = 15;
+const passages = new Map();
+
+const REPLI =
+  "Je ne peux pas répondre à cette question. Vous pouvez écrire à l'équipe à contact@irizee.com, elle répond sous 48 heures ouvrées.";
+
+const TYPES_DE_PAGE = {
+  product: 'la fiche produit',
+  collection: 'le catalogue',
+  cart: 'le panier',
+  article: "un article de conseils",
+  index: "la page d'accueil",
+  page: 'une page du site',
+};
+
+function definirCors(req, res, origines) {
+  const origine = req.headers.origin;
+  if (origine && origines.includes(origine)) {
+    res.setHeader('Access-Control-Allow-Origin', origine);
+  }
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Max-Age', '86400');
+  return origine;
+}
+
+function tropDeDemandes(adresse) {
+  const maintenant = Date.now();
+  const recents = (passages.get(adresse) || []).filter((t) => maintenant - t < FENETRE_MS);
+  const depasse = recents.length >= MAX_PAR_FENETRE;
+  if (!depasse) recents.push(maintenant);
+  passages.set(adresse, recents);
+  if (passages.size > 5000) {
+    for (const [cle, liste] of passages) {
+      if (!liste.some((t) => maintenant - t < FENETRE_MS)) passages.delete(cle);
+    }
+  }
+  return depasse;
+}
+
+/* La conversation vient du navigateur : on la relit entièrement. Elle doit
+   alterner visiteur et assistant, commencer et finir par le visiteur. */
+export function lireMessages(brut) {
+  if (!Array.isArray(brut) || brut.length === 0 || brut.length > MAX_MESSAGES) return null;
+  if (brut.length % 2 === 0) return null;
+  const messages = [];
+  for (let i = 0; i < brut.length; i += 1) {
+    const role = i % 2 === 0 ? 'user' : 'assistant';
+    const m = brut[i];
+    if (!m || m.role !== role || typeof m.content !== 'string') return null;
+    const texte = m.content.trim();
+    const max = role === 'user' ? MAX_QUESTION : MAX_REPONSE;
+    if (!texte || texte.length > max) return null;
+    messages.push({ role, content: texte });
+  }
+  return messages;
+}
+
+/* La page consultée aide à comprendre « ce soin » ou « il ». Elle entre dans
+   la consigne : on n'en garde qu'un type connu, un chemin et un titre nets. */
+export function lirePage(brut) {
+  if (!brut || typeof brut !== 'object') return '';
+  const type = TYPES_DE_PAGE[brut.type];
+  if (!type) return '';
+  const chemin =
+    typeof brut.chemin === 'string' && /^\/[a-z0-9\-_/]{0,150}$/i.test(brut.chemin) ? brut.chemin : '';
+  const titre =
+    typeof brut.titre === 'string' ? brut.titre.replace(/[\r\n<>]/g, ' ').trim().slice(0, 120) : '';
+  let phrase = `Le visiteur consulte en ce moment ${type}`;
+  if (titre) phrase += ` « ${titre} »`;
+  if (chemin) phrase += ` (${chemin})`;
+  return phrase + '.';
+}
+
+export default async function handler(req, res) {
+  const origines = (process.env.ORIGINES_AUTORISEES || '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+  const origine = definirCors(req, res, origines);
+
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method !== 'POST') return res.status(405).json({ erreur: 'methode' });
+
+  // Sans liste d'origines, on refuse tout : une fonction ouverte est une
+  // fonction que n'importe qui fait payer au propriétaire de la clé.
+  if (!origines.length || !origines.includes(origine)) {
+    return res.status(403).json({ erreur: 'origine' });
+  }
+
+  if (!process.env.ANTHROPIC_API_KEY) {
+    return res.status(500).json({ erreur: 'cle_absente' });
+  }
+
+  const adresse =
+    req.headers['x-real-ip'] ||
+    String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+    'inconnue';
+  if (tropDeDemandes(adresse)) {
+    res.setHeader('Retry-After', String(FENETRE_MS / 1000));
+    return res.status(429).json({ erreur: 'trop_de_demandes' });
+  }
+
+  const corps = req.body || {};
+  const messages = lireMessages(corps.messages);
+  if (!messages) return res.status(400).json({ erreur: 'conversation_invalide' });
+
+  // La consigne et les faits ne changent pas d'un appel à l'autre : ils sont
+  // mis en cache. La page consultée vient après le repère de cache, sinon
+  // chaque page visitée referait payer la consigne entière.
+  const systeme = [{ type: 'text', text: CONSIGNE, cache_control: { type: 'ephemeral' } }];
+  const page = lirePage(corps.page);
+  if (page) systeme.push({ type: 'text', text: page });
+
+  // L'en-tête 200 n'est envoyé qu'au premier mot : tant que rien n'est parti,
+  // une panne peut encore être signalée par un vrai code d'erreur.
+  let commence = false;
+  const ecrire = (texte) => {
+    if (!commence) {
+      commence = true;
+      res.writeHead(200, {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Accel-Buffering': 'no',
+      });
+    }
+    res.write(texte);
+  };
+
+  try {
+    // Vercel coupe la fonction à 30 s (vercel.json). Un délai plus court et
+    // une seule nouvelle tentative laissent le temps de répondre par une
+    // erreur lisible plutôt que d'être coupé sans rien dire.
+    const client = new Anthropic({ timeout: 12000, maxRetries: 1 });
+    const flux = client.messages.stream({
+      model: process.env.MODELE || MODELE_PAR_DEFAUT,
+      max_tokens: MAX_JETONS,
+      output_config: { effort: 'low' },
+      system: systeme,
+      messages,
+    });
+    flux.on('text', ecrire);
+
+    const final = await flux.finalMessage();
+
+    // Un refus du modèle arrive avec un code 200 et peu ou pas de texte.
+    if (final.stop_reason === 'refusal' || !commence) ecrire(commence ? '\n\n' + REPLI : REPLI);
+
+    // Des nombres seulement, jamais le contenu de l'échange.
+    console.log(
+      'reponse arret=' + final.stop_reason +
+      ' entree=' + final.usage.input_tokens +
+      ' cache_lu=' + final.usage.cache_read_input_tokens +
+      ' cache_ecrit=' + final.usage.cache_creation_input_tokens +
+      ' sortie=' + final.usage.output_tokens
+    );
+    return res.end();
+  } catch (e) {
+    // Le détail reste dans les journaux : il pourrait parler de la clé ou du
+    // compte, et n'a rien à faire dans le navigateur.
+    if (e instanceof Anthropic.RateLimitError) {
+      console.error('Anthropic : débit dépassé');
+    } else if (e instanceof Anthropic.APIError) {
+      console.error('Anthropic a répondu', e.status);
+    } else {
+      console.error('Échec de la réponse', e && e.message);
+    }
+    if (commence) return res.end();
+    const occupe = e instanceof Anthropic.RateLimitError;
+    return res.status(occupe ? 503 : 502).json({ erreur: occupe ? 'occupe' : 'indisponible' });
+  }
+}
