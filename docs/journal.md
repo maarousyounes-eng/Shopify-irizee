@@ -1275,3 +1275,35 @@ Accueil, sur `fix/accueil-textes` :
 entrée précise désormais où en est l'envoi : sur le poste, en PR, ou
 fusionné. Le contrôle le plus court reste de chercher sur le site une chaîne
 propre au correctif.
+
+---
+
+## 24/12/2026 (suite) — Bandeau d'annonce et bouton du hero
+
+Fait après une vérification de l'accueil avant les fêtes. Décision : pas
+d'habillage de Noël (expédition en janvier, la photo reste), on change le
+message. Maquettes validées dans `docs/maquettes/accueil-bandeau-hero-*.jpg`.
+
+- **Bandeau d'annonce** (`sections/announcement-bar.liquid`, posé dans le
+  groupe d'en-tête au-dessus du menu, donc sur toutes les pages). Noir,
+  texte blanc. Texte retenu après essai en préprod : « Masque + sérum ·
+  45 € au lieu de 51,80 € ». Ce prix est saisi à la main dans l'éditeur :
+  à changer si le prix de la routine change.
+- **Champ Texte vide** : le bandeau annonce la précommande avec la pastille
+  et la date des réglages du thème, et disparaît quand la précommande est
+  désactivée.
+- **Menu de l'accueil** : il est superposé à la photo, en `fixed`. Sous un
+  bandeau il le recouvrirait. Tant que le bandeau est à l'écran, le menu
+  passe en `absolute` sans `top` et défile avec lui ; le script du menu
+  pose `header--bandeau-passe` dès que le bandeau est sorti, et le menu
+  redevient fixe. La bascule se fait quand le menu touche le haut de
+  l'écran : aucun saut.
+- **Hero** : bouton « Précommander la routine » au lieu de « Découvrir ».
+  Le surtitre avec le prix, essayé en préprod, a été refusé et retiré.
+
+**Préprod** : la branche avait 66 commits de retard sur prod. Elle a été
+remise au niveau de prod avant d'y poser le bandeau. Aperçu du brouillon :
+`?preview_theme_id=200082948480`. L'assistant y est aussi, envoyé depuis
+une autre branche : il ne fait pas partie de cette mise en ligne.
+
+**État de l'envoi** : PR vers `prod` ouverte ce jour.
