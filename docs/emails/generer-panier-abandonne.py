@@ -166,7 +166,7 @@ GABARIT = u"""<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "ht
         <tr>
           <td align="center" style="padding:26px 24px 0; font-family:{font}; font-size:12px; line-height:1.75; color:{muted};">
             Vous recevez cet e-mail parce que vous avez commenc&eacute; une commande sur irizee.com.<br />
-            <a href="{{% unsubscribe %}}" style="color:{muted}; text-decoration:underline;">Se d&eacute;sabonner</a><br />
+            <a href="{{% unsubscribe_link %}}" style="color:{muted}; text-decoration:underline;">Se d&eacute;sabonner</a><br />
             {{{{ organization.name }}}} &middot; {{{{ organization.full_address }}}}
           </td>
         </tr>
