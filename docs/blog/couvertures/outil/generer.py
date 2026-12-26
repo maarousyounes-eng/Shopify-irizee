@@ -41,7 +41,12 @@ A = [("nila-bleu", "Ingrédient", ["Nila", "bleu"], "bleu"),
      ("tache-rouge-apres-bouton", "Taches", ["Tache rouge", "après bouton"], "bleu"),
      ("bouton-perce-que-faire", "Gestes", ["Bouton", "percé"], "gris"),
      ("cicatrice-acne-visage", "Acné", ["Cicatrices", "d’acné"], "ciel"),
-     ("acide-salicylique-taches-de-boutons", "Ingrédient", ["Acide", "salicylique"], "bleu")]
+     ("acide-salicylique-taches-de-boutons", "Ingrédient", ["Acide", "salicylique"], "bleu"),
+     ("creme-solaire-teintee-taches", "Soleil", ["Solaire", "teintée"], "ciel"),
+     ("gommage-visage-taches-brunes", "Gestes", ["Gommage", "et taches"], "gris"),
+     ("acide-tranexamique-taches", "Ingrédient", ["Acide", "tranexamique"], "ciel"),
+     ("acide-azelaique-taches", "Ingrédient", ["Acide", "azélaïque"], "gris"),
+     ("routine-anti-taches-peau-noire", "Routine", ["Peau noire", "ou mate"], "bleu")]
 W, H = 1600, 1200; M = 110
 def couverture(h, lab, lines, p):
     bg, fg, sub, logo = P[p]

@@ -203,6 +203,11 @@ Requêtes relevées dans les suggestions Google (France, décembre 2026).
 | `bouton-perce-que-faire` | bouton percé que faire | comment faire cicatriser un bouton percé, croûte bouton visage, bouton percé infecté, qui saigne | sérum |
 | `cicatrice-acne-visage` | cicatrice acné visage | solution, trou acné visage, atrophique, laser | sérum |
 | `acide-salicylique-taches-de-boutons` | acide salicylique tache acné | taches brunes, tache visage, tache rouge | sérum |
+| `routine-anti-taches-peau-noire` | routine anti tache peau noire | hyperpigmentation peau noire visage, anti tache peau noire efficace, taches brunes peau mate, serum tache brune peau noire, dépigmentant puissant peau noire | sérum |
+| `acide-azelaique-taches` | acide azélaïque | taches brunes, avant après, pharmacie, 10, 20, tache rouge, tache acné, tache pigmentaire | sérum |
+| `acide-tranexamique-taches` | acide tranexamique taches | sérum, mélasma, peau, peau noire, ou vitamine c, ou acide azélaïque, crème | sérum |
+| `gommage-visage-taches-brunes` | gommage visage taches brunes | peeling maison taches brunes, peeling visage taches brunes, gommage anti taches, acide glycolique taches brunes, peeling taches pigmentaires | masque |
+| `creme-solaire-teintee-taches` | crème solaire teintée taches | crème solaire teintée mélasma, écran solaire oxyde de fer, crème solaire taches brunes, spf anti taches | sérum |
 
 ## Ce que fait le thème pour le référencement
 
@@ -225,6 +230,9 @@ Requêtes relevées dans les suggestions Google (France, décembre 2026).
 - Une page « À propos » : qui est derrière Irizée, pourquoi le nila. C'est la page
   que Google et les IA cherchent pour juger la confiance.
 - Publier régulièrement (deux articles par mois) et mettre à jour les anciens.
+- `routine-anti-taches-brunes` est la page centrale des taches : elle renvoie vers les articles
+  qui la prolongent (peau noire, crème solaire teintée, gommage, acides). C'est la seule
+  exception assumée à la règle des 3 à 5 liens internes.
 
 ## Les images des articles
 
