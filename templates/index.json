@@ -222,6 +222,12 @@
         "button_text_transform": "uppercase"
       }
     },
+    "avis": {
+      "type": "iz-avis",
+      "settings": {
+        "couleur_fond": "#fbfaf8"
+      }
+    },
     "skin_diagnostic_PYwfF7": {
       "type": "skin-diagnostic",
       "blocks": {
@@ -464,6 +470,12 @@
         "taille_reponse": 15
       }
     },
+    "instagram": {
+      "type": "iz-instagram",
+      "settings": {
+        "lien": "https://www.instagram.com/irizee_paris/"
+      }
+    },
     "newsletter_HyFQ6r": {
       "type": "newsletter",
       "name": "Newsletter",
@@ -524,9 +536,11 @@
     "hero",
     "reassurance_L9RciR",
     "featured_products",
+    "avis",
     "skin_diagnostic_PYwfF7",
     "brand_commitments_NCVAJB",
     "iz_faq_XEeggT",
+    "instagram",
     "newsletter_HyFQ6r"
   ]
 }

@@ -287,6 +287,12 @@
         "pack_composants": "masque-rituel-nila, serum-correcteur-eclat"
       }
     },
+    "avis": {
+      "type": "iz-avis",
+      "settings": {
+        "couleur_fond": "#ffffff"
+      }
+    },
     "faq": {
       "type": "iz-faq",
       "settings": {
@@ -305,6 +311,12 @@
         "taille_titre_mobile": 28,
         "taille_question": 16,
         "taille_reponse": 15
+      }
+    },
+    "instagram": {
+      "type": "iz-instagram",
+      "settings": {
+        "lien": "https://www.instagram.com/irizee_paris/"
       }
     },
     "newsletter_UgMPLK": {
@@ -368,8 +380,10 @@
     "engagements",
     "preuves",
     "rituel",
+    "avis",
     "faq",
     "marque",
+    "instagram",
     "newsletter_UgMPLK"
   ]
 }
