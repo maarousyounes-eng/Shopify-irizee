@@ -224,8 +224,59 @@
     },
     "avis": {
       "type": "iz-avis",
+      "blocks": {
+        "judge_me_reviews_cards_carousel_RxaW4L": {
+          "type": "shopify://apps/judge-me-reviews/blocks/cards_carousel/61ccd3b1-a9f2-4160-9fe9-4fec8413e5d8",
+          "settings": {
+            "show_sample_reviews": true,
+            "reviews_selection": "all",
+            "products": [],
+            "filter_pinned": false,
+            "filter_featured": false,
+            "filter_custom_tags": "",
+            "star_rating": "all",
+            "show_review_media": true,
+            "display_order": "media_first",
+            "no_image_fallback": "review_text_only",
+            "max_reviews": 20,
+            "review_length": "medium",
+            "text_size": "medium",
+            "image_ratio": "1",
+            "reviews_shown": 4,
+            "show_reviewer_name": true,
+            "show_product_name": true,
+            "hide_arrows_mobile": true,
+            "arrows_position": "sides",
+            "max_width": 1100,
+            "corner_styling": "soft",
+            "header_text_color": "#000000",
+            "text_color": "#000000",
+            "card_color": "#F9F9F9",
+            "stars_color": "",
+            "arrows_color": "#000000",
+            "transition_speed": 5,
+            "header_text": "Customers are saying",
+            "show_average_rating": true,
+            "rating_display": "default"
+          }
+        }
+      },
+      "block_order": [
+        "judge_me_reviews_cards_carousel_RxaW4L"
+      ],
       "settings": {
-        "couleur_fond": "#fbfaf8"
+        "minimum": 1,
+        "eyebrow": "Avis clients",
+        "titre": "Ce qu'elles en disent",
+        "sur_cinq": "sur 5",
+        "libelle_avis": "avis vérifiés",
+        "ecrire_label": "Écrire un avis",
+        "ancre": "avis",
+        "libelle_precedent": "Avis précédents",
+        "libelle_suivant": "Avis suivants",
+        "couleur_fond": "#fbfaf8",
+        "couleur_panneau": "#ebebea",
+        "couleur_carte": "#ffffff"
       }
     },
     "skin_diagnostic_PYwfF7": {
@@ -473,7 +524,23 @@
     "instagram": {
       "type": "iz-instagram",
       "settings": {
-        "lien": "https://www.instagram.com/irizee_paris/"
+        "cle_api": "",
+        "version": "v6",
+        "compte": "",
+        "eyebrow": "Instagram",
+        "titre": "@irizee_paris",
+        "lien": "https://www.instagram.com/irizee_paris/",
+        "lien_label": "Suivre sur Instagram",
+        "lien_label_court": "Suivre",
+        "tuile_texte": "La suite se passe sur Instagram",
+        "tuile_lien_label": "Suivre",
+        "dernier_reel": "Dernier reel",
+        "derniere_photo": "Dernière publication",
+        "libelle_reel": "Voir le reel sur Instagram",
+        "libelle_photo": "Voir la publication sur Instagram",
+        "couleur_fond": "#ffffff",
+        "marge_verticale": 88,
+        "marge_verticale_mobile": 56
       }
     },
     "newsletter_HyFQ6r": {
