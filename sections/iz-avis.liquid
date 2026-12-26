@@ -12,6 +12,13 @@
   Tant que le nombre d'avis est sous le minimum réglé, la section ne
   s'affiche pas sur le site : pas de panneau vide. Elle reste visible dans
   l'éditeur de thème pour pouvoir y placer le bloc de l'appli.
+
+  Les deux blocs de Judge.me attendus sont « Cards Carousel » (accueil) et
+  « Review Widget » (fiche produit). La feuille de style ci-dessous les
+  remet en cartes blanches sur une rangée ; leur en-tête, leurs flèches et
+  leurs réglages de couleur sont neutralisés, ceux de la section font foi.
+  Si Judge.me change la structure de ses widgets, c'est ici qu'il faut
+  regarder.
 {% endcomment %}
 
 {%- liquid
@@ -72,7 +79,7 @@
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"{% if i > pleines %} class="iz-avis__etoile--vide"{% endif %}><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.7 7-6.3-3.9-6.3 3.9 1.7-7L2 9.5l7.1-.6z" fill="currentColor"/></svg>
             {%- endfor -%}
           </span>
-          <p class="iz-avis__nb">{{ nb }} {{ section.settings.libelle_avis }}</p>
+          <p class="iz-avis__nb">{{ nb }} {% if nb == 1 %}{{ section.settings.libelle_avis_un }}{% else %}{{ section.settings.libelle_avis }}{% endif %}</p>
         {%- else -%}
           <p class="iz-avis__aide">
             Pas encore assez d'avis ({{ nb }} sur {{ section.settings.minimum }} demandés) : cette section est masquée sur le site et n'apparaît que dans l'éditeur.
@@ -117,11 +124,14 @@
       var piste = racine.querySelector('[data-iz-avis-piste]');
       if (!piste) return;
 
-      /* Les flèches font défiler la rangée d'avis d'à peu près une carte. */
+      /* Les flèches font défiler la rangée d'avis d'une carte. La rangée est
+         celle du widget de l'appli, qui arrive après le chargement de la
+         page : on la cherche au moment du clic. */
       racine.querySelectorAll('[data-iz-avis-fleche]').forEach(function (bouton) {
         bouton.addEventListener('click', function () {
+          var rangee = piste.querySelector('.jdgm-review-list, .jdgm-cards-wrapper') || piste;
           var sens = Number(bouton.dataset.izAvisFleche);
-          piste.scrollBy({ left: sens * Math.max(280, piste.clientWidth * 0.6), behavior: 'smooth' });
+          rangee.scrollBy({ left: sens * 364, behavior: 'smooth' });
         });
       });
 
@@ -241,16 +251,281 @@
     padding: 0;
   }
 
-  /* La rangée d'avis : elle déborde à droite et se coupe au bord du panneau. */
+  /* La rangée d'avis : elle déborde à droite et se coupe au bord du panneau.
+     Le défilement se fait sur la rangée du widget de l'appli. */
   .iz-avis__piste {
+    display: flex;
     min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-    scroll-snap-type: x proximity;
+    overflow: hidden;
   }
 
-  .iz-avis__piste::-webkit-scrollbar {
+  .iz-avis__piste > .shopify-app-block {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+  }
+
+  .iz-avis__piste .jdgm-review-widget,
+  .iz-avis__piste .jdgm-cards-carousel {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column;
+    background: none !important;
+  }
+
+  /* En-têtes, flèches et copies de bouclage de l'appli : remplacés par ceux du thème. */
+  .iz-avis__piste .jm-review-widget__header,
+  .iz-avis__piste .jdgm-cards-carousel > .jdgm-header,
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-arrow,
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-card[data-clone-type] {
+    display: none !important;
+  }
+
+  .iz-avis__piste .jm-review-widget,
+  .iz-avis__piste .jm-review-widget__header-and-body,
+  .iz-avis__piste .jm-review-widget__body {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    min-width: 0;
+    min-height: 0;
+    gap: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-content {
+    flex: 1 1 auto;
+    display: flex !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Les deux rangées qui défilent : liste de la fiche, carrousel de l'accueil. */
+  .iz-avis__piste .jdgm-review-list,
+  .iz-avis__piste .jdgm-cards-wrapper {
+    flex: 1 1 auto !important;
+    min-width: 0;
+    margin: 0 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .iz-avis__piste .jdgm-review-list::-webkit-scrollbar,
+  .iz-avis__piste .jdgm-cards-wrapper::-webkit-scrollbar {
     display: none;
+  }
+
+  .iz-avis__piste .jdgm-cards-wrapper {
+    width: auto !important;
+    max-width: none !important;
+  }
+
+  .iz-avis__piste .jdgm-review-list,
+  .iz-avis__piste .jdgm-videos-container {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 16px !important;
+  }
+
+  .iz-avis__piste .jdgm-review-list {
+    padding: 0 64px 0 0 !important;
+  }
+
+  .iz-avis__piste .jdgm-videos-container {
+    box-sizing: border-box;
+    width: max-content !important;
+    height: 100%;
+    margin: 0 !important;
+    padding: 0 64px 0 0 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  /* La carte d'avis. */
+  .iz-avis__piste .jm-review-item,
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-card {
+    position: relative;
+    flex: 0 0 348px !important;
+    width: 348px !important;
+    max-width: none !important;
+    height: auto !important;
+    box-sizing: border-box;
+    display: flex !important;
+    flex-direction: column !important;
+    margin: 0 !important;
+    padding: 32px !important;
+    border: 0 !important;
+    border-radius: var(--iz-radius, 16px) !important;
+    background: var(--iza-carte, #fff) !important;
+    color: var(--iz-ink, #1A1A1A);
+    text-align: left !important;
+    scroll-snap-align: start;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-card {
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 16px;
+  }
+
+  /* Fiche produit : étoiles en haut, texte, puis l'auteur en bas de carte. */
+  .iz-avis__piste .jm-review-item > * {
+    flex: 1 1 auto;
+    display: flex !important;
+    flex-direction: column;
+  }
+
+  .iz-avis__piste .jm-review-item__body {
+    flex: 1 1 auto;
+    align-items: stretch !important;
+  }
+
+  .iz-avis__piste .jm-review-item__content {
+    flex: 1 1 auto;
+    display: flex !important;
+    flex-direction: column;
+    gap: 16px !important;
+    min-width: 0;
+  }
+
+  .iz-avis__piste .jm-review-item__content > * {
+    margin: 0 !important;
+  }
+
+  .iz-avis__piste .jm-review-content {
+    order: 2;
+  }
+
+  .iz-avis__piste .jm-reviewer-info {
+    order: 3;
+    margin-top: auto !important;
+    padding-top: 8px;
+    gap: 12px !important;
+  }
+
+  .iz-avis__piste .jm-reviewer-avatar {
+    width: 40px !important;
+    height: 40px !important;
+    background: var(--iza-panneau, #EBEBEA) !important;
+    color: var(--iz-ink, #1A1A1A) !important;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  /* La date, sortie de la ligne de l'auteur et placée en haut à droite. */
+  .iz-avis__piste .jm-reviewer-info__details > *:nth-child(2) {
+    position: absolute;
+    top: 34px;
+    right: 32px;
+    color: var(--iz-muted, #5C5C5C);
+  }
+
+  .iz-avis__piste .jm-reviewer-info__details > *:nth-child(2) * {
+    font-size: 13px !important;
+    color: inherit !important;
+  }
+
+  .iz-avis__piste .jm-review-content__title {
+    font-size: 22px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.01em;
+    line-height: 1.2 !important;
+  }
+
+  /* Accueil : mêmes cartes, avec le nom du produit en pastille. */
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-rating-section {
+    display: contents !important;
+  }
+
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-card .jdgm-stars {
+    order: 1;
+    display: flex !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-text {
+    order: 2;
+    display: block !important;
+    width: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-reviewer-info {
+    order: 3;
+    width: 100%;
+    margin: auto 0 0 !important;
+    padding: 8px 0 0 !important;
+    justify-content: flex-start !important;
+  }
+
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-product-name {
+    position: absolute;
+    top: 28px;
+    right: 32px;
+    max-width: 150px;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-product-name a {
+    display: block;
+    padding: 5px 10px;
+    border-radius: var(--iz-radius-pill, 999px);
+    background: var(--iza-panneau, #EBEBEA);
+    color: var(--iz-ink, #1A1A1A) !important;
+    font-size: 12px !important;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Typographie commune aux deux widgets. */
+  .iz-avis__piste .jm-star-rating__font-icon,
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-card .jdgm-star {
+    color: var(--iz-ink, #1A1A1A) !important;
+    font-size: 18px !important;
+    width: 18px !important;
+    height: 18px !important;
+    line-height: 18px !important;
+    padding: 0 !important;
+  }
+
+  .iz-avis__piste .jm-reviewer-info__name,
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-reviewer-name {
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    color: var(--iz-ink, #1A1A1A) !important;
+  }
+
+  .iz-avis__piste .jm-review-content__body,
+  .iz-avis__piste .jm-review-content__body p,
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-text p {
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 16px !important;
+    line-height: 1.6 !important;
+    color: var(--iz-ink, #1A1A1A) !important;
+    text-align: left !important;
   }
 
   .iz-avis__aide {
@@ -306,6 +581,35 @@
       min-height: 44px;
       font-size: 12px;
     }
+
+    .iz-avis__piste .jdgm-review-list,
+    .iz-avis__piste .jdgm-cards-wrapper {
+      scroll-snap-type: x mandatory;
+    }
+
+    .iz-avis__piste .jdgm-review-list,
+    .iz-avis__piste .jdgm-videos-container {
+      gap: 12px !important;
+      padding-right: 20px !important;
+    }
+
+    .iz-avis__piste .jm-review-item,
+    .iz-avis__piste .jdgm-cards-carousel .jdgm-card {
+      flex-basis: calc(82vw - 30px) !important;
+      width: calc(82vw - 30px) !important;
+      padding: 24px !important;
+    }
+
+    .iz-avis__piste .jm-reviewer-info__details > *:nth-child(2) {
+      top: 26px;
+      right: 24px;
+    }
+
+    .iz-avis__piste .jdgm-cards-carousel .jdgm-product-name {
+      top: 20px;
+      right: 24px;
+      max-width: 120px;
+    }
   }
 {% endstylesheet %}
 
@@ -354,6 +658,12 @@
       "id": "libelle_avis",
       "label": "Mention après le nombre d'avis",
       "default": "avis vérifiés"
+    },
+    {
+      "type": "text",
+      "id": "libelle_avis_un",
+      "label": "Mention quand il n'y a qu'un avis",
+      "default": "avis vérifié"
     },
     {
       "type": "text",
