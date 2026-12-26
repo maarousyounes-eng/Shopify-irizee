@@ -1,0 +1,743 @@
+{% comment %}
+  Avis clients dans un panneau (accueil et fiche produit).
+
+  À gauche : la note et le nombre d'avis, lus dans les données que Judge.me
+  écrit sur la boutique. À droite : les avis eux-mêmes, affichés par le bloc
+  de l'appli Judge.me glissé dans la section.
+
+  - Sur une fiche produit : note et avis du produit, plus le bouton pour
+    écrire un avis.
+  - Ailleurs (accueil) : note et avis de toute la boutique.
+
+  Tant que le nombre d'avis est sous le minimum réglé, la section ne
+  s'affiche pas sur le site : pas de panneau vide. Elle reste visible dans
+  l'éditeur de thème pour pouvoir y placer le bloc de l'appli.
+
+  Les deux blocs de Judge.me attendus sont « Cards Carousel » (accueil) et
+  « Review Widget » (fiche produit). La feuille de style ci-dessous les
+  remet en cartes blanches sur une rangée ; leur en-tête, leurs flèches et
+  leurs réglages de couleur sont neutralisés, ceux de la section font foi.
+  Si Judge.me change la structure de ses widgets, c'est ici qu'il faut
+  regarder.
+{% endcomment %}
+
+{%- liquid
+  assign note = blank
+  assign nb = 0
+  assign sur_fiche = false
+
+  if product
+    assign sur_fiche = true
+    assign n = product.metafields.reviews.rating.value
+    if n
+      assign note = n.rating
+    endif
+    assign nb = product.metafields.reviews.rating_count | plus: 0
+  else
+    assign m = shop.metafields.judgeme.all_reviews_rating
+    assign note = m.value | default: m
+    assign c = shop.metafields.judgeme.all_reviews_count
+    assign nb = c.value | default: c | plus: 0
+  endif
+
+  assign visible = false
+  if note != blank and nb >= section.settings.minimum
+    assign visible = true
+  endif
+
+  assign note_nombre = note | times: 1.0
+  assign note_texte = note_nombre | round: 1 | replace: '.', ','
+  assign pleines = note_nombre | round
+-%}
+
+{% style %}
+  #shopify-section-{{ section.id }} {
+    --iza-panneau: {{ section.settings.couleur_panneau }};
+    --iza-carte: {{ section.settings.couleur_carte }};
+    background: {{ section.settings.couleur_fond }};
+  }
+{% endstyle %}
+
+{%- if visible or request.design_mode -%}
+  <section class="iz-avis full-width"{% if section.settings.ancre != blank %} id="{{ section.settings.ancre | handleize }}"{% endif %} data-iz-avis>
+    <div class="iz-avis__panneau">
+      <div class="iz-avis__texte">
+        {%- if section.settings.eyebrow != blank -%}
+          <p class="iz-eyebrow">{{ section.settings.eyebrow }}</p>
+        {%- endif -%}
+        {%- if section.settings.titre != blank -%}
+          <h2 class="iz-h2">{{ section.settings.titre }}</h2>
+        {%- endif -%}
+
+        {%- if visible -%}
+          <p class="iz-avis__note">
+            <b>{{ note_texte }}</b>
+            <span>{{ section.settings.sur_cinq }}</span>
+          </p>
+          <span class="iz-avis__etoiles" role="img" aria-label="{{ note_texte }} {{ section.settings.sur_cinq }}">
+            {%- for i in (1..5) -%}
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"{% if i > pleines %} class="iz-avis__etoile--vide"{% endif %}><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.7 7-6.3-3.9-6.3 3.9 1.7-7L2 9.5l7.1-.6z" fill="currentColor"/></svg>
+            {%- endfor -%}
+          </span>
+          <p class="iz-avis__nb">{{ nb }} {% if nb == 1 %}{{ section.settings.libelle_avis_un }}{% else %}{{ section.settings.libelle_avis }}{% endif %}</p>
+        {%- else -%}
+          <p class="iz-avis__aide">
+            Pas encore assez d'avis ({{ nb }} sur {{ section.settings.minimum }} demandés) : cette section est masquée sur le site et n'apparaît que dans l'éditeur.
+          </p>
+        {%- endif -%}
+
+        <div class="iz-avis__actions">
+          {%- if sur_fiche and section.settings.ecrire_label != blank -%}
+            <button type="button" class="iz-btn iz-btn--primary iz-avis__ecrire" data-iz-avis-ecrire>{{ section.settings.ecrire_label }}</button>
+          {%- endif -%}
+          <div class="iz-avis__fleches">
+            <button type="button" class="iz-tap" data-iz-avis-fleche="-1" aria-label="{{ section.settings.libelle_precedent | escape }}">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button type="button" class="iz-tap" data-iz-avis-fleche="1" aria-label="{{ section.settings.libelle_suivant | escape }}">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="iz-avis__piste" data-iz-avis-piste>
+        {%- for block in section.blocks -%}
+          {%- render block -%}
+        {%- else -%}
+          {%- if request.design_mode -%}
+            <p class="iz-avis__aide">Ajoutez ici le bloc de l'appli Judge.me : « Carrousel de cartes » sur l'accueil, « Widget d'avis » sur la fiche produit.</p>
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+
+      {%- if sur_fiche and section.settings.ecrire_label != blank -%}
+        <button type="button" class="iz-btn iz-btn--primary iz-avis__ecrire iz-avis__ecrire--mobile" data-iz-avis-ecrire>{{ section.settings.ecrire_label }}</button>
+      {%- endif -%}
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      var racine = document.getElementById('shopify-section-{{ section.id }}');
+      if (!racine) return;
+      var piste = racine.querySelector('[data-iz-avis-piste]');
+      if (!piste) return;
+
+      /* Les flèches font défiler la rangée d'avis d'une carte. La rangée est
+         celle du widget de l'appli, qui arrive après le chargement de la
+         page : on la cherche au moment du clic. */
+      racine.querySelectorAll('[data-iz-avis-fleche]').forEach(function (bouton) {
+        bouton.addEventListener('click', function () {
+          var rangee = piste.querySelector('.jdgm-review-list, .jdgm-cards-wrapper') || piste;
+          var sens = Number(bouton.dataset.izAvisFleche);
+          rangee.scrollBy({ left: sens * 364, behavior: 'smooth' });
+        });
+      });
+
+      /* Le bouton du thème ouvre le formulaire de l'appli, qui garde seule
+         la main sur l'envoi et la vérification de l'avis. */
+      racine.querySelectorAll('[data-iz-avis-ecrire]').forEach(function (bouton) {
+        bouton.addEventListener('click', function () {
+          var cible = piste.querySelector('[data-testid="write-review-button"], .jdgm-write-rev-link');
+          if (cible) cible.click();
+        });
+      });
+    })();
+  </script>
+{%- endif -%}
+
+{% stylesheet %}
+  .iz-avis {
+    padding: 16px;
+  }
+
+  .iz-avis__panneau {
+    max-width: calc(var(--iz-container, 1320px) - 32px);
+    margin-inline: auto;
+    box-sizing: border-box;
+    border-radius: 20px;
+    background: var(--iza-panneau, #EBEBEA);
+    color: var(--iz-ink, #1A1A1A);
+    padding: 64px 0 64px 64px;
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 56px;
+    overflow: hidden;
+  }
+
+  .iz-avis__texte {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .iz-avis__note {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    margin: 28px 0 0;
+  }
+
+  .iz-avis__note b {
+    font-size: 104px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 0.8;
+  }
+
+  .iz-avis__note span {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--iz-muted, #5C5C5C);
+    padding-bottom: 2px;
+  }
+
+  .iz-avis__etoiles {
+    display: inline-flex;
+    gap: 2px;
+    margin-top: 12px;
+  }
+
+  .iz-avis__etoiles svg {
+    display: block;
+  }
+
+  .iz-avis__etoile--vide {
+    opacity: 0.25;
+  }
+
+  .iz-avis__nb {
+    margin: 0;
+    font-size: 14px;
+    color: var(--iz-muted, #5C5C5C);
+  }
+
+  .iz-avis__actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 32px;
+  }
+
+  .iz-avis__ecrire {
+    min-height: 48px;
+    padding-inline: 22px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .iz-avis__ecrire--mobile {
+    display: none;
+  }
+
+  .iz-avis__fleches {
+    display: flex;
+    gap: 8px;
+  }
+
+  .iz-avis__fleches button {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 1px solid var(--iz-ink, #1A1A1A);
+    background: none;
+    color: var(--iz-ink, #1A1A1A);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  /* La rangée d'avis : elle déborde à droite et se coupe au bord du panneau.
+     Le défilement se fait sur la rangée du widget de l'appli. */
+  .iz-avis__piste {
+    display: flex;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .iz-avis__piste > .shopify-app-block {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+  }
+
+  .iz-avis__piste .jdgm-review-widget,
+  .iz-avis__piste .jdgm-cards-carousel {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column;
+    background: none !important;
+  }
+
+  /* En-têtes, flèches et copies de bouclage de l'appli : remplacés par ceux du thème. */
+  .iz-avis__piste .jm-review-widget__header,
+  .iz-avis__piste .jdgm-cards-carousel > .jdgm-header,
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-arrow,
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-card[data-clone-type] {
+    display: none !important;
+  }
+
+  .iz-avis__piste .jm-review-widget,
+  .iz-avis__piste .jm-review-widget__header-and-body,
+  .iz-avis__piste .jm-review-widget__body {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
+    min-width: 0;
+    min-height: 0;
+    gap: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-content {
+    flex: 1 1 auto;
+    display: flex !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Les deux rangées qui défilent : liste de la fiche, carrousel de l'accueil. */
+  .iz-avis__piste .jdgm-review-list,
+  .iz-avis__piste .jdgm-cards-wrapper {
+    flex: 1 1 auto !important;
+    min-width: 0;
+    margin: 0 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .iz-avis__piste .jdgm-review-list::-webkit-scrollbar,
+  .iz-avis__piste .jdgm-cards-wrapper::-webkit-scrollbar {
+    display: none;
+  }
+
+  .iz-avis__piste .jdgm-cards-wrapper {
+    width: auto !important;
+    max-width: none !important;
+  }
+
+  .iz-avis__piste .jdgm-review-list,
+  .iz-avis__piste .jdgm-videos-container {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 16px !important;
+  }
+
+  .iz-avis__piste .jdgm-review-list {
+    padding: 0 64px 0 0 !important;
+  }
+
+  .iz-avis__piste .jdgm-videos-container {
+    box-sizing: border-box;
+    width: max-content !important;
+    height: 100%;
+    margin: 0 !important;
+    padding: 0 64px 0 0 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  /* La carte d'avis. */
+  .iz-avis__piste .jm-review-item,
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-card {
+    position: relative;
+    flex: 0 0 348px !important;
+    width: 348px !important;
+    max-width: none !important;
+    height: auto !important;
+    box-sizing: border-box;
+    display: flex !important;
+    flex-direction: column !important;
+    margin: 0 !important;
+    padding: 32px !important;
+    border: 0 !important;
+    border-radius: var(--iz-radius, 16px) !important;
+    background: var(--iza-carte, #fff) !important;
+    color: var(--iz-ink, #1A1A1A);
+    text-align: left !important;
+    scroll-snap-align: start;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-card {
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 16px;
+  }
+
+  /* Fiche produit : étoiles en haut, texte, puis l'auteur en bas de carte. */
+  .iz-avis__piste .jm-review-item > * {
+    flex: 1 1 auto;
+    display: flex !important;
+    flex-direction: column;
+  }
+
+  .iz-avis__piste .jm-review-item__body {
+    flex: 1 1 auto;
+    align-items: stretch !important;
+  }
+
+  /* Réponses aux questions, photos et votes : hors de la carte, pour qu'elle
+     reste compacte et que toutes les cartes aient la même hauteur. */
+  .iz-avis__piste .jm-review-item > * > *:not(.jm-review-item__body) {
+    display: none !important;
+  }
+
+  .iz-avis__piste .jm-review-item__content {
+    flex: 1 1 auto;
+    display: flex !important;
+    flex-direction: column;
+    gap: 16px !important;
+    min-width: 0;
+  }
+
+  .iz-avis__piste .jm-review-item__content > * {
+    margin: 0 !important;
+  }
+
+  .iz-avis__piste .jm-review-content {
+    order: 2;
+  }
+
+  .iz-avis__piste .jm-reviewer-info {
+    order: 3;
+    margin-top: auto !important;
+    padding-top: 8px;
+    gap: 12px !important;
+  }
+
+  .iz-avis__piste .jm-reviewer-avatar {
+    width: 40px !important;
+    height: 40px !important;
+    background: var(--iza-panneau, #EBEBEA) !important;
+    color: var(--iz-ink, #1A1A1A) !important;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  /* La date, sortie de la ligne de l'auteur et placée en haut à droite. */
+  .iz-avis__piste .jm-reviewer-info__details > *:nth-child(2) {
+    position: absolute;
+    top: 34px;
+    right: 32px;
+    color: var(--iz-muted, #5C5C5C);
+  }
+
+  .iz-avis__piste .jm-reviewer-info__details > *:nth-child(2) * {
+    font-size: 13px !important;
+    color: inherit !important;
+  }
+
+  .iz-avis__piste .jm-review-content__title {
+    font-size: 22px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.01em;
+    line-height: 1.2 !important;
+  }
+
+  /* Accueil : mêmes cartes, avec le nom du produit en pastille. */
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-rating-section {
+    display: contents !important;
+  }
+
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-card .jdgm-stars {
+    order: 1;
+    display: flex !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-text {
+    order: 2;
+    display: block !important;
+    width: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-reviewer-info {
+    order: 3;
+    width: 100%;
+    margin: auto 0 0 !important;
+    padding: 8px 0 0 !important;
+    justify-content: flex-start !important;
+  }
+
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-product-name {
+    position: absolute;
+    top: 28px;
+    right: 32px;
+    max-width: 180px;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-product-name a {
+    display: block;
+    padding: 5px 10px;
+    border-radius: var(--iz-radius-pill, 999px);
+    background: var(--iza-panneau, #EBEBEA);
+    color: var(--iz-ink, #1A1A1A) !important;
+    font-size: 12px !important;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Typographie commune aux deux widgets. */
+  .iz-avis__piste .jm-star-rating__font-icon,
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-card .jdgm-star {
+    color: var(--iz-ink, #1A1A1A) !important;
+    font-size: 18px !important;
+    width: 18px !important;
+    height: 18px !important;
+    line-height: 18px !important;
+    padding: 0 !important;
+  }
+
+  .iz-avis__piste .jm-reviewer-info__name,
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-reviewer-name {
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    color: var(--iz-ink, #1A1A1A) !important;
+  }
+
+  .iz-avis__piste .jm-review-content__body,
+  .iz-avis__piste .jm-review-content__body p,
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-text p {
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 16px !important;
+    line-height: 1.6 !important;
+    color: var(--iz-ink, #1A1A1A) !important;
+    text-align: left !important;
+  }
+
+  .iz-avis__piste .jdgm-cards-carousel .jdgm-text p {
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  .iz-avis__aide {
+    margin: 0;
+    font-size: 14px;
+    color: var(--iz-muted, #5C5C5C);
+  }
+
+  @media (max-width: 989px) {
+    .iz-avis__panneau {
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 32px;
+      padding: 48px 0 48px 40px;
+    }
+
+    .iz-avis__note b {
+      font-size: 80px;
+    }
+  }
+
+  @media (max-width: 749px) {
+    .iz-avis {
+      padding: 8px;
+    }
+
+    .iz-avis__panneau {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+      padding: 36px 0 28px 20px;
+      border-radius: 16px;
+    }
+
+    .iz-avis__texte {
+      gap: 8px;
+      padding-right: 20px;
+    }
+
+    .iz-avis__note {
+      margin-top: 14px;
+    }
+
+    .iz-avis__note b {
+      font-size: 64px;
+    }
+
+    .iz-avis__actions {
+      display: none;
+    }
+
+    .iz-avis__ecrire--mobile {
+      display: inline-flex;
+      margin-right: 20px;
+      min-height: 44px;
+      font-size: 12px;
+    }
+
+    .iz-avis__piste .jdgm-review-list,
+    .iz-avis__piste .jdgm-cards-wrapper {
+      scroll-snap-type: x mandatory;
+    }
+
+    .iz-avis__piste .jdgm-review-list,
+    .iz-avis__piste .jdgm-videos-container {
+      gap: 12px !important;
+      padding-right: 20px !important;
+    }
+
+    .iz-avis__piste .jm-review-item,
+    .iz-avis__piste .jdgm-cards-carousel .jdgm-card {
+      flex-basis: calc(82vw - 30px) !important;
+      width: calc(82vw - 30px) !important;
+      padding: 24px !important;
+    }
+
+    .iz-avis__piste .jm-reviewer-info__details > *:nth-child(2) {
+      top: 26px;
+      right: 24px;
+    }
+
+    .iz-avis__piste .jdgm-cards-carousel .jdgm-product-name {
+      top: 20px;
+      right: 24px;
+      max-width: 120px;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Avis — panneau",
+  "tag": "section",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Sur une fiche produit, la section montre la note du produit ; ailleurs, celle de toute la boutique. Elle reste masquée sur le site tant que le minimum d'avis n'est pas atteint."
+    },
+    {
+      "type": "range",
+      "id": "minimum",
+      "label": "Minimum d'avis pour afficher la section",
+      "min": 1,
+      "max": 20,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "type": "header",
+      "content": "Contenu"
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Sur-titre",
+      "default": "Avis clients"
+    },
+    {
+      "type": "text",
+      "id": "titre",
+      "label": "Titre",
+      "default": "Ce qu'elles en disent"
+    },
+    {
+      "type": "text",
+      "id": "sur_cinq",
+      "label": "Mention à côté de la note",
+      "default": "sur 5"
+    },
+    {
+      "type": "text",
+      "id": "libelle_avis",
+      "label": "Mention après le nombre d'avis",
+      "default": "avis vérifiés"
+    },
+    {
+      "type": "text",
+      "id": "libelle_avis_un",
+      "label": "Mention quand il n'y a qu'un avis",
+      "default": "avis vérifié"
+    },
+    {
+      "type": "text",
+      "id": "ecrire_label",
+      "label": "Bouton pour écrire un avis",
+      "info": "Affiché sur les fiches produit seulement.",
+      "default": "Écrire un avis"
+    },
+    {
+      "type": "text",
+      "id": "ancre",
+      "label": "Ancre de la section",
+      "info": "La note sous le titre du produit pointe vers cette ancre.",
+      "default": "avis"
+    },
+    {
+      "type": "header",
+      "content": "Accessibilité"
+    },
+    {
+      "type": "text",
+      "id": "libelle_precedent",
+      "label": "Flèche précédente",
+      "default": "Avis précédents"
+    },
+    {
+      "type": "text",
+      "id": "libelle_suivant",
+      "label": "Flèche suivante",
+      "default": "Avis suivants"
+    },
+    {
+      "type": "header",
+      "content": "Couleurs"
+    },
+    {
+      "type": "color",
+      "id": "couleur_fond",
+      "label": "Fond autour du panneau",
+      "default": "#FBFAF8"
+    },
+    {
+      "type": "color",
+      "id": "couleur_panneau",
+      "label": "Fond du panneau",
+      "default": "#EBEBEA"
+    },
+    {
+      "type": "color",
+      "id": "couleur_carte",
+      "label": "Fond des cartes d'avis",
+      "default": "#FFFFFF"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "@app"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Avis — panneau"
+    }
+  ]
+}
+{% endschema %}

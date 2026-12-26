@@ -1,0 +1,606 @@
+{% comment %}
+  Flux Instagram en mosaïque (accueil et fiche produit).
+
+  Les publications viennent de l'accès « Feed API » de l'appli Instafeed
+  (offre gratuite) : la section les demande elle-même et construit ses
+  propres tuiles. Le widget de l'appli n'est donc pas chargé, et aucun
+  script tiers n'est ajouté à la page.
+
+  La clé se règle une fois pour tout le site, dans les paramètres du thème
+  (rubrique Instagram). Sans clé, sans réponse ou sans publication, la
+  section reste masquée :
+  jamais de cadre vide sur le site. La demande ne part que lorsque le
+  visiteur approche de la section, et la réponse est gardée une demi-heure
+  dans l'onglet pour ne pas la redemander à chaque page.
+{% endcomment %}
+
+{%- liquid
+  assign cle = settings.instagram_cle | strip
+  assign compte = settings.instagram_compte | strip | default: shop.permanent_domain
+-%}
+
+{% style %}
+  #shopify-section-{{ section.id }} {
+    --izi-marge: {{ section.settings.marge_verticale }}px;
+    background: {{ section.settings.couleur_fond }};
+  }
+
+  @media (max-width: 749px) {
+    #shopify-section-{{ section.id }} {
+      --izi-marge: {{ section.settings.marge_verticale_mobile }}px;
+    }
+  }
+{% endstyle %}
+
+{%- if cle != blank -%}
+  <div class="iz-insta__repere" data-iz-insta-repere aria-hidden="true"></div>
+
+  <section
+    class="iz-insta full-width"
+    data-iz-insta
+    data-version="{{ settings.instagram_version | default: 'v6' }}"
+    data-compte="{{ compte | escape }}"
+    data-cle="{{ cle | escape }}"
+    data-libelle-reel="{{ section.settings.libelle_reel | escape }}"
+    data-libelle-photo="{{ section.settings.libelle_photo | escape }}"
+    data-dernier-reel="{{ section.settings.dernier_reel | escape }}"
+    data-derniere-photo="{{ section.settings.derniere_photo | escape }}"
+    hidden
+  >
+    <div class="iz-insta__inner">
+      <div class="iz-insta__entete">
+        <div class="iz-insta__titres">
+          {%- if section.settings.eyebrow != blank -%}
+            <p class="iz-eyebrow">{{ section.settings.eyebrow }}</p>
+          {%- endif -%}
+          {%- if section.settings.titre != blank -%}
+            <h2 class="iz-h2">{{ section.settings.titre }}</h2>
+          {%- endif -%}
+        </div>
+        {%- if section.settings.lien != blank and section.settings.lien_label != blank -%}
+          <a class="iz-btn iz-btn--secondary iz-insta__suivre" href="{{ section.settings.lien }}" target="_blank" rel="noopener">
+            {%- render 'iz-icone-instagram' -%}
+            <span class="iz-insta__suivre-long">{{ section.settings.lien_label }}</span>
+            <span class="iz-insta__suivre-court">{{ section.settings.lien_label_court | default: section.settings.lien_label }}</span>
+          </a>
+        {%- endif -%}
+      </div>
+
+      <div class="iz-insta__mosaique" data-iz-insta-grille>
+        {%- if section.settings.lien != blank and section.settings.tuile_texte != blank -%}
+          <a class="iz-insta__tuile-suivre" href="{{ section.settings.lien }}" target="_blank" rel="noopener" data-iz-insta-suivre>
+            {%- render 'iz-icone-instagram' -%}
+            <span>
+              <b>{{ section.settings.tuile_texte }}</b>
+              <span class="iz-insta__tuile-lien">
+                {{ section.settings.tuile_lien_label }}
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </span>
+          </a>
+        {%- endif -%}
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      var racine = document.getElementById('shopify-section-{{ section.id }}');
+      if (!racine) return;
+      var section = racine.querySelector('[data-iz-insta]');
+      var repere = racine.querySelector('[data-iz-insta-repere]');
+      var grille = racine.querySelector('[data-iz-insta-grille]');
+      if (!section || !grille) return;
+
+      var MAX = 8;
+      var DUREE = 30 * 60 * 1000;
+      var d = section.dataset;
+      var cleCache = 'iz-insta:' + d.version + ':' + d.compte;
+
+      function lireCache() {
+        try {
+          var brut = JSON.parse(sessionStorage.getItem(cleCache));
+          if (brut && Date.now() - brut.t < DUREE && brut.d && brut.d.length) return brut.d;
+        } catch (e) {}
+        return null;
+      }
+
+      function adresseSure(url) {
+        return typeof url === 'string' && url.indexOf('https://') === 0;
+      }
+
+      /* Ne garde que ce dont la mosaïque a besoin, et écarte toute adresse
+         qui n'est pas en https : rien de ce que renvoie le service n'est
+         inséré tel quel dans la page. */
+      function trier(reponse) {
+        var liste = reponse && reponse.data;
+        if (!Array.isArray(liste)) return [];
+        var sortie = [];
+        liste.forEach(function (p) {
+          if (sortie.length >= MAX || !p) return;
+          var image = p.images && p.images.standard_resolution && p.images.standard_resolution.url;
+          if (!adresseSure(image) || !adresseSure(p.link)) return;
+          sortie.push({ lien: p.link, image: image, video: p.type === 'video', alt: typeof p.alt_text === 'string' ? p.alt_text.slice(0, 160) : '' });
+        });
+        return sortie;
+      }
+
+      function icone(taille) {
+        var ns = 'http://www.w3.org/2000/svg';
+        var svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('width', taille);
+        svg.setAttribute('height', taille);
+        svg.setAttribute('aria-hidden', 'true');
+        var trace = document.createElementNS(ns, 'path');
+        trace.setAttribute('d', 'M8 5v14l11-7z');
+        trace.setAttribute('fill', 'currentColor');
+        svg.appendChild(trace);
+        return svg;
+      }
+
+      function afficher(posts) {
+        if (!posts.length) return;
+        var suivre = grille.querySelector('[data-iz-insta-suivre]');
+        posts.forEach(function (p, i) {
+          var a = document.createElement('a');
+          a.className = 'iz-insta__tuile' + (i === 0 ? ' iz-insta__tuile--grande' : '');
+          a.href = p.lien;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.setAttribute('aria-label', p.video ? d.libelleReel : d.libellePhoto);
+
+          var img = document.createElement('img');
+          img.src = p.image;
+          img.alt = p.alt;
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          /* Une vignette qui ne charge pas retire sa tuile plutôt que de
+             laisser un rectangle gris. */
+          img.addEventListener('error', function () { a.remove(); });
+          a.appendChild(img);
+
+          if (p.video) {
+            var pastille = document.createElement('span');
+            pastille.className = 'iz-insta__reel';
+            pastille.appendChild(icone(14));
+            a.appendChild(pastille);
+          }
+
+          if (i === 0) {
+            var bas = document.createElement('span');
+            bas.className = 'iz-insta__bas';
+            if (p.video) {
+              var rond = document.createElement('i');
+              rond.appendChild(icone(18));
+              bas.appendChild(rond);
+            }
+            bas.appendChild(document.createTextNode(p.video ? d.dernierReel : d.dernierePhoto));
+            a.appendChild(bas);
+          }
+
+          grille.insertBefore(a, suivre);
+        });
+        section.hidden = false;
+      }
+
+      function charger() {
+        var enCache = lireCache();
+        if (enCache) return afficher(enCache);
+        var url = 'https://instafeed.nfcube.com/feed/' + d.version +
+          '?account=' + encodeURIComponent(d.compte) + '&limit=' + MAX + '&fid=0&fu=0';
+        fetch(url, { headers: { 'X-API-Key': d.cle } })
+          .then(function (r) { return r.status === 200 ? r.json() : null; })
+          .then(function (json) {
+            var posts = trier(json);
+            if (!posts.length) return;
+            try { sessionStorage.setItem(cleCache, JSON.stringify({ t: Date.now(), d: posts })); } catch (e) {}
+            afficher(posts);
+          })
+          .catch(function () {});
+      }
+
+      if (!repere || !('IntersectionObserver' in window)) return charger();
+      var veille = new IntersectionObserver(function (entrees) {
+        if (!entrees.some(function (e) { return e.isIntersecting; })) return;
+        veille.disconnect();
+        charger();
+      }, { rootMargin: '900px 0px' });
+      veille.observe(repere);
+    })();
+  </script>
+{%- elsif request.design_mode -%}
+  <div class="iz-insta__aide">
+    Flux Instagram : collez la clé « Feed API » de l'appli Instafeed dans les paramètres du thème, rubrique Instagram. Sans clé, la section reste masquée sur le site.
+  </div>
+{%- endif -%}
+
+{% stylesheet %}
+  .iz-insta__repere {
+    height: 1px;
+    margin-top: -1px;
+  }
+
+  .iz-insta[hidden] {
+    display: none;
+  }
+
+  .iz-insta__inner {
+    max-width: var(--iz-container, 1320px);
+    margin-inline: auto;
+    padding-inline: var(--iz-gutter, 32px);
+    padding-block: var(--izi-marge, 88px);
+    box-sizing: border-box;
+  }
+
+  .iz-insta__entete {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px 24px;
+    margin-bottom: 32px;
+  }
+
+  .iz-insta__titres {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .iz-insta__suivre {
+    gap: 10px;
+    white-space: nowrap;
+    flex: none;
+  }
+
+  .iz-insta__suivre svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .iz-insta__suivre-court {
+    display: none;
+  }
+
+  /* Une grande tuile au format d'un reel, deux rangées de quatre à côté. */
+  .iz-insta__mosaique {
+    display: grid;
+    grid-template-columns: 1.41fr repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  .iz-insta__tuile,
+  .iz-insta__tuile-suivre {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--iz-radius, 16px);
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  .iz-insta__tuile {
+    background: var(--iz-surface, #EBEBEA);
+  }
+
+  .iz-insta__tuile img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .iz-insta__tuile::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(26, 26, 26, 0);
+    transition: background 0.2s ease;
+  }
+
+  @media (hover: hover) {
+    .iz-insta__tuile:hover::after {
+      background: rgba(26, 26, 26, 0.25);
+    }
+  }
+
+  .iz-insta__tuile--grande {
+    grid-row: 1 / span 2;
+    aspect-ratio: auto;
+  }
+
+  .iz-insta__reel {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 1;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: rgba(26, 26, 26, 0.45);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    color: #fff;
+    display: grid;
+    place-items: center;
+  }
+
+  .iz-insta__tuile--grande .iz-insta__reel {
+    display: none;
+  }
+
+  .iz-insta__bas {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 1;
+    padding: 48px 20px 20px;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .iz-insta__bas i {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--iz-ink, #1A1A1A);
+    display: grid;
+    place-items: center;
+  }
+
+  .iz-insta__tuile-suivre {
+    background: var(--iz-surface, #EBEBEA);
+    color: var(--iz-ink, #1A1A1A);
+    text-decoration: none;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .iz-insta__tuile-suivre > svg {
+    width: 30px;
+    height: 30px;
+    flex: none;
+  }
+
+  .iz-insta__tuile-suivre b {
+    display: block;
+    font-size: clamp(14px, 1.55vw, 20px);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+
+  .iz-insta__tuile-lien {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .iz-insta__tuile:focus-visible,
+  .iz-insta__tuile-suivre:focus-visible {
+    outline: 2px solid var(--iz-ink, #1A1A1A);
+    outline-offset: 3px;
+  }
+
+  .iz-insta__aide {
+    margin: 24px var(--iz-gutter, 32px);
+    padding: 24px;
+    border: 1px dashed var(--iz-line, #E2E2DF);
+    border-radius: var(--iz-radius-inner, 12px);
+    font-size: 14px;
+    color: var(--iz-muted, #5C5C5C);
+    text-align: center;
+  }
+
+  /* Mobile : une rangée qui défile au doigt, toutes les tuiles à la même taille. */
+  @media (max-width: 749px) {
+    .iz-insta__entete {
+      margin-bottom: 20px;
+    }
+
+    .iz-insta__suivre {
+      min-height: 44px;
+      padding-inline: 20px;
+      font-size: 12px;
+    }
+
+    .iz-insta__suivre-long {
+      display: none;
+    }
+
+    .iz-insta__suivre-court {
+      display: inline;
+    }
+
+    .iz-insta__mosaique {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      margin-inline: calc(var(--iz-gutter, 16px) * -1);
+      padding-inline: var(--iz-gutter, 16px);
+      scroll-padding-inline: var(--iz-gutter, 16px);
+    }
+
+    .iz-insta__mosaique::-webkit-scrollbar {
+      display: none;
+    }
+
+    .iz-insta__tuile,
+    .iz-insta__tuile-suivre {
+      flex: 0 0 44%;
+      scroll-snap-align: start;
+      border-radius: var(--iz-radius-inner, 12px);
+    }
+
+    .iz-insta__tuile--grande {
+      aspect-ratio: 4 / 5;
+    }
+
+    .iz-insta__tuile--grande .iz-insta__reel {
+      display: grid;
+    }
+
+    .iz-insta__bas {
+      display: none;
+    }
+
+    .iz-insta__tuile-suivre {
+      padding: 16px;
+    }
+
+    .iz-insta__tuile-suivre b {
+      font-size: 17px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .iz-insta__tuile::after {
+      transition: none;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Flux Instagram",
+  "tag": "section",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Les publications viennent de l'appli Instafeed. La clé se règle une seule fois, dans les paramètres du thème, rubrique Instagram. Sans clé, la section reste masquée sur le site."
+    },
+    {
+      "type": "header",
+      "content": "Contenu"
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Sur-titre",
+      "default": "Instagram"
+    },
+    {
+      "type": "text",
+      "id": "titre",
+      "label": "Titre",
+      "default": "@irizee_paris"
+    },
+    {
+      "type": "url",
+      "id": "lien",
+      "label": "Lien du compte Instagram"
+    },
+    {
+      "type": "text",
+      "id": "lien_label",
+      "label": "Bouton — ordinateur",
+      "default": "Suivre sur Instagram"
+    },
+    {
+      "type": "text",
+      "id": "lien_label_court",
+      "label": "Bouton — mobile",
+      "default": "Suivre"
+    },
+    {
+      "type": "text",
+      "id": "tuile_texte",
+      "label": "Dernière tuile — texte",
+      "default": "La suite se passe sur Instagram"
+    },
+    {
+      "type": "text",
+      "id": "tuile_lien_label",
+      "label": "Dernière tuile — lien",
+      "default": "Suivre"
+    },
+    {
+      "type": "text",
+      "id": "dernier_reel",
+      "label": "Grande tuile — si c'est un reel",
+      "default": "Dernier reel"
+    },
+    {
+      "type": "text",
+      "id": "derniere_photo",
+      "label": "Grande tuile — si c'est une photo",
+      "default": "Dernière publication"
+    },
+    {
+      "type": "header",
+      "content": "Accessibilité"
+    },
+    {
+      "type": "text",
+      "id": "libelle_reel",
+      "label": "Libellé d'un reel",
+      "info": "Lu par les lecteurs d'écran.",
+      "default": "Voir le reel sur Instagram"
+    },
+    {
+      "type": "text",
+      "id": "libelle_photo",
+      "label": "Libellé d'une photo",
+      "info": "Lu par les lecteurs d'écran.",
+      "default": "Voir la publication sur Instagram"
+    },
+    {
+      "type": "header",
+      "content": "Mise en page"
+    },
+    {
+      "type": "color",
+      "id": "couleur_fond",
+      "label": "Fond de la section",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "range",
+      "id": "marge_verticale",
+      "label": "Marge verticale — ordinateur",
+      "min": 0,
+      "max": 160,
+      "step": 4,
+      "unit": "px",
+      "default": 88
+    },
+    {
+      "type": "range",
+      "id": "marge_verticale_mobile",
+      "label": "Marge verticale — mobile",
+      "min": 0,
+      "max": 120,
+      "step": 4,
+      "unit": "px",
+      "default": 56
+    }
+  ],
+  "presets": [
+    {
+      "name": "Flux Instagram"
+    }
+  ]
+}
+{% endschema %}

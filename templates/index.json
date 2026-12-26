@@ -222,6 +222,30 @@
         "button_text_transform": "uppercase"
       }
     },
+    "avis": {
+      "type": "iz-avis",
+      "blocks": {
+        "judge_me_reviews_cards_carousel_RxaW4L": {
+          "type": "shopify://apps/judge-me-reviews/blocks/cards_carousel/61ccd3b1-a9f2-4160-9fe9-4fec8413e5d8",
+          "settings": {
+            "show_sample_reviews": false,
+            "reviews_selection": "all",
+            "show_review_media": false,
+            "no_image_fallback": "review_text_only",
+            "max_reviews": 20,
+            "review_length": "medium",
+            "show_reviewer_name": true,
+            "show_product_name": true
+          }
+        }
+      },
+      "block_order": [
+        "judge_me_reviews_cards_carousel_RxaW4L"
+      ],
+      "settings": {
+        "couleur_fond": "#fbfaf8"
+      }
+    },
     "skin_diagnostic_PYwfF7": {
       "type": "skin-diagnostic",
       "blocks": {
@@ -464,6 +488,12 @@
         "taille_reponse": 15
       }
     },
+    "instagram": {
+      "type": "iz-instagram",
+      "settings": {
+        "lien": "https://www.instagram.com/irizee_paris/"
+      }
+    },
     "newsletter_HyFQ6r": {
       "type": "newsletter",
       "name": "Newsletter",
@@ -524,9 +554,11 @@
     "hero",
     "reassurance_L9RciR",
     "featured_products",
+    "avis",
     "skin_diagnostic_PYwfF7",
     "brand_commitments_NCVAJB",
     "iz_faq_XEeggT",
+    "instagram",
     "newsletter_HyFQ6r"
   ]
 }

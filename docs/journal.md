@@ -1313,3 +1313,39 @@ ligne sur six pages à 1440 px et 390 px.
 Routine. Quand le réglage « Lien » est rempli, les marges passent du
 bandeau au lien (`iz-bandeau--lien`) : toute la surface répond au clic, et
 non la seule ligne de texte, qui ne faisait que 17 px de haut sur mobile.
+
+## 26/12/2026 — Avis Judge.me et flux Instagram
+
+Maquette validée : `docs/maquettes/avis-instagram.html`. Deux sections,
+identiques sur l'accueil et sur les trois fiches produit, aux seules
+couleurs du site (pas d'aplat ajouté).
+
+- **Avis** (`iz-avis`) : panneau gris, grande note à gauche, cartes à
+  droite. Les cartes sont celles de Judge.me (blocs d'application
+  « Cards Carousel » sur l'accueil, « Review Widget » sur les fiches),
+  habillées en CSS. Leur en-tête, leurs flèches, les photos et les
+  questions annexes sont masqués ; les flèches et le bouton « Écrire un
+  avis » sont les nôtres et pilotent Judge.me. La note vient des
+  métachamps que Judge.me alimente (`reviews.rating` sur un produit,
+  `judgeme.all_reviews_*` pour la boutique).
+- **Section masquée sans avis** : rien n'est rendu sous le minimum (1 par
+  défaut). La note sous le titre de la fiche garde son seuil de 5 avis.
+- **Instagram** (`iz-instagram`) : mosaïque construite par le thème à
+  partir du Feed API d'Instafeed, sans script ni bloc de l'appli. La
+  demande part quand le visiteur approche de la section, la réponse est
+  gardée 30 minutes dans l'onglet. Sans clé, sans réponse ou sans
+  publication, la section reste masquée.
+- **Clé du flux** : une seule fois, dans Paramètres du thème > Instagram.
+  Elle est propre à chaque thème : celle de la préprod ne suit pas en
+  prod.
+- **Réglage « (Preview only) : Sample data »** du Review Widget : il ne
+  joue que dans l'éditeur, où il montre des avis d'exemple en anglais.
+
+**Judge.me, à savoir** : offre gratuite. Les mails de demande d'avis
+partent par défaut 14 jours après l'expédition. Un avis de test, publié
+pour régler les cartes puis masqué, reste dans la liste de Judge.me avec
+le statut « Masqué » : l'appli ne propose pas de suppression.
+
+**Non vérifié** : la pagination du Review Widget au-delà d'une page
+d'avis, et la largeur de la pastille du nom de produit sur l'accueil
+(élargie après le masquage de l'avis de test).
