@@ -35,6 +35,17 @@
           "type": "benefices",
           "settings": {}
         },
+        "contenu_routine": {
+          "type": "contenu_routine",
+          "settings": {
+            "handles": "la-routine",
+            "titre": "Dans cette routine :",
+            "soin_1": "masque-rituel-nila",
+            "soin_2": "serum-correcteur-eclat",
+            "soin_3": "",
+            "soin_4": ""
+          }
+        },
         "offres": {
           "type": "offres",
           "settings": {
@@ -50,7 +61,14 @@
             "libelle_epuise": "Épuisé",
             "libelle_quantite": "Quantité",
             "libelle_moins": "Diminuer la quantité",
-            "libelle_plus": "Augmenter la quantité"
+            "libelle_plus": "Augmenter la quantité",
+            "afficher_klarna": true,
+            "klarna_min": 35,
+            "klarna_max": 1500,
+            "afficher_paypal": true,
+            "paypal_min": 20,
+            "paypal_max": 3000,
+            "fractionne_mention": "Sous réserve d'acceptation. Choix au moment du paiement."
           }
         },
         "jauge": {
@@ -81,15 +99,6 @@
             "contenu_4": "<p>Livraison offerte dès 39 € d'achat en France. Retours acceptés sous 14 jours.</p>",
             "metafield_4": "",
             "description_produit_4": false
-          }
-        },
-        "contenu_routine": {
-          "type": "contenu_routine",
-          "settings": {
-            "handles": "la-routine",
-            "titre": "Dans cette routine :",
-            "soin_1": "masque-rituel-nila",
-            "soin_2": "serum-correcteur-eclat"
           }
         }
       },
@@ -232,29 +241,53 @@
         "kicker_size_mobile": 11
       }
     },
-    "texture": {
-      "type": "iz-texture",
+    "preuves": {
+      "type": "iz-preuves",
       "settings": {
-        "couleur_fond": "#ffffff",
+        "couleur_fond": "#ebebea",
         "masquer_mobile": false,
-        "eyebrow": "La texture",
-        "titre": "",
-        "texte": "",
-        "image": "shopify://shop_images/irizee-serum-correcteur-eclat-flacon-pipette-flaque.jpg",
-        "position_image": "gauche",
-        "ratio": 1,
-        "image_base": 520,
-        "texte_base": 420,
-        "gap": 56,
-        "gap_mobile": 28,
+        "eyebrow": "Formule",
+        "titre": "Preuves scientifiques",
+        "libelle_etude": "étude publiée",
+        "libelle_etudes": "études publiées",
+        "bouton_label": "Ajouter au panier",
+        "couleur_bloc": "#0c6cd4",
+        "couleur_texte": "#ffffff",
+        "couleur_accent": "#bfddfb",
+        "cadrage": 60,
+        "cadrage_mobile": 45,
+        "defilement_auto": true,
+        "duree": 7,
+        "pack_handles": "la-routine",
+        "pack_composants": "masque-rituel-nila, serum-correcteur-eclat",
         "marge_verticale": 88,
         "marge_verticale_mobile": 56,
         "taille_eyebrow": 12,
-        "taille_eyebrow_mobile": 11,
+        "taille_titre": 40,
+        "taille_titre_mobile": 28
+      }
+    },
+    "actifs": {
+      "type": "iz-actifs",
+      "settings": {
+        "couleur_fond": "#ebebea",
+        "masquer_mobile": false,
+        "eyebrow": "Formule",
+        "titre": "Ce qu'il y a dedans, et pourquoi",
+        "bouton_label": "Ajouter au panier",
+        "masquer_prouves": true,
+        "largeur_min": 240,
+        "gap": 20,
+        "padding_carte": 28,
+        "pack_handles": "",
+        "pack_composants": "",
+        "marge_verticale": 88,
+        "marge_verticale_mobile": 56,
+        "taille_eyebrow": 12,
         "taille_titre": 40,
         "taille_titre_mobile": 28,
-        "taille_texte": 17,
-        "taille_texte_mobile": 15
+        "taille_nom": 17,
+        "taille_texte": 15
       }
     },
     "resultats": {
@@ -325,61 +358,29 @@
         "taille_texte": 15
       }
     },
-    "marque": {
-      "type": "iz-marque",
+    "texture": {
+      "type": "iz-texture",
       "settings": {
         "couleur_fond": "#ffffff",
         "masquer_mobile": false,
-        "eyebrow": "Notre marque",
-        "titre": "Un besoin, un soin",
-        "texte": "<p>Brillance, grain irrégulier, marques, teint terne : chaque problème a sa réponse, et ce n'est pas la même pour tout le monde.</p><p>Nous formulons un soin par besoin, et nous le disons quand un besoin n'est pas le vôtre.</p>",
-        "image": "shopify://shop_images/irizee-serum-correcteur-eclat-flacon-deux-mains-ciel-bleu.jpg",
-        "bouton_label": "Découvrir",
-        "bouton_lien": "",
+        "eyebrow": "La texture",
+        "titre": "",
+        "texte": "",
+        "image": "shopify://shop_images/irizee-serum-correcteur-eclat-flacon-pipette-flaque.jpg",
         "position_image": "gauche",
         "ratio": 1,
-        "image_base": 420,
+        "image_base": 520,
         "texte_base": 420,
         "gap": 56,
         "gap_mobile": 28,
         "marge_verticale": 88,
         "marge_verticale_mobile": 56,
         "taille_eyebrow": 12,
+        "taille_eyebrow_mobile": 11,
         "taille_titre": 40,
         "taille_titre_mobile": 28,
-        "taille_texte": 16
-      }
-    },
-    "preuves": {
-      "type": "iz-preuves",
-      "settings": {
-        "couleur_fond": "#ebebea",
-        "eyebrow": "Formule",
-        "titre": "Preuves scientifiques",
-        "bouton_label": "Ajouter au panier",
-        "pack_handles": "la-routine",
-        "pack_composants": "masque-rituel-nila, serum-correcteur-eclat"
-      }
-    },
-    "actifs": {
-      "type": "iz-actifs",
-      "settings": {
-        "couleur_fond": "#ebebea",
-        "masquer_mobile": false,
-        "eyebrow": "Formule",
-        "titre": "Ce qu'il y a dedans, et pourquoi",
-        "bouton_label": "Ajouter au panier",
-        "masquer_prouves": true,
-        "largeur_min": 240,
-        "gap": 20,
-        "padding_carte": 28,
-        "marge_verticale": 88,
-        "marge_verticale_mobile": 56,
-        "taille_eyebrow": 12,
-        "taille_titre": 40,
-        "taille_titre_mobile": 28,
-        "taille_nom": 17,
-        "taille_texte": 15
+        "taille_texte": 17,
+        "taille_texte_mobile": 15
       }
     },
     "routine": {
@@ -406,30 +407,37 @@
     },
     "avis": {
       "type": "iz-avis",
+      "blocks": {
+        "judge_me_reviews_review_widget_wx3GRF": {
+          "type": "shopify://apps/judge-me-reviews/blocks/review_widget/61ccd3b1-a9f2-4160-9fe9-4fec8413e5d8",
+          "settings": {
+            "review_data": "sample_data",
+            "max_width": 1200,
+            "show_shop_reviews": false,
+            "empty_state": "empty_widget"
+          }
+        }
+      },
+      "block_order": [
+        "judge_me_reviews_review_widget_wx3GRF"
+      ],
       "settings": {
-        "couleur_fond": "#ffffff"
+        "minimum": 1,
+        "eyebrow": "Avis clients",
+        "titre": "Ce qu'elles en disent",
+        "sur_cinq": "sur 5",
+        "libelle_avis": "avis vérifiés",
+        "ecrire_label": "Écrire un avis",
+        "ancre": "avis",
+        "libelle_precedent": "Avis précédents",
+        "libelle_suivant": "Avis suivants",
+        "couleur_fond": "#ffffff",
+        "couleur_panneau": "#ebebea",
+        "couleur_carte": "#ffffff"
       }
     },
     "faq": {
       "type": "iz-faq",
-      "settings": {
-        "couleur_fond": "#ebebea",
-        "masquer_mobile": false,
-        "eyebrow": "Vos questions",
-        "titre": "Ce qu'on nous demande avant d'acheter",
-        "titre_base": 320,
-        "liste_base": 560,
-        "gap": 56,
-        "gap_mobile": 24,
-        "marge_verticale": 88,
-        "marge_verticale_mobile": 56,
-        "taille_eyebrow": 12,
-        "taille_titre": 40,
-        "taille_titre_mobile": 28,
-        "taille_question": 16,
-        "taille_reponse": 15,
-        "handles_blocs": "la-routine"
-      },
       "blocks": {
         "q1": {
           "type": "question",
@@ -489,12 +497,71 @@
         "q5",
         "q6",
         "q7"
-      ]
+      ],
+      "settings": {
+        "couleur_fond": "#ebebea",
+        "masquer_mobile": false,
+        "eyebrow": "Vos questions",
+        "titre": "Ce qu'on nous demande avant d'acheter",
+        "titre_base": 320,
+        "liste_base": 560,
+        "gap": 56,
+        "gap_mobile": 24,
+        "handles_blocs": "la-routine",
+        "marge_verticale": 88,
+        "marge_verticale_mobile": 56,
+        "taille_eyebrow": 12,
+        "taille_titre": 40,
+        "taille_titre_mobile": 28,
+        "taille_question": 16,
+        "taille_reponse": 15
+      }
+    },
+    "marque": {
+      "type": "iz-marque",
+      "settings": {
+        "couleur_fond": "#ffffff",
+        "masquer_mobile": false,
+        "eyebrow": "Notre marque",
+        "titre": "Un besoin, un soin",
+        "texte": "<p>Brillance, grain irrégulier, marques, teint terne : chaque problème a sa réponse, et ce n'est pas la même pour tout le monde.</p><p>Nous formulons un soin par besoin, et nous le disons quand un besoin n'est pas le vôtre.</p>",
+        "image": "shopify://shop_images/irizee-serum-correcteur-eclat-flacon-deux-mains-ciel-bleu.jpg",
+        "bouton_label": "Découvrir",
+        "bouton_lien": "",
+        "position_image": "gauche",
+        "ratio": 1,
+        "image_base": 420,
+        "texte_base": 420,
+        "gap": 56,
+        "gap_mobile": 28,
+        "marge_verticale": 88,
+        "marge_verticale_mobile": 56,
+        "taille_eyebrow": 12,
+        "taille_titre": 40,
+        "taille_titre_mobile": 28,
+        "taille_texte": 16
+      }
     },
     "instagram": {
       "type": "iz-instagram",
       "settings": {
-        "lien": "https://www.instagram.com/irizee_paris/"
+        "cle_api": "",
+        "version": "v6",
+        "compte": "",
+        "eyebrow": "Instagram",
+        "titre": "@irizee_paris",
+        "lien": "https://www.instagram.com/irizee_paris/",
+        "lien_label": "Suivre sur Instagram",
+        "lien_label_court": "Suivre",
+        "tuile_texte": "La suite se passe sur Instagram",
+        "tuile_lien_label": "Suivre",
+        "dernier_reel": "Dernier reel",
+        "derniere_photo": "Dernière publication",
+        "libelle_reel": "Voir le reel sur Instagram",
+        "libelle_photo": "Voir la publication sur Instagram",
+        "couleur_fond": "#ffffff",
+        "marge_verticale": 88,
+        "marge_verticale_mobile": 56
       }
     },
     "newsletter_UgMPLK": {
@@ -523,12 +590,12 @@
         "padding_mobile": 48,
         "column_gap": 56,
         "column_gap_mobile": 28,
-        "background_color": "#E8E6E5",
-        "text_color": "#1A1A1A",
-        "field_background": "#FFFFFF",
-        "field_border_color": "#D5D2D0",
+        "background_color": "#e8e6e5",
+        "text_color": "#1a1a1a",
+        "field_background": "#ffffff",
+        "field_border_color": "#d5d2d0",
         "button_background": "#214975",
-        "button_text_color": "#FFFFFF",
+        "button_text_color": "#ffffff",
         "eyebrow_font": "work_sans_n4",
         "eyebrow_size": 12,
         "eyebrow_size_mobile": 11,
