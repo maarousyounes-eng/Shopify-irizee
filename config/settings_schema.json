@@ -226,5 +226,36 @@
         "label": "Image de partage par défaut"
       }
     ]
+  },
+  {
+    "name": "Instagram",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "Les sections « Flux Instagram » affichent les publications fournies par l'appli Instafeed. Sans clé, elles restent masquées sur le site."
+      },
+      {
+        "type": "text",
+        "id": "instagram_cle",
+        "label": "Clé Feed API",
+        "info": "Applications > Instafeed > Canaux > Feed API. Cette clé est prévue pour être visible dans la page."
+      },
+      {
+        "type": "select",
+        "id": "instagram_version",
+        "label": "Type de connexion Instagram",
+        "options": [
+          { "value": "v6", "label": "Connexion avec Instagram" },
+          { "value": "v5", "label": "Connexion avec Meta for Business" }
+        ],
+        "default": "v6"
+      },
+      {
+        "type": "text",
+        "id": "instagram_compte",
+        "label": "Domaine de la boutique",
+        "info": "Laisser vide : le domaine myshopify.com de la boutique est utilisé."
+      }
+    ]
   }
 ]

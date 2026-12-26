@@ -6,15 +6,17 @@
   propres tuiles. Le widget de l'appli n'est donc pas chargé, et aucun
   script tiers n'est ajouté à la page.
 
-  Sans clé, sans réponse ou sans publication, la section reste masquée :
+  La clé se règle une fois pour tout le site, dans les paramètres du thème
+  (rubrique Instagram). Sans clé, sans réponse ou sans publication, la
+  section reste masquée :
   jamais de cadre vide sur le site. La demande ne part que lorsque le
   visiteur approche de la section, et la réponse est gardée une demi-heure
   dans l'onglet pour ne pas la redemander à chaque page.
 {% endcomment %}
 
 {%- liquid
-  assign cle = section.settings.cle_api | strip
-  assign compte = section.settings.compte | strip | default: shop.permanent_domain
+  assign cle = settings.instagram_cle | strip
+  assign compte = settings.instagram_compte | strip | default: shop.permanent_domain
 -%}
 
 {% style %}
@@ -36,7 +38,7 @@
   <section
     class="iz-insta full-width"
     data-iz-insta
-    data-version="{{ section.settings.version }}"
+    data-version="{{ settings.instagram_version | default: 'v6' }}"
     data-compte="{{ compte | escape }}"
     data-cle="{{ cle | escape }}"
     data-libelle-reel="{{ section.settings.libelle_reel | escape }}"
@@ -209,7 +211,7 @@
   </script>
 {%- elsif request.design_mode -%}
   <div class="iz-insta__aide">
-    Flux Instagram : collez la clé « Feed API » de l'appli Instafeed dans les réglages de cette section. Sans clé, la section reste masquée sur le site.
+    Flux Instagram : collez la clé « Feed API » de l'appli Instafeed dans les paramètres du thème, rubrique Instagram. Sans clé, la section reste masquée sur le site.
   </div>
 {%- endif -%}
 
@@ -486,34 +488,8 @@
   "tag": "section",
   "settings": [
     {
-      "type": "header",
-      "content": "Connexion à Instafeed"
-    },
-    {
       "type": "paragraph",
-      "content": "Les publications viennent de l'appli Instafeed. Sans clé, la section reste masquée sur le site."
-    },
-    {
-      "type": "text",
-      "id": "cle_api",
-      "label": "Clé Feed API",
-      "info": "Applications > Instafeed > Channels > Feed API. Cette clé est prévue pour être visible dans la page."
-    },
-    {
-      "type": "select",
-      "id": "version",
-      "label": "Type de connexion Instagram",
-      "options": [
-        { "value": "v6", "label": "Connexion avec Instagram" },
-        { "value": "v5", "label": "Connexion avec Meta for Business" }
-      ],
-      "default": "v6"
-    },
-    {
-      "type": "text",
-      "id": "compte",
-      "label": "Domaine de la boutique",
-      "info": "Laisser vide : le domaine myshopify.com de la boutique est utilisé."
+      "content": "Les publications viennent de l'appli Instafeed. La clé se règle une seule fois, dans les paramètres du thème, rubrique Instagram. Sans clé, la section reste masquée sur le site."
     },
     {
       "type": "header",
