@@ -404,6 +404,12 @@
         "taille_description": 14
       }
     },
+    "avis": {
+      "type": "iz-avis",
+      "settings": {
+        "couleur_fond": "#ffffff"
+      }
+    },
     "faq": {
       "type": "iz-faq",
       "settings": {
@@ -485,6 +491,12 @@
         "q7"
       ]
     },
+    "instagram": {
+      "type": "iz-instagram",
+      "settings": {
+        "lien": "https://www.instagram.com/irizee_paris/"
+      }
+    },
     "newsletter_UgMPLK": {
       "type": "newsletter",
       "name": "Newsletter",
@@ -551,8 +563,10 @@
     "rituel",
     "texture",
     "routine",
+    "avis",
     "faq",
     "marque",
+    "instagram",
     "newsletter_UgMPLK"
   ]
 }
