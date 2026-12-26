@@ -199,6 +199,10 @@ Requêtes relevées dans les suggestions Google (France, décembre 2026).
 | `taches-brunes-visage-homme` | tache brune visage homme | tache marron visage homme, cause, homme jeune, anti tache, crème, traitement, après rasage, poil incarné, joue, crâne chauve | sérum |
 | `tache-marron-front-joue-levre` | tache brune au dessus de la lèvre | lèvre supérieure, moustache, après épilation, tache marron front, tache brune front, front musulman, tache marron joue, pommette | sérum |
 | `camoufler-taches-brunes-maquillage` | camoufler taches brunes visage maquillage | cacher tache brune visage, quelle couleur, correcteur orange, fond de teint couvrant, quel fond de teint, maquillage pour cacher mélasma, anticerne | routine |
+| `tache-rouge-apres-bouton` | tache rouge après bouton visage | que faire, marque rouge bouton visage, tache rouge après acné, après avoir percé un bouton | sérum |
+| `bouton-perce-que-faire` | bouton percé que faire | comment faire cicatriser un bouton percé, croûte bouton visage, bouton percé infecté, qui saigne | sérum |
+| `cicatrice-acne-visage` | cicatrice acné visage | solution, trou acné visage, atrophique, laser | sérum |
+| `acide-salicylique-taches-de-boutons` | acide salicylique tache acné | taches brunes, tache visage, tache rouge | sérum |
 
 ## Ce que fait le thème pour le référencement
 
