@@ -101,7 +101,9 @@ Les textes générés se reconnaissent à des tics. On les bannit :
 6. `<h2>Sources</h2>` puis une `<ul>` de 2 à 4 sources sérieuses (organismes
    publics, comité scientifique européen SCCS, base CosIng, sociétés savantes
    de dermatologie, études publiées), chacune avec un lien vérifié.
-7. **Les liens internes, 3 à 5 par article**, dans le fil du texte :
+7. **Les liens internes, 3 à 5 par article, 6 si besoin**, dans le fil du texte.
+   Le référencement passe d'abord : on ne retire jamais un lien vers un autre
+   article pour rester sous la limite. Liens possibles :
    - `/products/masque-rituel-nila` : Masque Rituel Nila
    - `/products/serum-correcteur-eclat` : Sérum Correcteur & Éclat
    - `/products/la-routine` : la Routine Anti-Taches & Éclat (les deux)
@@ -231,8 +233,8 @@ Requêtes relevées dans les suggestions Google (France, décembre 2026).
   que Google et les IA cherchent pour juger la confiance.
 - Publier régulièrement (deux articles par mois) et mettre à jour les anciens.
 - `routine-anti-taches-brunes` est la page centrale des taches : elle renvoie vers les articles
-  qui la prolongent (peau noire, crème solaire teintée, gommage, acides). C'est la seule
-  exception assumée à la règle des 3 à 5 liens internes.
+  qui la prolongent (peau noire, crème solaire teintée, gommage, acides), d'où ses 10
+  liens internes. Ailleurs, on reste à 6 au plus.
 
 ## Les images des articles
 
