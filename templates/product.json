@@ -545,9 +545,6 @@
     "instagram": {
       "type": "iz-instagram",
       "settings": {
-        "cle_api": "",
-        "version": "v6",
-        "compte": "",
         "eyebrow": "Instagram",
         "titre": "@irizee_paris",
         "lien": "https://www.instagram.com/irizee_paris/",
