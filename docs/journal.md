@@ -1473,7 +1473,22 @@ de la maquette. Relu dans l'admin : dix entrées, une référence chacune.
 Le thème en ligne ne lit pas ce champ, la fiche publique n'a donc pas
 changé.
 
-**Pas encore vérifié :** le rendu sur la boutique elle-même. Le code n'est
-sur aucun thème Shopify, seulement sur la branche ; ce que le thème reçoit
-vraiment de ces entrées n'a pas été lu.
+**Préprod, même jour** : branche fusionnée dans `preprod`, remise au
+passage au niveau de prod (13 commits de blog et de docs ; un conflit dans
+`emails-panier-abandonne.md`, version de prod gardée). Vérifié sur le thème
+de préprod (`?preview_theme_id=200082948480`), à 1440 px : cinq cartes sur
+le sérum et sur le masque, avec les textes de la boutique, un seul bouton
+visible, aucun débordement ; la Routine garde son bouton et n'a pas de
+cartes. Le thème en ligne, relu ensuite, n'affiche aucune carte.
 
+**Deux retouches demandées après l'aperçu** : le lien « Voir la liste
+complète des ingrédients » est retiré (le réglage de la section n'a plus de
+valeur par défaut, il suffit de le remplir pour le remettre), et la carte
+du nila dit « d'origine marocaine ». Cette origine est écrite sur demande,
+sans fiche fournisseur.
+
+**Pas vérifié sur la boutique :** le téléphone. La fenêtre de Chrome ne
+descend pas sous 586 px de large et la boutique refuse d'être affichée
+dans un cadre. Le défilement latéral n'a été vu qu'au banc d'essai, à
+390 px ; les règles de la feuille de style chargée par la préprod sont
+bien celles du banc.
