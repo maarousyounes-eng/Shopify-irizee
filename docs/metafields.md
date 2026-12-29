@@ -252,7 +252,9 @@ l'ordre des cartes.
 - Le champ est vide : rien ne change, la fiche garde le bloc des preuves et
   son bouton.
 - Une carte sans aucun des deux textes ne s'affiche pas.
-- Le lien « Voir la liste complète des ingrédients » ouvre l'accordéon
+- Pas de lien vers la liste complète par défaut (retiré le 29/12/2026 à la
+  demande). Le réglage « Lien vers la liste complète » de la section le
+  remet : rempli, il ouvre l'accordéon
   alimenté par `inci`. Sans `inci` sur le produit, pas de lien.
 - La Routine n'a pas la section « Fiche — formule » dans son modèle : elle
   n'affiche pas de cartes.
