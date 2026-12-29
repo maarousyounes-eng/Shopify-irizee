@@ -1434,3 +1434,65 @@ le statut « Masqué » : l'appli ne propose pas de suppression.
 **Non vérifié** : la pagination du Review Widget au-delà d'une page
 d'avis, et la largeur de la pastille du nom de produit sur l'accueil
 (élargie après le masquage de l'avis de test).
+
+---
+
+## 29/12/2026 — Les ingrédients expliqués sur la fiche produit
+
+Demande : expliquer sur chaque fiche ce que sont les ingrédients intéressants.
+Quatre styles en maquette (`maquettes/ingredients-fiche.html` : cartes, liste,
+onglets, accordéon), le style « cartes » retenu.
+
+**Ce qui est codé, sur la branche `feat/ingredients-expliques`, pas en ligne :**
+
+- `sections/iz-actifs.liquid` : quand le produit porte le champ
+  `ingredients`, la section rend une rangée de cartes « C'est quoi / À quoi
+  ça sert » sous le bloc des preuves, un lien vers la liste INCI, puis le
+  bouton d'achat. Sans ce champ, elle se comporte comme avant.
+- `snippets/iz-ingredient-carte.liquid` : une carte.
+- `sections/iz-main-product.liquid` : un accordéon alimenté par un metafield
+  porte l'identifiant `iz-accordeon-<clé>`, pour que le lien puisse l'ouvrir.
+- Le bouton du bloc des preuves s'efface par la feuille de style quand la
+  rangée le suit. Une première version le décidait en Liquid dans
+  `iz-preuves` : la Routine, dont le modèle n'a pas la section formule,
+  perdait son seul bouton. Vu au banc d'essai, corrigé avant tout envoi.
+- Sur téléphone la rangée se fait défiler de côté : environ 340 px ajoutés à
+  la fiche, contre plus de 1 000 px avec les cartes empilées.
+
+**Vérifié hors boutique**, avec LiquidJS et les réglages des deux modèles de
+fiche, à 1440, 900 et 390 px, sur six cas : sérum, masque, Routine, sérum
+sans ingrédients, quatre cartes, textes très longs avec une carte sans
+second texte et une carte vide. Un seul bouton visible à chaque fois, aucun
+débordement. `theme check` : aucune erreur ; `valider-theme.py` : rien.
+
+**Données créées dans la boutique le même jour**, à la main dans l'admin
+(le connecteur Shopify demandait une reconnexion) : la définition de
+métaobjet « Ingredient », le champ produit `custom.ingredients`, dix
+entrées actives, cinq rattachées au sérum et cinq au masque, dans l'ordre
+de la maquette. Relu dans l'admin : dix entrées, une référence chacune.
+Le thème en ligne ne lit pas ce champ, la fiche publique n'a donc pas
+changé.
+
+**Préprod, même jour** : branche fusionnée dans `preprod`, remise au
+passage au niveau de prod (13 commits de blog et de docs ; un conflit dans
+`emails-panier-abandonne.md`, version de prod gardée). Vérifié sur le thème
+de préprod (`?preview_theme_id=200082948480`), à 1440 px : cinq cartes sur
+le sérum et sur le masque, avec les textes de la boutique, un seul bouton
+visible, aucun débordement ; la Routine garde son bouton et n'a pas de
+cartes. Le thème en ligne, relu ensuite, n'affiche aucune carte.
+
+**Deux retouches demandées après l'aperçu** : le lien « Voir la liste
+complète des ingrédients » est retiré (le réglage de la section n'a plus de
+valeur par défaut, il suffit de le remplir pour le remettre), et la carte
+du nila dit « d'origine marocaine ». Cette origine est écrite sur demande,
+sans fiche fournisseur.
+
+**Pas vérifié sur la boutique :** le téléphone. La fenêtre de Chrome ne
+descend pas sous 586 px de large et la boutique refuse d'être affichée
+dans un cadre. Le défilement latéral n'a été vu qu'au banc d'essai, à
+390 px ; les règles de la feuille de style chargée par la préprod sont
+bien celles du banc.
+
+**Mise en ligne** : demandée le 29/12/2026 après l'aperçu en préprod,
+fusion dans `prod` par la PR #47.
+

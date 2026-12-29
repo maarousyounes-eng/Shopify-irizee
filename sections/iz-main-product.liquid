@@ -484,7 +484,7 @@
                     {%- assign contenu = p.description -%}
                   {%- endif -%}
                   {%- if titre != blank and contenu != blank -%}
-                    <details class="iz-accordion"{% if forloop.first and block.settings.premier_ouvert %} open{% endif %}>
+                    <details class="iz-accordion"{% if source != blank %} id="iz-accordeon-{{ source | handleize }}"{% endif %}{% if forloop.first and block.settings.premier_ouvert %} open{% endif %}>
                       <summary class="iz-accordion__summary">{{ titre }}</summary>
                       <div class="iz-accordion__body">{%- render 'iz-texte-accordeon', contenu: contenu -%}</div>
                     </details>

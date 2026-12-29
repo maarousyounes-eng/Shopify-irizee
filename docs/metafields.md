@@ -212,6 +212,58 @@ scientifiques ».
 
 ---
 
+## Étape 5 — Ingrédients expliqués
+
+Sous le bloc des preuves, une rangée de cartes : le nom d'un ingrédient,
+« C'est quoi », « À quoi ça sert ». Les ingrédients sont un champ à part des
+actifs : un actif porte une preuve et regroupe parfois deux ingrédients
+(« Argile blanche et argile verte »), une carte n'en explique qu'un.
+
+### Un metaobjet `ingredient`
+
+Créé dans la boutique le 29/12/2026, sous le nom « Ingredient » (type
+`ingredient`), accès Storefront activé. Pour le retrouver : Paramètres →
+Champs méta et métaobjets → Ingredient ; les entrées sont dans Contenu →
+Métaobjets.
+
+| Champ dans l'admin | Clé | Type | Sur la fiche |
+|---|---|---|---|
+| Nom | `nom` | Texte · Une ligne | Le titre de la carte |
+| Definition | `definition` | Texte · Multiligne | « C'est quoi » |
+| Role | `role` | Texte · Multiligne | « À quoi ça sert » |
+
+Une entrée au statut « Brouillon » n'arrive pas jusqu'au thème : sa carte
+manque sans message d'erreur.
+
+### Sur les produits — un champ
+
+| Nom dans l'admin | Clé | Type |
+|---|---|---|
+| Ingredients | `custom.ingredients` | Métaobjet · Ingredient · **liste** |
+
+Créé et épinglé le 29/12/2026. L'ordre des entrées dans le champ est
+l'ordre des cartes.
+
+### Ce que chaque fiche affiche
+
+- Le champ est rempli : les cartes, dans l'ordre de la liste, puis le
+  bouton d'achat. Le bouton du bloc des preuves s'efface. Cinq cartes
+  tiennent sur une rangée ; au-delà, une seconde rangée.
+- Le champ est vide : rien ne change, la fiche garde le bloc des preuves et
+  son bouton.
+- Une carte sans aucun des deux textes ne s'affiche pas.
+- Pas de lien vers la liste complète par défaut (retiré le 29/12/2026 à la
+  demande). Le réglage « Lien vers la liste complète » de la section le
+  remet : rempli, il ouvre l'accordéon
+  alimenté par `inci`. Sans `inci` sur le produit, pas de lien.
+- La Routine n'a pas la section « Fiche — formule » dans son modèle : elle
+  n'affiche pas de cartes.
+
+Les textes à saisir sont dans `contenu-fiches-produit.md`, section
+« Ingrédients expliqués ».
+
+---
+
 ## Vérifier que ça marche
 
 Après l'étape 1, ouvre la fiche du Masque sur la préprod. Tu dois voir
