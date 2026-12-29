@@ -1473,7 +1473,62 @@ de la maquette. Relu dans l'admin : dix entrées, une référence chacune.
 Le thème en ligne ne lit pas ce champ, la fiche publique n'a donc pas
 changé.
 
-**Pas encore vérifié :** le rendu sur la boutique elle-même. Le code n'est
-sur aucun thème Shopify, seulement sur la branche ; ce que le thème reçoit
-vraiment de ces entrées n'a pas été lu.
+**Préprod, même jour** : branche fusionnée dans `preprod`, remise au
+passage au niveau de prod (13 commits de blog et de docs ; un conflit dans
+`emails-panier-abandonne.md`, version de prod gardée). Vérifié sur le thème
+de préprod (`?preview_theme_id=200082948480`), à 1440 px : cinq cartes sur
+le sérum et sur le masque, avec les textes de la boutique, un seul bouton
+visible, aucun débordement ; la Routine garde son bouton et n'a pas de
+cartes. Le thème en ligne, relu ensuite, n'affiche aucune carte.
+
+**Deux retouches demandées après l'aperçu** : le lien « Voir la liste
+complète des ingrédients » est retiré (le réglage de la section n'a plus de
+valeur par défaut, il suffit de le remplir pour le remettre), et la carte
+du nila dit « d'origine marocaine ». Cette origine est écrite sur demande,
+sans fiche fournisseur.
+
+**Pas vérifié sur la boutique :** le téléphone. La fenêtre de Chrome ne
+descend pas sous 586 px de large et la boutique refuse d'être affichée
+dans un cadre. Le défilement latéral n'a été vu qu'au banc d'essai, à
+390 px ; les règles de la feuille de style chargée par la préprod sont
+bien celles du banc.
+
+**Mise en ligne** : demandée le 29/12/2026 après l'aperçu en préprod,
+fusion dans `prod` par la PR #47.
+
+## 29/12/2026 — Les ingrédients expliqués sur la Routine, en onglets
+
+**Demande** : montrer aussi les ingrédients sur la fiche de la Routine.
+Trois variantes en maquette (`docs/maquettes/ingredients-routine.html`) :
+cinq cartes choisies, deux rangées, un onglet par soin. Choix : les
+onglets.
+
+**Code** (branche `feat/ingredients-routine`, rien en ligne) :
+- `sections/iz-actifs.liquid` : sur un pack, les ingrédients viennent des
+  soins qui le composent. Quand au moins deux soins en ont, chacun a son
+  onglet (le titre du produit) et son panneau de cartes ; un seul soin
+  garde la rangée simple, aucun laisse la fiche comme avant. Onglets au
+  clic et au clavier (flèches, Début, Fin). Sans script, le premier soin
+  reste affiché.
+- `templates/product.routine.json` : la section « Fiche — formule »
+  ajoutée après les preuves, avec les mêmes réglages de pack que le bloc
+  des preuves. L'ordre des onglets est celui du réglage « Reprendre les
+  actifs de » : masque, puis sérum.
+- Aucune donnée à créer : la Routine lit les entrées du sérum et du masque.
+- Écart avec la maquette : les onglets font 44 px de haut (42 et 40 sur la
+  maquette), la taille minimale d'une zone à toucher dans le thème.
+
+**Vérifié au banc d'essai** (LiquidJS, modèle de la Routine), à 1440, 900,
+390, 360 et 320 px : dix cartes rendues, cinq visibles, celles du masque
+d'abord ; le clic et les flèches affichent celles du sérum ; un seul
+bouton d'achat visible ; aucun débordement de page. À 320 px la ligne
+d'onglets se fait défiler, aucun nom n'est coupé. Routine dont un seul
+soin a des ingrédients : rangée simple, sans onglet. Routine sans
+ingrédient : aucune carte, le bouton du bloc des preuves reste. Sérum,
+masque et les autres cas : mesures inchangées. `theme check` : aucune
+erreur. `scripts/valider-theme.py` : rien.
+
+**Pas vérifié :** le rendu sur la boutique. Le code n'est sur aucun thème
+Shopify. Rendu local : `docs/maquettes/ingredients-routine-rendu.jpg`
+(textes d'essai, la carte du nila y a son ancien texte).
 

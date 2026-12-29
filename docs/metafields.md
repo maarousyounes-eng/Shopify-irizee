@@ -256,8 +256,12 @@ l'ordre des cartes.
   demande). Le réglage « Lien vers la liste complète » de la section le
   remet : rempli, il ouvre l'accordéon
   alimenté par `inci`. Sans `inci` sur le produit, pas de lien.
-- La Routine n'a pas la section « Fiche — formule » dans son modèle : elle
-  n'affiche pas de cartes.
+- La Routine n'a pas d'ingrédients à elle : elle reprend ceux du masque et
+  du sérum, avec un onglet par soin (le titre du produit) et cinq cartes à
+  la fois. Rien à saisir sur la Routine. L'ordre des onglets est celui du
+  réglage « Reprendre les actifs de » de la section « Fiche — formule » de
+  son modèle. Si un seul des deux soins a des ingrédients, pas d'onglet,
+  une rangée simple ; si aucun n'en a, pas de cartes.
 
 Les textes à saisir sont dans `contenu-fiches-produit.md`, section
 « Ingrédients expliqués ».

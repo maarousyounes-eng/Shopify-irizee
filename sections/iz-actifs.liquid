@@ -18,8 +18,13 @@
   cartes remplacent alors les cartes d'actifs, et le bouton d'achat passe
   sous elles : celui de `iz-preuves` est masqué par la feuille de style
   ci-dessous, seulement quand la rangée le suit vraiment dans la page. Les
-  deux sections ont chacune leurs réglages et la Routine n'a pas celle-ci :
-  décider en Liquid depuis `iz-preuves` lui aurait retiré son seul bouton.
+  deux sections ont chacune leurs réglages : décider en Liquid depuis
+  `iz-preuves` retirerait son seul bouton à une fiche qui n'a pas celle-ci.
+
+  Sur un pack (29/12/2026), les ingrédients sont ceux des soins qu'il
+  contient, et chaque soin a son onglet : dix cartes d'un coup doublaient
+  la hauteur de la rangée, et on ne savait plus dans quel soin était quoi.
+  Un pack dont un seul soin a des ingrédients garde la rangée simple.
 
   Les ingrédients sont un champ à part des actifs, exprès. Un actif porte
   une preuve et regroupe parfois deux ingrédients (« Argile blanche et argile
@@ -96,19 +101,47 @@
   Les cartes d'ingrédients d'abord : s'il y en a, ce sont elles que la
   section montre, et les cartes d'actifs ne sont pas rendues.
 {%- endcomment -%}
-{%- capture cartes_ingredients -%}
-  {%- if ingredients != blank and ingredients.size > 0 -%}
+{%- assign cartes_ingredients = '' -%}
+{%- assign onglets = '' -%}
+{%- assign panneaux = '' -%}
+{%- assign nb_soins = 0 -%}
+{%- if ingredients != blank and ingredients.size > 0 -%}
+  {%- capture cartes_ingredients -%}
     {%- for i in ingredients -%}
       {%- render 'iz-ingredient-carte', ingredient: i, label_quoi: section.settings.ing_label_quoi, label_role: section.settings.ing_label_role -%}
     {%- endfor -%}
-  {%- elsif sources_ingredients != blank -%}
-    {%- for h in sources_ingredients -%}
-      {%- for i in all_products[h].metafields.custom.ingredients.value -%}
+  {%- endcapture -%}
+{%- elsif sources_ingredients != blank -%}
+  {%- comment -%}
+    Un pack : les cartes de chaque soin sont gardées à part, avec l'onglet
+    et le panneau qui vont avec. Un soin sans ingrédient n'a ni l'un ni
+    l'autre, et ne compte pas.
+  {%- endcomment -%}
+  {%- for h in sources_ingredients -%}
+    {%- assign soin = all_products[h] -%}
+    {%- capture cartes_soin -%}
+      {%- for i in soin.metafields.custom.ingredients.value -%}
         {%- render 'iz-ingredient-carte', ingredient: i, label_quoi: section.settings.ing_label_quoi, label_role: section.settings.ing_label_role -%}
       {%- endfor -%}
-    {%- endfor -%}
-  {%- endif -%}
-{%- endcapture -%}
+    {%- endcapture -%}
+    {%- assign cartes_soin = cartes_soin | strip -%}
+    {%- if cartes_soin != blank -%}
+      {%- assign nb_soins = nb_soins | plus: 1 -%}
+      {%- assign colonnes_soin = cartes_soin | split: '<li ' | size | minus: 1 | at_least: 3 | at_most: 5 -%}
+      {%- capture onglet -%}
+        <button type="button" class="iz-ingredients__onglet" role="tab" id="iz-ing-onglet-{{ section.id }}-{{ nb_soins }}" aria-controls="iz-ing-panneau-{{ section.id }}-{{ nb_soins }}" aria-selected="{% if nb_soins == 1 %}true{% else %}false{% endif %}"{% if nb_soins > 1 %} tabindex="-1"{% endif %}>{{ soin.title | escape }}</button>
+      {%- endcapture -%}
+      {%- capture panneau -%}
+        <div class="iz-ingredients__panneau" role="tabpanel" id="iz-ing-panneau-{{ section.id }}-{{ nb_soins }}" aria-labelledby="iz-ing-onglet-{{ section.id }}-{{ nb_soins }}"{% if nb_soins > 1 %} hidden{% endif %}>
+          <ul class="iz-ingredients__piste" role="list" style="--izi-colonnes: {{ colonnes_soin }};">{{ cartes_soin }}</ul>
+        </div>
+      {%- endcapture -%}
+      {%- assign onglets = onglets | append: onglet -%}
+      {%- assign panneaux = panneaux | append: panneau -%}
+      {%- assign cartes_ingredients = cartes_ingredients | append: cartes_soin -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endif -%}
 {%- assign cartes_ingredients = cartes_ingredients | strip -%}
 
 {%- comment -%}
@@ -170,20 +203,26 @@
         {%- endcomment -%}
         {%- assign nb_cartes = cartes_ingredients | split: '<li ' | size | minus: 1 -%}
         {%- assign colonnes = nb_cartes | at_least: 3 | at_most: 5 -%}
-        <div class="iz-ingredients__rangee">
+        <div class="iz-ingredients__rangee{% if nb_soins > 1 %} iz-ingredients__rangee--onglets{% endif %}"{% if nb_soins > 1 %} data-iz-onglets{% endif %}>
           <div class="iz-ingredients__tete">
             {%- if section.settings.ing_titre != blank -%}
               <h3 class="iz-ingredients__titre">{{ section.settings.ing_titre }}</h3>
             {%- endif -%}
-            {%- comment -%}
-              Le lien n'existe que si la liste INCI existe sur cette fiche :
-              elle vit dans un accordéon du bloc d'achat, que le lien ouvre.
-            {%- endcomment -%}
-            {%- if section.settings.ing_lien != blank and product.metafields.custom.inci != blank -%}
+            {%- if nb_soins > 1 -%}
+              <div class="iz-ingredients__onglets" role="tablist"{% if section.settings.ing_titre != blank %} aria-label="{{ section.settings.ing_titre | escape }}"{% endif %}>{{ onglets }}</div>
+            {%- elsif section.settings.ing_lien != blank and product.metafields.custom.inci != blank -%}
+              {%- comment -%}
+                Le lien n'existe que si la liste INCI existe sur cette fiche :
+                elle vit dans un accordéon du bloc d'achat, que le lien ouvre.
+              {%- endcomment -%}
               <a class="iz-ingredients__lien" href="#iz-accordeon-inci" data-iz-inci>{{ section.settings.ing_lien }}</a>
             {%- endif -%}
           </div>
-          <ul class="iz-ingredients__piste" role="list" style="--izi-colonnes: {{ colonnes }};">{{ cartes_ingredients }}</ul>
+          {%- if nb_soins > 1 -%}
+            {{ panneaux }}
+          {%- else -%}
+            <ul class="iz-ingredients__piste" role="list" style="--izi-colonnes: {{ colonnes }};">{{ cartes_ingredients }}</ul>
+          {%- endif -%}
         </div>
       {%- else -%}
         <div class="iz-actifs__entete">
@@ -249,6 +288,45 @@
         e.preventDefault();
         cible.open = true;
         cible.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    })();
+
+    (function () {
+      /* Un onglet par soin, sur un pack : on montre le panneau de l'onglet
+         choisi, au clic ou aux flèches du clavier. Sans script, le premier
+         soin reste affiché. */
+      var racine = document.getElementById('shopify-section-{{ section.id }}');
+      var bloc = racine && racine.querySelector('[data-iz-onglets]');
+      if (!bloc) return;
+      var onglets = Array.prototype.slice.call(bloc.querySelectorAll('[role="tab"]'));
+
+      function choisir(choisi, avecFocus) {
+        onglets.forEach(function (o) {
+          var actif = o === choisi;
+          o.setAttribute('aria-selected', actif ? 'true' : 'false');
+          o.tabIndex = actif ? 0 : -1;
+          var panneau = document.getElementById(o.getAttribute('aria-controls'));
+          if (panneau) panneau.hidden = !actif;
+        });
+        if (avecFocus) choisi.focus();
+      }
+
+      bloc.addEventListener('click', function (e) {
+        var o = e.target.closest('[role="tab"]');
+        if (o) choisir(o, false);
+      });
+
+      bloc.addEventListener('keydown', function (e) {
+        var i = onglets.indexOf(e.target);
+        if (i < 0) return;
+        var cible = null;
+        if (e.key === 'ArrowRight') cible = onglets[(i + 1) % onglets.length];
+        else if (e.key === 'ArrowLeft') cible = onglets[(i - 1 + onglets.length) % onglets.length];
+        else if (e.key === 'Home') cible = onglets[0];
+        else if (e.key === 'End') cible = onglets[onglets.length - 1];
+        if (!cible) return;
+        e.preventDefault();
+        choisir(cible, true);
       });
     })();
   </script>
@@ -375,6 +453,48 @@
     white-space: nowrap;
   }
 
+  /* Sur un pack : un onglet par soin, à droite du titre. */
+  .iz-ingredients__rangee--onglets .iz-ingredients__tete {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+  }
+
+  .iz-ingredients__onglets {
+    display: flex;
+    gap: 8px;
+  }
+
+  .iz-ingredients__onglet {
+    flex: none;
+    height: 44px;
+    padding: 0 20px;
+    border: 1px solid var(--iz-ink);
+    border-radius: var(--iz-radius-pill, 999px);
+    background: none;
+    color: var(--iz-ink);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .iz-ingredients__onglet[aria-selected="true"] {
+    background: var(--iz-ink);
+    color: var(--iz-bg);
+  }
+
+  .iz-ingredients__onglet:focus-visible {
+    outline: 2px solid var(--iz-ink);
+    outline-offset: 2px;
+  }
+
+  .iz-ingredients__panneau[hidden] {
+    display: none;
+  }
+
   .iz-ingredients__piste {
     list-style: none;
     margin: 0;
@@ -444,6 +564,32 @@
 
     .iz-ingredients__lien {
       font-size: 13px;
+    }
+
+    /* Les onglets prennent toute la largeur. Sur un écran trop étroit pour
+       les deux noms, la ligne se fait défiler plutôt que de les couper. */
+    .iz-ingredients__rangee--onglets .iz-ingredients__tete {
+      flex-wrap: nowrap;
+      align-items: stretch;
+      gap: 12px;
+    }
+
+    .iz-ingredients__onglets {
+      gap: 6px;
+      margin-inline: calc(-1 * var(--iz-gutter, 16px));
+      padding-inline: var(--iz-gutter, 16px);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .iz-ingredients__onglets::-webkit-scrollbar {
+      display: none;
+    }
+
+    .iz-ingredients__onglet {
+      flex: 1 0 auto;
+      padding: 0 10px;
+      font-size: 12px;
     }
 
     /* La piste déborde jusqu'aux bords de l'écran : la carte suivante
@@ -611,7 +757,7 @@
       "type": "text",
       "id": "pack_composants",
       "label": "Reprendre les actifs de",
-      "info": "Identifiants des soins qui composent ces packs, séparés par des virgules."
+      "info": "Identifiants des soins qui composent ces packs, séparés par des virgules. Leurs ingrédients expliqués sont repris aussi, avec un onglet par soin."
     },
     {
       "type": "range",
