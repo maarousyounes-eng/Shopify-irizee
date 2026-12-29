@@ -1496,3 +1496,60 @@ bien celles du banc.
 **Mise en ligne** : demandée le 29/12/2026 après l'aperçu en préprod,
 fusion dans `prod` par la PR #47.
 
+## 29/12/2026 — Les ingrédients expliqués sur la Routine, en onglets
+
+**Demande** : montrer aussi les ingrédients sur la fiche de la Routine.
+Trois variantes en maquette (`docs/maquettes/ingredients-routine.html`) :
+cinq cartes choisies, deux rangées, un onglet par soin. Choix : les
+onglets.
+
+**Code** (branche `feat/ingredients-routine`, rien en ligne) :
+- `sections/iz-actifs.liquid` : sur un pack, les ingrédients viennent des
+  soins qui le composent. Quand au moins deux soins en ont, chacun a son
+  onglet (le titre du produit) et son panneau de cartes ; un seul soin
+  garde la rangée simple, aucun laisse la fiche comme avant. Onglets au
+  clic et au clavier (flèches, Début, Fin). Sans script, le premier soin
+  reste affiché.
+- `templates/product.json` : les réglages de pack ajoutés à la section
+  « Fiche — formule », les mêmes que ceux du bloc des preuves. C'est ce
+  modèle que la fiche de la Routine utilise, pas `product.routine.json` :
+  vu en préprod, où le premier envoi n'affichait aucune carte. L'ordre des
+  onglets est celui du réglage « Reprendre les actifs de » : masque, puis
+  sérum.
+- `templates/product.routine.json` : la même section ajoutée après les
+  preuves, pour que ce modèle se comporte pareil s'il sert un jour.
+- Aucune donnée à créer : la Routine lit les entrées du sérum et du masque.
+- Écart avec la maquette : les onglets font 44 px de haut (42 et 40 sur la
+  maquette), la taille minimale d'une zone à toucher dans le thème.
+
+**Vérifié au banc d'essai** (LiquidJS, modèle de la Routine), à 1440, 900,
+390, 360 et 320 px : dix cartes rendues, cinq visibles, celles du masque
+d'abord ; le clic et les flèches affichent celles du sérum ; un seul
+bouton d'achat visible ; aucun débordement de page. À 320 px la ligne
+d'onglets se fait défiler, aucun nom n'est coupé. Routine dont un seul
+soin a des ingrédients : rangée simple, sans onglet. Routine sans
+ingrédient : aucune carte, le bouton du bloc des preuves reste. Sérum,
+masque et les autres cas : mesures inchangées. `theme check` : aucune
+erreur. `scripts/valider-theme.py` : rien.
+
+Rendu local : `docs/maquettes/ingredients-routine-rendu.jpg` (textes
+d'essai, la carte du nila y a son ancien texte).
+
+**Préprod, même jour** : branche fusionnée dans `preprod`. Conflit dans
+`templates/product.json` (le modèle de la préprod a ses propres réglages) :
+version de la préprod gardée, et les deux réglages de pack posés dessus
+par un commit à part. Vérifié sur le thème de préprod, à 1512 px : sur la
+Routine, deux onglets de 44 px, dix cartes dont cinq visibles, celles du
+masque d'abord avec le texte de la boutique pour le nila ; un vrai clic
+affiche celles du sérum, la flèche gauche ramène au masque ; un seul
+bouton d'achat, sous les cartes ; aucun débordement. Sérum et masque :
+cinq cartes, pas d'onglet, un bouton. Le thème en ligne, relu ensuite :
+aucune carte sur la Routine.
+
+**Pas vérifié sur la boutique :** le téléphone, pour la même raison que
+plus haut. Les onglets en pleine largeur et leur défilement à 320 px n'ont
+été vus qu'au banc d'essai.
+
+**Mise en ligne** : demandée le 29/12/2026 après l'aperçu en préprod,
+fusion dans `prod` par la PR #48.
+

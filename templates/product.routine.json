@@ -232,6 +232,29 @@
         "kicker_size_mobile": 11
       }
     },
+    "actifs": {
+      "type": "iz-actifs",
+      "settings": {
+        "couleur_fond": "#ebebea",
+        "masquer_mobile": false,
+        "eyebrow": "Formule",
+        "titre": "Ce qu'il y a dedans, et pourquoi",
+        "bouton_label": "Ajouter au panier",
+        "masquer_prouves": true,
+        "largeur_min": 240,
+        "gap": 20,
+        "padding_carte": 28,
+        "pack_handles": "la-routine",
+        "pack_composants": "masque-rituel-nila, serum-correcteur-eclat",
+        "marge_verticale": 88,
+        "marge_verticale_mobile": 56,
+        "taille_eyebrow": 12,
+        "taille_titre": 40,
+        "taille_titre_mobile": 28,
+        "taille_nom": 17,
+        "taille_texte": 15
+      }
+    },
     "rituel": {
       "type": "iz-rituel",
       "settings": {
@@ -393,6 +416,7 @@
     "main",
     "engagements",
     "preuves",
+    "actifs",
     "rituel",
     "avis",
     "faq",
