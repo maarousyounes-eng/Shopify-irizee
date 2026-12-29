@@ -1492,3 +1492,7 @@ descend pas sous 586 px de large et la boutique refuse d'être affichée
 dans un cadre. Le défilement latéral n'a été vu qu'au banc d'essai, à
 390 px ; les règles de la feuille de style chargée par la préprod sont
 bien celles du banc.
+
+**Mise en ligne** : demandée le 29/12/2026 après l'aperçu en préprod,
+fusion dans `prod` par la PR #47.
+
