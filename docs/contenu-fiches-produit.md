@@ -547,3 +547,53 @@ Irizée Studio, en ligne depuis le 10 décembre 2026).
   le premier gagne) : « 8 études publiées ».
 - **Thé vert** : l'étude ne couvre que la réglisse, d'où le nom court.
 
+---
+
+# INGRÉDIENTS EXPLIQUÉS — quoi saisir sur chaque ingrédient
+
+Maquette validée le 29/12/2026 (`maquettes/ingredients-fiche.html`, style
+« cartes »). Un metaobjet `ingredient` par ligne, rattaché au produit par le
+champ `ingredients`, dans cet ordre. Champs décrits dans `metafields.md`,
+étape 5.
+
+## Sérum Correcteur & Éclat — 5 cartes
+
+| Nom | C'est quoi | À quoi ça sert |
+|---|---|---|
+| **Vitamine C** | Un antioxydant, le même que celui des agrumes, ici sous sa forme pure. | Ravive l’éclat du teint et aide à estomper les taches. |
+| **Alpha-arbutine** | Une version stable de l’arbutine, une molécule présente dans les feuilles de busserole. | Freine la fabrication de mélanine, le pigment à l’origine des taches. |
+| **Acide hyaluronique** | Une molécule naturellement présente dans la peau, capable de retenir beaucoup d’eau. | Hydrate la peau en surface et lui donne un aspect plus rebondi. |
+| **Extrait de réglisse** | L’extrait de la racine de réglisse, la plante des bâtons à mâcher. | Complète l’action sur les taches et apaise la peau. |
+| **Thé vert** | L’extrait des feuilles de thé vert, naturellement riche en antioxydants. | Aide à protéger la peau des agressions extérieures, comme la pollution. |
+
+## Masque Rituel Nila — 5 cartes
+
+| Nom | C'est quoi | À quoi ça sert |
+|---|---|---|
+| **Poudre de nila** | Une poudre bleue tirée des feuilles de l’indigotier, utilisée depuis des générations dans les rituels de beauté. | Traditionnellement utilisée pour raviver l’éclat et unifier le teint. |
+| **Argile blanche** | Le kaolin, la plus douce des argiles, réduite en poudre très fine. | Absorbe l’excès de sébum sans dessécher la peau. |
+| **Argile verte** | Une argile riche en minéraux, plus absorbante que l’argile blanche. | Capte les impuretés et matifie les zones brillantes. |
+| **Huile d’argan** | L’huile pressée à partir des amandons de l’arganier, un arbre du sud du Maroc. | Nourrit la peau et la garde souple pendant la pose. |
+| **Aloe vera** | Le jus extrait des feuilles d’aloe vera, une plante grasse gorgée d’eau. | Hydrate et apaise la peau. |
+
+## Ce que ces textes ne disent pas, et pourquoi
+
+- **Origines** (busserole, indigotier, arganier du sud du Maroc, kaolin) :
+  connaissances générales, pas des fiches fournisseur. À faire relire par
+  BIOCYLAB si une matière première vient d'ailleurs.
+- **Alpha-arbutine** : c'est une forme stable de l'arbutine, pas un extrait
+  de busserole. L'ancien texte de la section formule disait « Issue de la
+  busserole » ; la carte dit « une version stable de l'arbutine, une
+  molécule présente dans les feuilles de busserole ».
+- **Nila** : la carte s'en tient à l'usage traditionnel (« traditionnellement
+  utilisée pour… »). Il arrive 19ᵉ sur 25 dans la liste INCI du masque,
+  après deux conservateurs, donc probablement sous 1 %, et aucune étude ne
+  porte sur la peau (voir plus haut).
+- **Thé vert et argile verte** ont chacun leur carte alors que les actifs
+  les regroupent (« Extrait de réglisse et thé vert », « Argile blanche et
+  argile verte ») : les preuves ne couvrent que la réglisse et le kaolin,
+  les cartes n'avancent donc aucun résultat mesuré pour eux.
+- **Beurre de karité et eau de rose** n'ont pas de carte, pour rester à
+  cinq par fiche. L'extrait de réglisse du masque non plus : il reste dans
+  le bloc des preuves.
+

@@ -10,35 +10,53 @@
   Avec le réglage « masquer les actifs prouvés », les actifs déjà présentés
   par la section `iz-preuves` ne sont pas répétés ici. S'ils le sont tous,
   la section ne s'affiche pas et c'est `iz-preuves` qui porte le bouton.
+
+  Les ingrédients expliqués (29/12/2026). Quand le produit porte le metafield
+  `ingredients` (liste de metaobjets `ingredient` : nom, definition, role),
+  la section change de forme : une rangée de cartes « C'est quoi / À quoi ça
+  sert », sous le bloc des preuves, avec un lien vers la liste INCI. Ces
+  cartes remplacent alors les cartes d'actifs, et le bouton d'achat passe
+  sous elles : celui de `iz-preuves` est masqué par la feuille de style
+  ci-dessous, seulement quand la rangée le suit vraiment dans la page. Les
+  deux sections ont chacune leurs réglages et la Routine n'a pas celle-ci :
+  décider en Liquid depuis `iz-preuves` lui aurait retiré son seul bouton.
+
+  Les ingrédients sont un champ à part des actifs, exprès. Un actif porte
+  une preuve et regroupe parfois deux ingrédients (« Argile blanche et argile
+  verte ») ; une carte n'en explique qu'un. Les lier aurait obligé à renommer
+  les actifs, donc à toucher au bloc des preuves.
 {% endcomment %}
 
 {%- liquid
   assign actifs = product.metafields.custom.actifs.value
+  assign ingredients = product.metafields.custom.ingredients.value
   assign sources_pack = nil
+  assign sources_ingredients = nil
 
   comment
     Un pack n'a pas d'actifs à lui : ce sont ceux des soins qu'il contient.
     Sans cette reprise, la section sortait vide sur la fiche la plus chère
-    du catalogue.
+    du catalogue. Même repli pour les ingrédients.
 
     On ne fusionne pas les listes : `concat` renvoie vide sur des listes de
     métaobjets, vérifié ici même. On retient donc les soins source et on
     parcourt leurs listes l'une après l'autre au rendu.
   endcomment
+  assign composants = nil
+  if section.settings.pack_handles != blank and section.settings.pack_composants != blank
+    assign vises = section.settings.pack_handles | replace: ' ', '' | split: ','
+    for h in vises
+      if h == product.handle
+        assign composants = section.settings.pack_composants | replace: ' ', '' | split: ','
+        break
+      endif
+    endfor
+  endif
   if actifs == blank or actifs.size == 0
-    assign concerne = false
-    if section.settings.pack_handles != blank
-      assign vises = section.settings.pack_handles | replace: ' ', '' | split: ','
-      for h in vises
-        if h == product.handle
-          assign concerne = true
-          break
-        endif
-      endfor
-    endif
-    if concerne and section.settings.pack_composants != blank
-      assign sources_pack = section.settings.pack_composants | replace: ' ', '' | split: ','
-    endif
+    assign sources_pack = composants
+  endif
+  if ingredients == blank or ingredients.size == 0
+    assign sources_ingredients = composants
   endif
 -%}
 
@@ -73,6 +91,25 @@
     }
   {%- endif -%}
 {% endstyle %}
+
+{%- comment -%}
+  Les cartes d'ingrédients d'abord : s'il y en a, ce sont elles que la
+  section montre, et les cartes d'actifs ne sont pas rendues.
+{%- endcomment -%}
+{%- capture cartes_ingredients -%}
+  {%- if ingredients != blank and ingredients.size > 0 -%}
+    {%- for i in ingredients -%}
+      {%- render 'iz-ingredient-carte', ingredient: i, label_quoi: section.settings.ing_label_quoi, label_role: section.settings.ing_label_role -%}
+    {%- endfor -%}
+  {%- elsif sources_ingredients != blank -%}
+    {%- for h in sources_ingredients -%}
+      {%- for i in all_products[h].metafields.custom.ingredients.value -%}
+        {%- render 'iz-ingredient-carte', ingredient: i, label_quoi: section.settings.ing_label_quoi, label_role: section.settings.ing_label_role -%}
+      {%- endfor -%}
+    {%- endfor -%}
+  {%- endif -%}
+{%- endcapture -%}
+{%- assign cartes_ingredients = cartes_ingredients | strip -%}
 
 {%- comment -%}
   Les cartes sont construites d'abord : c'est leur présence, une fois les
@@ -118,20 +155,48 @@
 {%- endcapture -%}
 {%- assign cartes = cartes | strip -%}
 
-{%- if cartes != blank -%}
-  <section class="iz-actifs full-width">
+{%- if cartes_ingredients != blank -%}
+  {%- assign cartes = '' -%}
+{%- endif -%}
+
+{%- if cartes_ingredients != blank or cartes != blank -%}
+  <section class="iz-actifs{% if cartes_ingredients != blank %} iz-ingredients{% endif %} full-width">
     <div class="iz-actifs__inner">
 
-      <div class="iz-actifs__entete">
-        {%- if section.settings.eyebrow != blank -%}
-          <p class="iz-actifs__eyebrow">{{ section.settings.eyebrow }}</p>
-        {%- endif -%}
-        {%- if section.settings.titre != blank -%}
-          <h2 class="iz-actifs__titre">{{ section.settings.titre }}</h2>
-        {%- endif -%}
-      </div>
+      {%- if cartes_ingredients != blank -%}
+        {%- comment -%}
+          Le nombre de colonnes suit le nombre de cartes, entre trois et
+          cinq : quatre cartes remplissent la rangée, dix en font deux.
+        {%- endcomment -%}
+        {%- assign nb_cartes = cartes_ingredients | split: '<li ' | size | minus: 1 -%}
+        {%- assign colonnes = nb_cartes | at_least: 3 | at_most: 5 -%}
+        <div class="iz-ingredients__rangee">
+          <div class="iz-ingredients__tete">
+            {%- if section.settings.ing_titre != blank -%}
+              <h3 class="iz-ingredients__titre">{{ section.settings.ing_titre }}</h3>
+            {%- endif -%}
+            {%- comment -%}
+              Le lien n'existe que si la liste INCI existe sur cette fiche :
+              elle vit dans un accordéon du bloc d'achat, que le lien ouvre.
+            {%- endcomment -%}
+            {%- if section.settings.ing_lien != blank and product.metafields.custom.inci != blank -%}
+              <a class="iz-ingredients__lien" href="#iz-accordeon-inci" data-iz-inci>{{ section.settings.ing_lien }}</a>
+            {%- endif -%}
+          </div>
+          <ul class="iz-ingredients__piste" role="list" style="--izi-colonnes: {{ colonnes }};">{{ cartes_ingredients }}</ul>
+        </div>
+      {%- else -%}
+        <div class="iz-actifs__entete">
+          {%- if section.settings.eyebrow != blank -%}
+            <p class="iz-actifs__eyebrow">{{ section.settings.eyebrow }}</p>
+          {%- endif -%}
+          {%- if section.settings.titre != blank -%}
+            <h2 class="iz-actifs__titre">{{ section.settings.titre }}</h2>
+          {%- endif -%}
+        </div>
 
-      <div class="iz-actifs__grille">{{ cartes }}</div>
+        <div class="iz-actifs__grille">{{ cartes }}</div>
+      {%- endif -%}
 
       {%- if section.settings.bouton_label != blank -%}
         {%- comment -%}
@@ -168,6 +233,22 @@
         var boite = document.querySelector('.iz-pdp__buybox');
         if (boite) boite.scrollIntoView({ behavior: 'smooth', block: 'center' });
         principal.click();
+      });
+    })();
+
+    (function () {
+      /* « Voir la liste complète » : la liste INCI est dans un accordéon du
+         bloc d'achat, fermé par défaut. On l'ouvre avant d'y aller, sinon le
+         lien amène sur un titre replié. Sans script, l'ancre suffit à y
+         conduire. */
+      var lien = document.querySelector('[data-iz-inci]');
+      if (!lien) return;
+      lien.addEventListener('click', function (e) {
+        var cible = document.getElementById('iz-accordeon-inci');
+        if (!cible) return;
+        e.preventDefault();
+        cible.open = true;
+        cible.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
     })();
   </script>
@@ -245,6 +326,164 @@
   .iz-actifs__bouton {
     align-self: flex-start;
   }
+
+  /* ---------- Les ingrédients expliqués ----------
+     Une rangée de cartes sous le bloc des preuves. Sur téléphone elle se
+     fait défiler de côté : cinq cartes empilées allongeraient la fiche de
+     plus de mille pixels. */
+
+  /* Le bloc des preuves et la rangée se lisent comme une seule section :
+     on resserre l'écart qui les sépare. */
+  .shopify-section:has(> .iz-preuves):has(+ .shopify-section > .iz-ingredients) .iz-preuves__inner {
+    padding-bottom: 48px;
+  }
+
+  /* Un seul bouton d'achat, sous les cartes : celui du bloc des preuves
+     s'efface quand la rangée le suit. */
+  .shopify-section:has(> .iz-preuves):has(+ .shopify-section > .iz-ingredients) .iz-preuves__bouton {
+    display: none;
+  }
+
+  .iz-ingredients__rangee {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+
+  .iz-ingredients__tete {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 24px;
+  }
+
+  .iz-ingredients__titre {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+
+  .iz-ingredients__lien {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--iz-ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    white-space: nowrap;
+  }
+
+  .iz-ingredients__piste {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--izi-colonnes, 5), minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .iz-ingredients__carte {
+    background: var(--iz-card);
+    border-radius: var(--iz-radius);
+    padding: 24px 22px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .iz-ingredients__nom {
+    margin: 0;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--iz-line);
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+
+  .iz-ingredients__label {
+    margin: 0 0 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--iz-muted);
+  }
+
+  .iz-ingredients__texte {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--iz-text-2);
+  }
+
+  @media (max-width: 1099px) {
+    .iz-ingredients__piste {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 749px) {
+    .shopify-section:has(> .iz-preuves):has(+ .shopify-section > .iz-ingredients) .iz-preuves__inner {
+      padding-bottom: 32px;
+    }
+
+    .iz-ingredients__rangee {
+      gap: 14px;
+    }
+
+    .iz-ingredients__tete {
+      flex-direction: column;
+    }
+
+    .iz-ingredients__titre {
+      font-size: 21px;
+    }
+
+    .iz-ingredients__lien {
+      font-size: 13px;
+    }
+
+    /* La piste déborde jusqu'aux bords de l'écran : la carte suivante
+       dépasse, ce qui dit qu'on peut faire défiler. */
+    .iz-ingredients__piste {
+      display: flex;
+      gap: 10px;
+      margin-inline: calc(-1 * var(--iz-gutter, 16px));
+      padding-inline: var(--iz-gutter, 16px);
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--iz-gutter, 16px);
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .iz-ingredients__piste::-webkit-scrollbar {
+      display: none;
+    }
+
+    .iz-ingredients__carte {
+      flex: 0 0 272px;
+      scroll-snap-align: start;
+      padding: 20px 20px 22px;
+      gap: 12px;
+    }
+
+    .iz-ingredients__nom {
+      font-size: 18px;
+      padding-bottom: 12px;
+    }
+
+    .iz-ingredients__texte {
+      font-size: 14px;
+    }
+
+    .iz-ingredients .iz-actifs__bouton {
+      align-self: stretch;
+    }
+  }
 {% endstylesheet %}
 
 {% schema %}
@@ -298,6 +537,36 @@
       "label": "Masquer les actifs prouvés",
       "info": "À cocher quand la section « Fiche — preuves » est sur la page : les actifs qu'elle présente ne sont pas répétés ici.",
       "default": false
+    },
+    {
+      "type": "header",
+      "content": "Ingrédients expliqués",
+      "info": "Cartes alimentées par le metafield ingredients du produit. Quand il est rempli, elles remplacent les cartes d'actifs."
+    },
+    {
+      "type": "text",
+      "id": "ing_titre",
+      "label": "Titre de la rangée",
+      "default": "Ce qu'il y a dedans"
+    },
+    {
+      "type": "text",
+      "id": "ing_lien",
+      "label": "Lien vers la liste complète",
+      "default": "Voir la liste complète des ingrédients",
+      "info": "Ouvre l'accordéon des ingrédients du bloc d'achat. Vide : pas de lien."
+    },
+    {
+      "type": "text",
+      "id": "ing_label_quoi",
+      "label": "Intitulé du premier texte",
+      "default": "C'est quoi"
+    },
+    {
+      "type": "text",
+      "id": "ing_label_role",
+      "label": "Intitulé du second texte",
+      "default": "À quoi ça sert"
     },
     {
       "type": "header",
