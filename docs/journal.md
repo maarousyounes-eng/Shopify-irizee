@@ -1535,3 +1535,18 @@ erreur. `scripts/valider-theme.py` : rien.
 Rendu local : `docs/maquettes/ingredients-routine-rendu.jpg` (textes
 d'essai, la carte du nila y a son ancien texte).
 
+**Préprod, même jour** : branche fusionnée dans `preprod`. Conflit dans
+`templates/product.json` (le modèle de la préprod a ses propres réglages) :
+version de la préprod gardée, et les deux réglages de pack posés dessus
+par un commit à part. Vérifié sur le thème de préprod, à 1512 px : sur la
+Routine, deux onglets de 44 px, dix cartes dont cinq visibles, celles du
+masque d'abord avec le texte de la boutique pour le nila ; un vrai clic
+affiche celles du sérum, la flèche gauche ramène au masque ; un seul
+bouton d'achat, sous les cartes ; aucun débordement. Sérum et masque :
+cinq cartes, pas d'onglet, un bouton. Le thème en ligne, relu ensuite :
+aucune carte sur la Routine.
+
+**Pas vérifié sur la boutique :** le téléphone, pour la même raison que
+plus haut. Les onglets en pleine largeur et leur défilement à 320 px n'ont
+été vus qu'au banc d'essai.
+
