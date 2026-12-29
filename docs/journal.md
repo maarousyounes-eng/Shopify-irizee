@@ -1550,3 +1550,6 @@ aucune carte sur la Routine.
 plus haut. Les onglets en pleine largeur et leur défilement à 320 px n'ont
 été vus qu'au banc d'essai.
 
+**Mise en ligne** : demandée le 29/12/2026 après l'aperçu en préprod,
+fusion dans `prod` par la PR #48.
+
