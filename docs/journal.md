@@ -1496,3 +1496,39 @@ bien celles du banc.
 **Mise en ligne** : demandée le 29/12/2026 après l'aperçu en préprod,
 fusion dans `prod` par la PR #47.
 
+## 29/12/2026 — Les ingrédients expliqués sur la Routine, en onglets
+
+**Demande** : montrer aussi les ingrédients sur la fiche de la Routine.
+Trois variantes en maquette (`docs/maquettes/ingredients-routine.html`) :
+cinq cartes choisies, deux rangées, un onglet par soin. Choix : les
+onglets.
+
+**Code** (branche `feat/ingredients-routine`, rien en ligne) :
+- `sections/iz-actifs.liquid` : sur un pack, les ingrédients viennent des
+  soins qui le composent. Quand au moins deux soins en ont, chacun a son
+  onglet (le titre du produit) et son panneau de cartes ; un seul soin
+  garde la rangée simple, aucun laisse la fiche comme avant. Onglets au
+  clic et au clavier (flèches, Début, Fin). Sans script, le premier soin
+  reste affiché.
+- `templates/product.routine.json` : la section « Fiche — formule »
+  ajoutée après les preuves, avec les mêmes réglages de pack que le bloc
+  des preuves. L'ordre des onglets est celui du réglage « Reprendre les
+  actifs de » : masque, puis sérum.
+- Aucune donnée à créer : la Routine lit les entrées du sérum et du masque.
+- Écart avec la maquette : les onglets font 44 px de haut (42 et 40 sur la
+  maquette), la taille minimale d'une zone à toucher dans le thème.
+
+**Vérifié au banc d'essai** (LiquidJS, modèle de la Routine), à 1440, 900,
+390, 360 et 320 px : dix cartes rendues, cinq visibles, celles du masque
+d'abord ; le clic et les flèches affichent celles du sérum ; un seul
+bouton d'achat visible ; aucun débordement de page. À 320 px la ligne
+d'onglets se fait défiler, aucun nom n'est coupé. Routine dont un seul
+soin a des ingrédients : rangée simple, sans onglet. Routine sans
+ingrédient : aucune carte, le bouton du bloc des preuves reste. Sérum,
+masque et les autres cas : mesures inchangées. `theme check` : aucune
+erreur. `scripts/valider-theme.py` : rien.
+
+**Pas vérifié :** le rendu sur la boutique. Le code n'est sur aucun thème
+Shopify. Rendu local : `docs/maquettes/ingredients-routine-rendu.jpg`
+(textes d'essai, la carte du nila y a son ancien texte).
+
