@@ -570,7 +570,7 @@ champ `ingredients`, dans cet ordre. Champs décrits dans `metafields.md`,
 
 | Nom | C'est quoi | À quoi ça sert |
 |---|---|---|
-| **Poudre de nila** | Une poudre bleue tirée des feuilles de l’indigotier, utilisée depuis des générations dans les rituels de beauté. | Traditionnellement utilisée pour raviver l’éclat et unifier le teint. |
+| **Poudre de nila** | Une poudre bleue d’origine marocaine, tirée des feuilles de l’indigotier et utilisée depuis des générations dans les rituels de beauté. | Traditionnellement utilisée pour raviver l’éclat et unifier le teint. |
 | **Argile blanche** | Le kaolin, la plus douce des argiles, réduite en poudre très fine. | Absorbe l’excès de sébum sans dessécher la peau. |
 | **Argile verte** | Une argile riche en minéraux, plus absorbante que l’argile blanche. | Capte les impuretés et matifie les zones brillantes. |
 | **Huile d’argan** | L’huile pressée à partir des amandons de l’arganier, un arbre du sud du Maroc. | Nourrit la peau et la garde souple pendant la pose. |
@@ -578,6 +578,9 @@ champ `ingredients`, dans cet ordre. Champs décrits dans `metafields.md`,
 
 ## Ce que ces textes ne disent pas, et pourquoi
 
+- **Nila « d’origine marocaine »** : ajouté le 29/12/2026 sur demande, sans
+  fiche fournisseur à l'appui. À faire confirmer par BIOCYLAB pour la
+  matière première réellement utilisée.
 - **Origines** (busserole, indigotier, arganier du sud du Maroc, kaolin) :
   connaissances générales, pas des fiches fournisseur. À faire relire par
   BIOCYLAB si une matière première vient d'ailleurs.
