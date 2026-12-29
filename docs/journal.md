@@ -1510,10 +1510,14 @@ onglets.
   garde la rangée simple, aucun laisse la fiche comme avant. Onglets au
   clic et au clavier (flèches, Début, Fin). Sans script, le premier soin
   reste affiché.
-- `templates/product.routine.json` : la section « Fiche — formule »
-  ajoutée après les preuves, avec les mêmes réglages de pack que le bloc
-  des preuves. L'ordre des onglets est celui du réglage « Reprendre les
-  actifs de » : masque, puis sérum.
+- `templates/product.json` : les réglages de pack ajoutés à la section
+  « Fiche — formule », les mêmes que ceux du bloc des preuves. C'est ce
+  modèle que la fiche de la Routine utilise, pas `product.routine.json` :
+  vu en préprod, où le premier envoi n'affichait aucune carte. L'ordre des
+  onglets est celui du réglage « Reprendre les actifs de » : masque, puis
+  sérum.
+- `templates/product.routine.json` : la même section ajoutée après les
+  preuves, pour que ce modèle se comporte pareil s'il sert un jour.
 - Aucune donnée à créer : la Routine lit les entrées du sérum et du masque.
 - Écart avec la maquette : les onglets font 44 px de haut (42 et 40 sur la
   maquette), la taille minimale d'une zone à toucher dans le thème.
@@ -1528,7 +1532,6 @@ ingrédient : aucune carte, le bouton du bloc des preuves reste. Sérum,
 masque et les autres cas : mesures inchangées. `theme check` : aucune
 erreur. `scripts/valider-theme.py` : rien.
 
-**Pas vérifié :** le rendu sur la boutique. Le code n'est sur aucun thème
-Shopify. Rendu local : `docs/maquettes/ingredients-routine-rendu.jpg`
-(textes d'essai, la carte du nila y a son ancien texte).
+Rendu local : `docs/maquettes/ingredients-routine-rendu.jpg` (textes
+d'essai, la carte du nila y a son ancien texte).
 
