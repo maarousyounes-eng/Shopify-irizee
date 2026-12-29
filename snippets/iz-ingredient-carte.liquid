@@ -1,0 +1,38 @@
+{% doc %}
+  Une carte de la rangée « Ce qu'il y a dedans » : le nom d'un ingrédient,
+  ce que c'est, et à quoi il sert.
+
+  Il faut un nom et au moins un des deux textes. Une carte qui n'aurait
+  qu'un titre ne s'affiche pas : mieux vaut une carte de moins qu'une carte
+  vide au milieu de la rangée.
+
+  @param {metaobject} ingredient - Un metaobjet `ingredient`
+  @param {string} [label_quoi] - Intitulé du premier texte
+  @param {string} [label_role] - Intitulé du second texte
+{% enddoc %}
+
+{%- liquid
+  assign nom = ingredient.nom.value | default: ingredient.nom | strip
+  assign quoi = ingredient.definition.value | default: ingredient.definition | strip
+  assign role = ingredient.role.value | default: ingredient.role | strip
+-%}
+
+{%- if nom != blank -%}
+  {%- if quoi != blank or role != blank -%}
+    <li class="iz-ingredients__carte">
+      <h4 class="iz-ingredients__nom">{{ nom | escape }}</h4>
+      {%- if quoi != blank -%}
+        <div class="iz-ingredients__bloc">
+          {%- if label_quoi != blank -%}<p class="iz-ingredients__label">{{ label_quoi }}</p>{%- endif -%}
+          <p class="iz-ingredients__texte">{{ quoi | escape }}</p>
+        </div>
+      {%- endif -%}
+      {%- if role != blank -%}
+        <div class="iz-ingredients__bloc">
+          {%- if label_role != blank -%}<p class="iz-ingredients__label">{{ label_role }}</p>{%- endif -%}
+          <p class="iz-ingredients__texte">{{ role | escape }}</p>
+        </div>
+      {%- endif -%}
+    </li>
+  {%- endif -%}
+{%- endif -%}

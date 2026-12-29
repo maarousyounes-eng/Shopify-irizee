@@ -1313,3 +1313,167 @@ ligne sur six pages à 1440 px et 390 px.
 Routine. Quand le réglage « Lien » est rempli, les marges passent du
 bandeau au lien (`iz-bandeau--lien`) : toute la surface répond au clic, et
 non la seule ligne de texte, qui ne faisait que 17 px de haut sur mobile.
+
+---
+
+## 25/12/2026 — Mail de fêtes et code FETES39
+
+Un mail aux inscrits pour les fêtes, avec une remise. Maquettes dans
+`docs/maquettes/mail-fetes-*.jpg`, HTML dans `docs/emails/joyeuses-fetes.html`.
+
+- **Marges** (base Finance, HT) : masque 15,16 € (73 %), sérum 15,85 € (71 %),
+  Routine 25,34 € (68 %). Livraison offerte et frais de paiement non comptés.
+- **Pourquoi pas 10 %** : les inscrits ont déjà un code `BIENVENUE-…` à 10 %,
+  créé par Klaviyo, valable un mois, non cumulable. Aucun n'a été utilisé.
+  Un second 10 % n'apportait rien.
+- **Offre retenue** : la Routine à 39 € au lieu de 45 € (−6 €). C'est la remise
+  la plus forte qui garde la livraison offerte (seuil « à partir de 39,00 € »
+  dans Marchés → France → Expédition). Marge 20,34 € (63 %).
+- **Code `FETES39`** (Shopify) : 6 € sur la Routine, une fois par commande, une
+  utilisation par client, aucune combinaison, fin le 31/12/2026 à 23:59.
+  Vérifié sur un panier vierge : total 39,00 €.
+- **Lien du bouton** : `/discount/FETES39?redirect=/products/la-routine`
+  applique le code tout seul. Si un autre code est déjà dans le panier,
+  `FETES39` reste inactif : c'est le non-cumul.
+- **Klaviyo** : modèle importé et campagne « Joyeuses fêtes — Routine à 39 €
+  (FETES39) », vers « Email List » et « Diagnostic de peau —
+  inscrits » (80 destinataires estimés). Objet : « Un cadeau pour vous,
+  jusqu'au 31 décembre ». **Envoyée le 25/12/2026 à 13:40**, à la demande du
+  propriétaire : 80 destinataires, 69 livrés, 0 rebond, 11 ignorés. Les 11 :
+  9 par Smart Sending (Klaviyo saute les profils ayant reçu un message dans
+  les 16 dernières heures ; 7 des 9 s'étaient inscrits dans les 18 heures
+  précédentes et sortaient du mail de bienvenue), 1 adresse invalide,
+  1 adresse jugée suspecte. Klaviyo retire le lien Google Fonts à l'import :
+  le mail part en Helvetica/Arial, pas en Work Sans.
+- **Nouveaux inscrits** (demande du propriétaire : tous doivent recevoir le
+  mail de fêtes) : une campagne ne part qu'une fois, donc un flux prend le
+  relais jusqu'au 31/12.
+  - Segment « Inscrits sans le mail de fêtes (jusqu'au 31/12) » (`U9NWMU`) :
+    (dans « Email List » **ou** dans « Diagnostic de peau — inscrits », ajouté
+    avant le 01/01/2027) **et** n'a jamais reçu la campagne de fêtes. La date
+    limite d'ajout arrête le flux toute seule : un inscrit de janvier n'entre
+    pas dans le segment.
+  - Flux « Mail de fêtes — nouveaux inscrits (jusqu'au 31/12) » (`Y5LZeN`),
+    **actif** : entrée dans le segment → attendre 30 min (le mail de bienvenue
+    passe d'abord) → même mail, même objet, même aperçu. **Smart Sending
+    décoché** sur ce mail, sinon il serait sauté juste après le mail de
+    bienvenue. Aucune réintégration.
+  - Les 13 membres du segment à sa création (les 11 ignorés et 2 inscrits
+    arrivés après l'envoi) ont été ajoutés au flux à la main (« Ajouter des
+    profils antérieurs », au début). Les deux adresses invalide et suspecte
+    seront de nouveau écartées par Klaviyo.
+  - Cas limite : une inscription le 31/12 après 23:30 reçoit le mail après
+    minuit, code expiré. À désactiver après le 31/12 pour faire propre ; le
+    segment ne se remplit plus de toute façon.
+  - **26/12/2026 — ne pas l'envoyer à qui a déjà commandé la Routine.** La
+    commande #1003 (première vraie vente, 40,50 €) : inscription par le
+    pop-up à 08:53, commande à 09:02 avec son code `BIENVENUE-…`, mail de
+    fêtes reçu à 09:33, donc **après** l'achat, avec une offre 1,50 € moins
+    chère. Filtre de profil ajouté sur le déclencheur du flux : « Produit
+    Commandé zéro fois depuis toujours, où Name = Routine Anti-Taches &
+    Éclat ». Relu après enregistrement ; pas encore vu jouer sur un cas réel.
+  - **Statistiques** : au 26/12 à 14:00, flux 16 remis, 4 ouvertures, 0 clic,
+    0 commande ; campagne 69 livrés, 16 ouvertures, 3 clics, 0 commande.
+    C'est juste : #1003 ne vient pas du mail de fêtes (code de bienvenue,
+    arrivée par Google, commande passée avant la réception). Klaviyo a bien
+    enregistré la commande sur la fiche de la cliente ; il ne l'attribue pas
+    non plus au mail de bienvenue, ouvert à 09:36, après l'achat.
+- **Lien de désabonnement** : `<a href="{% unsubscribe %}">` est faux. Cette
+  balise rend un lien complet, pas une adresse : le mail affichait
+  « Unsubscribe" style=… ». Dans un `href`, il faut `{% unsubscribe_link %}`.
+  Corrigé dans `joyeuses-fetes.html` et dans la campagne, vérifié dans
+  l'aperçu Klaviyo. Corrigé ensuite partout où l'ancienne écriture restait :
+  - dépôt : `panier-abandonne-1/2/3.html`, `generer-panier-abandonne.py` et
+    le tableau des balises de `emails-panier-abandonne.md` ;
+  - Klaviyo, modèles enregistrés (Contenu → Modèles) : « Joyeuses fêtes »,
+    « Ajout au panier — relance », « Bienvenue — code -10 % », « Panier
+    abandonné 1, 2 et 3 ». Rechargés après enregistrement : l'aperçu affiche
+    « Se désabonner ».
+  Les **mails des flux en ligne n'avaient pas le défaut** : les six mails
+  HTML (panier 1/2/3, ajout au panier, bienvenue, diagnostic — code) portent
+  déjà `{% unsubscribe_link %}`. Un mail de flux garde sa propre copie du
+  contenu : corriger un modèle enregistré ne le change pas, et inversement.
+  Les trois mails « Résultat » du diagnostic sont montés dans l'éditeur par
+  blocs, avec le pied de mail standard de Klaviyo, **en anglais** (« No
+  longer want to receive these emails? Unsubscribe. ») : non modifié.
+
+---
+
+## 26/12/2026 — Avis Judge.me et flux Instagram
+
+Maquette validée : `docs/maquettes/avis-instagram.html`. Deux sections,
+identiques sur l'accueil et sur les trois fiches produit, aux seules
+couleurs du site (pas d'aplat ajouté).
+
+- **Avis** (`iz-avis`) : panneau gris, grande note à gauche, cartes à
+  droite. Les cartes sont celles de Judge.me (blocs d'application
+  « Cards Carousel » sur l'accueil, « Review Widget » sur les fiches),
+  habillées en CSS. Leur en-tête, leurs flèches, les photos et les
+  questions annexes sont masqués ; les flèches et le bouton « Écrire un
+  avis » sont les nôtres et pilotent Judge.me. La note vient des
+  métachamps que Judge.me alimente (`reviews.rating` sur un produit,
+  `judgeme.all_reviews_*` pour la boutique).
+- **Section masquée sans avis** : rien n'est rendu sous le minimum (1 par
+  défaut). La note sous le titre de la fiche garde son seuil de 5 avis.
+- **Instagram** (`iz-instagram`) : mosaïque construite par le thème à
+  partir du Feed API d'Instafeed, sans script ni bloc de l'appli. La
+  demande part quand le visiteur approche de la section, la réponse est
+  gardée 30 minutes dans l'onglet. Sans clé, sans réponse ou sans
+  publication, la section reste masquée.
+- **Clé du flux** : une seule fois, dans Paramètres du thème > Instagram.
+  Elle est propre à chaque thème : celle de la préprod ne suit pas en
+  prod.
+- **Réglage « (Preview only) : Sample data »** du Review Widget : il ne
+  joue que dans l'éditeur, où il montre des avis d'exemple en anglais.
+
+**Judge.me, à savoir** : offre gratuite. Les mails de demande d'avis
+partent par défaut 14 jours après l'expédition. Un avis de test, publié
+pour régler les cartes puis masqué, reste dans la liste de Judge.me avec
+le statut « Masqué » : l'appli ne propose pas de suppression.
+
+**Non vérifié** : la pagination du Review Widget au-delà d'une page
+d'avis, et la largeur de la pastille du nom de produit sur l'accueil
+(élargie après le masquage de l'avis de test).
+
+---
+
+## 29/12/2026 — Les ingrédients expliqués sur la fiche produit
+
+Demande : expliquer sur chaque fiche ce que sont les ingrédients intéressants.
+Quatre styles en maquette (`maquettes/ingredients-fiche.html` : cartes, liste,
+onglets, accordéon), le style « cartes » retenu.
+
+**Ce qui est codé, sur la branche `feat/ingredients-expliques`, pas en ligne :**
+
+- `sections/iz-actifs.liquid` : quand le produit porte le champ
+  `ingredients`, la section rend une rangée de cartes « C'est quoi / À quoi
+  ça sert » sous le bloc des preuves, un lien vers la liste INCI, puis le
+  bouton d'achat. Sans ce champ, elle se comporte comme avant.
+- `snippets/iz-ingredient-carte.liquid` : une carte.
+- `sections/iz-main-product.liquid` : un accordéon alimenté par un metafield
+  porte l'identifiant `iz-accordeon-<clé>`, pour que le lien puisse l'ouvrir.
+- Le bouton du bloc des preuves s'efface par la feuille de style quand la
+  rangée le suit. Une première version le décidait en Liquid dans
+  `iz-preuves` : la Routine, dont le modèle n'a pas la section formule,
+  perdait son seul bouton. Vu au banc d'essai, corrigé avant tout envoi.
+- Sur téléphone la rangée se fait défiler de côté : environ 340 px ajoutés à
+  la fiche, contre plus de 1 000 px avec les cartes empilées.
+
+**Vérifié hors boutique**, avec LiquidJS et les réglages des deux modèles de
+fiche, à 1440, 900 et 390 px, sur six cas : sérum, masque, Routine, sérum
+sans ingrédients, quatre cartes, textes très longs avec une carte sans
+second texte et une carte vide. Un seul bouton visible à chaque fois, aucun
+débordement. `theme check` : aucune erreur ; `valider-theme.py` : rien.
+
+**Données créées dans la boutique le même jour**, à la main dans l'admin
+(le connecteur Shopify demandait une reconnexion) : la définition de
+métaobjet « Ingredient », le champ produit `custom.ingredients`, dix
+entrées actives, cinq rattachées au sérum et cinq au masque, dans l'ordre
+de la maquette. Relu dans l'admin : dix entrées, une référence chacune.
+Le thème en ligne ne lit pas ce champ, la fiche publique n'a donc pas
+changé.
+
+**Pas encore vérifié :** le rendu sur la boutique elle-même. Le code n'est
+sur aucun thème Shopify, seulement sur la branche ; ce que le thème reçoit
+vraiment de ces entrées n'a pas été lu.
+
