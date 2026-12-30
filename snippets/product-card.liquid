@@ -51,7 +51,7 @@
 {%- capture precommande -%}
   {%- render 'iz-precommande', variante: product.selected_or_first_available_variant -%}
 {%- endcapture -%}
-{% if precommande != blank %}
+{% if precommande != blank and settings.precommande_libelle != blank %}
   {% assign cta_label = settings.precommande_libelle %}
 {% endif %}
 
