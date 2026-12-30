@@ -1553,3 +1553,31 @@ plus haut. Les onglets en pleine largeur et leur défilement à 320 px n'ont
 **Mise en ligne** : demandée le 29/12/2026 après l'aperçu en préprod,
 fusion dans `prod` par la PR #48.
 
+
+## 30/12/2026 — Boutons d'achat : libellé normal pendant la précommande
+
+**Demande** : remettre les boutons normaux à la place de « Précommander »,
+le stock arrivant bientôt. Il n'est pas encore reçu.
+
+**Choix** : ne pas couper la précommande. La couper retirait aussi la date
+d'expédition sous le bouton et dans le panier, et annonçait « InStock » à
+Google alors que rien n'est en stock. Seul le libellé change.
+
+**Code** (branche `fix/cta-hors-precommande`) : le champ « Bouton » des
+réglages Précommande est vidé dans `config/settings_data.json`. Vide, chaque
+bouton garde son libellé normal ; la fiche, sa barre fixe, le diagnostic,
+les cartes produit et la carte de l'assistant suivent maintenant la règle
+que `iz-actifs` et `iz-preuves` appliquaient déjà. Le remplir à nouveau
+ramène « Précommander ». Accueil : le bouton du bandeau passe à « Découvrir
+la routine ».
+
+**Reste inchangé** : la date d'expédition, « PreOrder » pour Google, les
+réponses de la FAQ sur la précommande. Le jour où le stock est saisi, les
+mentions disparaissent seules.
+
+**Vérifié** : `theme check`, aucune erreur ; `scripts/valider-theme.py`,
+rien. **Pas vérifié** : aucun passage en préprod, aucun rendu avant la
+fusion.
+
+**Mise en ligne** : demandée le 30/12/2026, fusion dans `prod` par la
+PR #49.
