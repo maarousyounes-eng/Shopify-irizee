@@ -521,7 +521,7 @@
                           <input type="hidden" name="id" value="{{ v.id }}">
                           <input type="hidden" name="quantity" value="1">
                           <button type="submit" class="iz-btn iz-btn--primary">
-                            {%- if precommande != blank -%}
+                            {%- if precommande != blank and settings.precommande_libelle != blank -%}
                               {{- settings.precommande_libelle -}}
                             {%- else -%}
                               {{- section.settings.libelle_achat -}}
@@ -798,7 +798,7 @@
                   <input type="hidden" name="id" value="{{ vb.id }}">
                   <input type="hidden" name="quantity" value="1">
                   <button type="submit" class="iz-btn iz-btn--primary">
-                    {%- if precommande_barre != blank -%}
+                    {%- if precommande_barre != blank and settings.precommande_libelle != blank -%}
                       {{- settings.precommande_libelle -}}
                     {%- else -%}
                       {{- section.settings.libelle_achat -}}

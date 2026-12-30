@@ -22,7 +22,7 @@
   data-chemin="{{ product.url | escape }}"
   data-prix="{{ variante.price | money | strip_html | escape }}"
   {% if variante.available %}data-disponible{% endif %}
-  {% if precommande != blank %}data-libelle-achat="{{ settings.precommande_libelle | escape }}"{% endif %}
+  {% if precommande != blank and settings.precommande_libelle != blank %}data-libelle-achat="{{ settings.precommande_libelle | escape }}"{% endif %}
 >
   <div class="iza-carte__haut">
     {%- if product.featured_image -%}

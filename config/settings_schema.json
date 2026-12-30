@@ -190,6 +190,7 @@
         "type": "text",
         "id": "precommande_libelle",
         "label": "Bouton",
+        "info": "Laissé vide, chaque bouton garde son libellé normal. La date d'expédition reste affichée.",
         "default": "Précommander"
       },
       {

@@ -412,7 +412,7 @@
                   {%- endif -%}
                   <button type="submit" class="iz-btn iz-btn--primary iz-cta__submit" {% unless variant.available %}disabled{% endunless %}>
                     {%- if variant.available -%}
-                      {%- if precommande != blank -%}
+                      {%- if precommande != blank and settings.precommande_libelle != blank -%}
                         {{- settings.precommande_libelle -}}
                       {%- else -%}
                         {{- block.settings.libelle_ajout -}}
@@ -529,7 +529,7 @@
           </span>
         </div>
         <button type="button" class="iz-btn iz-btn--primary iz-sticky__btn" data-iz-sticky-btn>
-          {%- if precommande != blank -%}
+          {%- if precommande != blank and settings.precommande_libelle != blank -%}
             {{- settings.precommande_libelle -}}
           {%- else -%}
             {{- bloc_achat.settings.libelle_ajout -}}
