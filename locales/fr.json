@@ -57,5 +57,12 @@
     "submit": "Rechercher",
     "no_results_html": "Aucun résultat pour « {{ terms }} »",
     "results_for_html": "{{ count }} résultat(s) pour « {{ terms }} »"
+  },
+  "shopify": {
+    "checkout": {
+      "delivery_options": {
+        "pickup_point": "Point relais"
+      }
+    }
   }
 }
