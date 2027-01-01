@@ -85,8 +85,7 @@ cette date (décision du 24/12/2026).
 > ALCOHOL, DEHYDROACETIC ACID, TOCOPHEROL, XANTHAN GUM, CELLULOSE ACETATE
 
 **4 — Livraison et retours**
-> Livraison offerte dès 49 € d'achat en France. Expédition sous 24 à 48 h
-> ouvrées. Retours acceptés sous 14 jours, produit non ouvert.
+> Livraison offerte dès 39 € d'achat en France. Retours acceptés sous 14 jours.
 
 ## Section texture
 

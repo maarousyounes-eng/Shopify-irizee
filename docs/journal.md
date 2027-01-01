@@ -1581,3 +1581,64 @@ fusion.
 
 **Mise en ligne** : demandée le 30/12/2026, fusion dans `prod` par la
 PR #49.
+
+
+## 01/01/2027 — Livraison en point relais Mondial Relay
+
+**Demande** : proposer le point relais, payant sous le seuil, puis mettre
+les textes à jour et vérifier qu'aucun ne se contredit.
+
+**Tarif** : 3,99 € jusqu'à 38,99 € de commande, offert à partir de 39 €,
+comme la livraison Standard (7,99 € sous le seuil). Prix publics relevés le
+même jour : Mondial Relay en relais 4,15 € jusqu'à 500 g, Colissimo à
+domicile 5,79 € (250 g) et 7,99 € (500 g).
+
+**Réglage** : fonction native de Shopify, sans application (Paramètres →
+Expédition et livraison → Points de retrait → Irizée), tarif « Point relais
+Mondial Relay », seul Mondial Relay coché. L'application Mondial Relay
+(14,90 $ par mois, relais choisi après le paiement) a été écartée.
+
+**Au paiement**, le relais reste dans son onglet : Shopify ne le met pas
+dans la liste des modes d'expédition. Trois textes le rendent lisible :
+
+- la description du tarif Standard (Marchés → France → Expédition) :
+  « Expédition à partir de janvier 2027. En point relais : 3,99 €, offert
+  dès 39 €. », avec des espaces insécables avant « € » ;
+- les onglets renommés « À domicile » et « Point relais » ;
+- le bandeau rouge affiché avant toute recherche, « Aucun point de collecte
+  disponible pour votre article », devenu « Saisissez une adresse ou un code
+  postal pour voir les points relais proches ».
+
+Les deux derniers sont dans `locales/fr.json` (`shopify.checkout`), écrits
+par Shopify sur `prod`. **Si le prix du relais change**, corriger aussi la
+description du tarif Standard : elle est saisie à la main.
+
+**Textes publiés** (Paramètres → Politiques) :
+
+- politique d'expédition : ligne « Point relais Mondial Relay — 3,99 € »,
+  rubrique « Livraison en point relais », et « ou le point relais choisi »
+  dans la rubrique Adresse ;
+- CGV, articles 5, 8 et 9, datées du 1er janvier 2027
+  (`docs/legal/cgv.html`) ;
+- politique de remboursement : « frais de livraison compris (Standard ou
+  point relais) » à la place de « frais de livraison standard compris ».
+
+Règles reprises du site de Mondial Relay : 3 à 5 jours ouvrés, colis gardé
+5 jours dimanches et jours fériés compris puis renvoyé, retrait avec une
+pièce d'identité ou le code reçu. Le délai du relais est en jours ouvrés,
+celui du domicile en jours ouvrables.
+
+**Assistant** : base de faits régénérée (`lib/faits.js`), à redéployer après
+la fusion.
+
+**Doc interne** : `docs/contenu-fiches-produit.md` annonçait encore 49 € ;
+aligné sur la fiche en ligne (39 €).
+
+**Vérifié au paiement** : masque seul, relais à 3,99 € ; Routine avec le
+code FETES39 (39,00 €), relais « Gratuit » ; 20 points autour de Lyon 2e ;
+le téléphone mobile est demandé en relais. **Pas vérifié** : l'affichage sur
+téléphone, et l'achat d'une étiquette.
+
+**Reste à faire avant la première expédition en relais** : saisir le poids
+des produits dans Shopify (tous à 0 g) ; une commande en relais ne se traite
+qu'avec une étiquette achetée dans Shopify, en carton, 201 g au minimum.
