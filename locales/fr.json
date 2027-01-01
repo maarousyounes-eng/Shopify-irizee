@@ -63,6 +63,11 @@
       "delivery_options": {
         "pickup_point": "Point relais",
         "ship": "À domicile"
+      },
+      "pickup_point": {
+        "pickup_unavailable_banner_title": {
+          "one": "Saisissez une adresse ou un code postal pour voir les points relais proches"
+        }
       }
     }
   }
